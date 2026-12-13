@@ -1,4 +1,4 @@
-# 🦁 Leeuwtje's Hemelsprong — Ideeën
+# 🦁 Leeuwtje leert vliegen — Ideeën
 
 Een eigen lanceer-en-upgradespel in de stijl van het genre "launch games".
 Alles (namen, voorwerpen, getallen, tekeningen) is zelf bedacht.

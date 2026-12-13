@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Leeuwtje's Hemelsprong</title>
+  <title>Leeuwtje leert vliegen</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <!-- Titelscherm -->
   <div id="title" class="overlay">
     <div class="panel title-panel">
-      <h1>Leeuwtje's Hemelsprong</h1>
+      <h1>Leeuwtje leert vliegen</h1>
       <p class="story">
         Leeuwtje is een babyleeuw op de Afrikaanse savanne.<br>
         De grote leeuwen lachen hem uit: <i>"Leeuwen kunnen niet vliegen!"</i><br>
@@ -26,19 +26,19 @@
     </div>
   </div>
 
-  <!-- Winkel -->
-  <div id="shop" class="overlay hidden">
-    <div class="panel shop-panel">
+  <!-- Winkel: Leeuwtjes plannen op papiertjes op tafel -->
+  <div id="shop" class="overlay table hidden">
+    <div class="shop-panel paper">
       <div class="shop-top">
-        <h2>Dag <span id="shop-day">1</span> — Leeuwtjes werkplaats</h2>
+        <h2 class="hand">Leeuwtjes plannen <small>· dag <span id="shop-day">1</span></small></h2>
         <!-- Rekensom: verschijnt als je een meter aanwijst -->
-        <div class="money-sum">
+        <div class="money-sum" data-hint-title="Munten" data-hint="Verdien munten door ver, hoog en snel te vliegen. Pak onderweg ook de muntjes in de lucht.">
           <div class="money">🪙 <span id="shop-money">0</span></div>
           <div class="sum-cost" id="sum-cost"></div>
           <div class="sum-rest" id="sum-rest"></div>
         </div>
       </div>
-      <div class="records">
+      <div class="records" data-hint-title="Records" data-hint="Je verste, hoogste en snelste vlucht tot nu toe.">
         🏆 Records: <span id="rec-distance"></span> ver · <span id="rec-height"></span> hoog · <span id="rec-speed"></span>
       </div>
       <div class="research">
@@ -46,16 +46,24 @@
         <div id="slots" class="slots"></div>
         <div id="meters-bottom" class="meters"></div>
       </div>
-      <div class="shop-bottom">
-        <button id="btn-reset" class="small">Opnieuw beginnen</button>
-        <button id="btn-launch" class="big">Lanceer! 🦁</button>
-      </div>
     </div>
+
+    <!-- Papiertje rechts: schuift uit als je erop wijst. De zone loopt door tot de
+         rand van het scherm, zodat het niet terugschuift als je muis rechts ervan staat. -->
+    <div class="menu-zone">
+      <nav class="menu-paper paper" id="menu-paper">
+        <button id="btn-launch" class="menu-item launch" data-hint-title="Klaar?" data-hint="Klik om Leeuwtje van de schans te laten springen!">Klaar?</button>
+        <button id="btn-reset" class="menu-item minor" data-hint-title="Opnieuw beginnen" data-hint="Begin helemaal opnieuw op dag 1. Je munten, upgrades en spullen ben je dan kwijt.">Opnieuw beginnen</button>
+      </nav>
+    </div>
+
+    <!-- Uitlegpapiertje: schuift van onderen in beeld bij wat je aanwijst -->
+    <div class="hint-paper paper" id="hint-paper"><b id="hint-title"></b><p id="hint-text"></p></div>
   </div>
 
   <!-- Catalogus: één soort tegelijk, vier items per opengeslagen boek -->
   <div id="catalog" class="overlay hidden">
-    <div class="book">
+    <div class="book booklet">
       <h2 class="book-title" id="cat-title"></h2>
       <div class="book-money">🪙 <span id="cat-money"></span></div>
       <button class="book-close" id="cat-close" title="Terug (Esc)">Terug</button>
@@ -63,6 +71,7 @@
         <button class="page-turn" id="cat-prev" title="Vorige (←)">◀</button>
         <div class="page left-page" id="cat-left"></div>
         <div class="page right-page" id="cat-right"></div>
+        <span class="staple top"></span><span class="staple bottom"></span>
         <button class="page-turn" id="cat-next" title="Volgende (→)">▶</button>
       </div>
     </div>

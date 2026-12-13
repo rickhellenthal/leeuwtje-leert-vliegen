@@ -29,22 +29,22 @@ KH.config = {
 // value(i) = waarde bij stap i (0 = begin), cost(i) = prijs om van stap i naar i+1 te gaan.
 KH.meters = {
   length: {
-    label: 'Schanslengte', icon: '📏', steps: 10, unit: 'm',
+    label: 'Schanslengte', icon: '📏', steps: 12, unit: 'm',
     desc: 'Een langere schans geeft Leeuwtje meer aanloop, dus meer snelheid bij het opstijgen.',
-    value: (i) => 30 + 15 * i,
-    cost: (i) => Math.round(20 * Math.pow(1.5, i)),
+    value: (i) => 30 + 12.5 * i, // 12 stappen: 30 → 180 m
+    cost: (i) => Math.round(20 * Math.pow(1.42, i)),
   },
   height: {
-    label: 'Schanshoogte', icon: '⛰️', steps: 10, unit: 'm',
+    label: 'Schanshoogte', icon: '⛰️', steps: 12, unit: 'm',
     desc: 'Hoe hoger de start, hoe harder Leeuwtje naar beneden suist.',
-    value: (i) => 15 + 10 * i,
-    cost: (i) => Math.round(25 * Math.pow(1.5, i)),
+    value: (i) => 15 + (100 / 12) * i, // 15 → 115 m
+    cost: (i) => Math.round(25 * Math.pow(1.42, i)),
   },
   fuel: {
-    label: 'Brandstof', icon: '🎃', steps: 10, unit: 's',
+    label: 'Brandstof', icon: '🎃', steps: 12, unit: 's',
     desc: 'Hoe lang je raket kan branden.',
-    value: (i) => 2 + 1 * i,
-    cost: (i) => Math.round(30 * Math.pow(1.5, i)),
+    value: (i) => 2 + (10 / 12) * i, // 2 → 12 s
+    cost: (i) => Math.round(30 * Math.pow(1.42, i)),
   },
 };
 KH.meterOrder = ['length', 'height', 'fuel'];

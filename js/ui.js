@@ -31,6 +31,84 @@
     return html;
   }
 
+  // Uitleg per soort uitrusting (voor het uitlegpapiertje)
+  const CAT_HINT = {
+    sled: 'Hiermee glijdt Leeuwtje van de schans. Een goede slee glijdt sneller en stuitert verder als je landt.',
+    wings: 'Hiermee zweeft Leeuwtje. Zweven houdt je langer in de lucht; snelheid betekent minder luchtweerstand.',
+    rocket: 'Houd spatie ingedrukt voor je raket. Kracht is hoe hard hij duwt, zuinigheid hoe lang je brandstof meegaat.',
+  };
+
+  // Uitlegpapiertje: schuift van onderen in beeld bij alles met data-hint
+  let hintTimer = null;
+  function setupHints() {
+    const shop = $('shop'), paper = $('hint-paper');
+    shop.addEventListener('mouseover', (e) => {
+      const el = e.target.closest('[data-hint]');
+      if (!el) return;
+      clearTimeout(hintTimer);
+      $('hint-title').textContent = el.dataset.hintTitle || '';
+      $('hint-text').textContent = el.dataset.hint;
+      paper.classList.add('show');
+    });
+    shop.addEventListener('mouseout', (e) => {
+      const from = e.target.closest('[data-hint]');
+      const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('[data-hint]');
+      if (!from || from === to) return;
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => paper.classList.remove('show'), 140);
+    });
+  }
+
+  // Pagina omslaan: het oude blad draait om de rug, daarna valt het nieuwe blad neer.
+  let flip = null;
+  function clonePage(el) {
+    const c = el.cloneNode(true);
+    c.removeAttribute('id');
+    c.classList.add('flip-sheet');
+    c.style.left = el.offsetLeft + 'px';
+    c.style.top = el.offsetTop + 'px';
+    c.style.width = el.offsetWidth + 'px';
+    c.style.height = el.offsetHeight + 'px';
+    return c;
+  }
+  function pageFlip(dir, render) {
+    if (flip) flip.finish();
+    const pages = document.querySelector('#catalog .book-pages');
+    const L = $('cat-left'), R = $('cat-right');
+    const oldL = clonePage(L), oldR = clonePage(R);
+    render();
+    const newL = clonePage(L), newR = clonePage(R);
+    // vooruit: rechterblad draait naar links; achteruit: linkerblad draait naar rechts
+    const lift = dir > 0 ? oldR : oldL;   // het blad dat omslaat (voorkant)
+    const cover = dir > 0 ? oldL : oldR;  // blijft liggen tot het nieuwe blad landt
+    const land = dir > 0 ? newL : newR;   // achterkant van het omslaande blad
+    lift.style.transformOrigin = dir > 0 ? 'left center' : 'right center';
+    land.style.transformOrigin = dir > 0 ? 'right center' : 'left center';
+    land.style.visibility = 'hidden';
+    pages.append(cover, lift, land);
+    const sign = dir > 0 ? -1 : 1;
+    const half = 210;
+    const a1 = lift.animate([
+      { transform: 'rotateY(0deg)', filter: 'brightness(1)' },
+      { transform: `rotateY(${sign * 90}deg)`, filter: 'brightness(0.8)' },
+    ], { duration: half, easing: 'ease-in', fill: 'forwards' });
+    let done = false;
+    const cleanup = () => { if (done) return; done = true; cover.remove(); lift.remove(); land.remove(); flip = null; };
+    a1.onfinish = () => {
+      lift.style.visibility = 'hidden';
+      land.style.visibility = 'visible';
+      const a2 = land.animate([
+        { transform: `rotateY(${-sign * 90}deg)`, filter: 'brightness(0.8)' },
+        { transform: 'rotateY(0deg)', filter: 'brightness(1)' },
+      ], { duration: half, easing: 'ease-out', fill: 'forwards' });
+      a2.onfinish = cleanup;
+      flip.anim = a2;
+    };
+    // vangnet: ook als de animatie-signalen niet komen (bijv. verborgen tabblad), altijd opruimen
+    const safety = setTimeout(cleanup, half * 2 + 200);
+    flip = { anim: a1, finish: () => { clearTimeout(safety); cleanup(); } };
+  }
+
   KH.ui = {
     show(name) {
       for (const id of ['title', 'shop', 'results']) $(id).classList.toggle('hidden', id !== name);
@@ -58,10 +136,17 @@
       for (const cat of [...KH.catalogOrder, null]) {
         const box = document.createElement('div');
         box.className = 'slot';
-        if (!cat) { box.classList.add('empty'); slots.appendChild(box); continue; }
+        if (!cat) {
+          box.classList.add('empty');
+          box.dataset.hintTitle = 'Nog leeg';
+          box.dataset.hint = 'Hier is nog plek. Misschien bedenkt Leeuwtje hier later nog iets voor.';
+          slots.appendChild(box);
+          continue;
+        }
         const c = KH.catalog[cat];
         const it = KH.gear(save, cat);
-        box.title = `${c.label}: klik om de catalogus te openen`;
+        box.dataset.hintTitle = `${c.label}: ${it.name}`;
+        box.dataset.hint = `${CAT_HINT[cat]} ${it.desc} Klik om de catalogus te openen.`;
         box.innerHTML = `<canvas class="item-pic slot-pic" data-cat="${cat}" data-id="${it.id}"></canvas>
           <div class="slot-body"><span class="slot-cat">${c.label}</span><b>${it.name}</b>${statBars(cat, it)}</div>`;
         box.onclick = () => this.openCatalog(cat);
@@ -93,9 +178,13 @@
         const lvl = save.meters[key];
         const row = document.createElement('div');
         row.className = 'meter';
-        row.title = m.desc;
+        row.dataset.hintTitle = m.label;
+        row.dataset.hint = m.desc + ' Wijs een vakje aan voor de prijs en klik om tot daar te kopen.';
         row.innerHTML = `<span class="meter-name">${m.icon} ${m.label}</span><div class="segs"></div>`;
         const segsEl = row.querySelector('.segs');
+        // zelfde balkje als de attributen: de gekochte stappen lopen van rood naar groen
+        segsEl.style.setProperty('--fill', lvl);
+        segsEl.style.setProperty('--steps', m.steps);
         const segs = [];
         for (let i = 0; i < m.steps; i++) {
           const seg = document.createElement('span');
@@ -132,18 +221,34 @@
       const items = KH.catalog[cat].items;
       const idx = Math.max(0, items.findIndex((it) => it.id === currentSave.equipped[cat]));
       catalogState.page = Math.floor(idx / 4);
-      $('catalog').classList.remove('hidden');
+      // het boekje wordt op tafel gegooid (animatie opnieuw starten)
+      $('hint-paper').classList.remove('show');
+      const el = $('catalog');
+      clearTimeout(this._closeTimer);
+      el.classList.remove('hidden', 'thrown', 'closing');
+      void el.offsetWidth;
+      el.classList.add('thrown');
       this.renderCatalog();
     },
     closeCatalog() {
       catalogState.open = false;
-      $('catalog').classList.add('hidden');
+      // het boekje wordt van tafel geschoven; daarna pas verbergen
+      const el = $('catalog');
+      el.classList.remove('thrown');
+      el.classList.add('closing');
+      clearTimeout(this._closeTimer);
+      this._closeTimer = setTimeout(() => {
+        if (catalogState.open) return; // intussen weer geopend
+        el.classList.remove('closing');
+        el.classList.add('hidden');
+      }, 380);
     },
     get catalogOpen() { return catalogState.open; },
     turnPage(dir) {
       const pages = Math.ceil(KH.catalog[catalogState.cat].items.length / 4);
+      if (pages < 2) return;
       catalogState.page = (catalogState.page + dir + pages) % pages;
-      this.renderCatalog();
+      pageFlip(dir, () => this.renderCatalog());
     },
 
     renderCatalog() {
@@ -232,6 +337,7 @@
   };
 
   $('cat-close').onclick = () => KH.ui.closeCatalog();
+  setupHints();
   $('cat-prev').onclick = () => KH.ui.turnPage(-1);
   $('cat-next').onclick = () => KH.ui.turnPage(1);
   $('catalog').addEventListener('click', (e) => { if (e.target.id === 'catalog') KH.ui.closeCatalog(); });

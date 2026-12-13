@@ -171,3 +171,253 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .item-card .stat span { flex: 0 0 62px; }
 .item-card .stat-bar { min-width: 50px; }
 .item-pic { min-width: 90px; }
+
+/* =====================================================================
+   Werkplaats als papiertjes op tafel: Leeuwtje bedenkt zijn plannetjes
+   ===================================================================== */
+.hand { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
+
+/* houten tafel */
+.overlay.table {
+  background:
+    repeating-linear-gradient(92deg, rgba(0,0,0,0.05) 0 2px, transparent 2px 23px),
+    repeating-linear-gradient(88deg, rgba(255,255,255,0.04) 0 1px, transparent 1px 41px),
+    radial-gradient(ellipse at 40% 35%, #8a5f3a, #5a3a20 75%);
+}
+
+/* papier: lichte lijntjes, zachte schaduw, een tikje scheef */
+.paper {
+  background:
+    linear-gradient(90deg, transparent 46px, rgba(215,80,70,0.35) 46px 48px, transparent 48px),
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(80,120,170,0.16) 27px 28px),
+    #fbf7ec;
+  color: #2e261e;
+  border-radius: 3px;
+  box-shadow: 0 2px 0 #e4dccb, 0 14px 30px rgba(0,0,0,0.45);
+}
+.shop-panel.paper {
+  width: min(880px, calc(100vw - 170px)); max-height: 94vh; overflow: auto;
+  padding: 18px 26px 22px 64px; margin-right: 110px; transform: rotate(-0.7deg);
+}
+/* plakbandje bovenaan */
+.shop-panel.paper::before {
+  content: ''; position: absolute; top: -12px; left: 50%; width: 120px; height: 28px; transform: translateX(-50%) rotate(2deg);
+  background: rgba(240,230,190,0.75); box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.shop-panel.paper { position: relative; }
+.shop-top h2 { font-size: 34px; font-weight: bold; }
+.shop-top h2 small { font-size: 20px; color: #7a6a58; }
+.records { font-size: 14px; color: #5a4a3a; }
+.research { background: none; border: 0; padding: 4px 0 0; }
+
+/* handgetekende vakken; lichtblauw als je erop wijst */
+.slot {
+  background: transparent; border: 2.5px solid #3e3328;
+  border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px;
+}
+.slot:nth-child(2) { transform: rotate(0.4deg); }
+.slot:nth-child(3) { transform: rotate(-0.5deg); }
+.slot:hover { background: rgba(140,200,225,0.35); transform: none; }
+.slot.empty { border: 2px dashed rgba(62,51,40,0.35); }
+.slot.empty:hover { background: transparent; }
+.slot-pic { background: radial-gradient(rgba(255,255,255,0.8), rgba(255,255,255,0)); }
+.meter-name { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 17px; }
+
+/* meters: zelfde balkje als de attributen, maar dan groot */
+.segs {
+  position: relative; gap: 0; padding: 0; height: 26px; overflow: hidden;
+  background: rgba(255,255,255,0.6); border: 2px solid #3e3328; border-radius: 3px; box-shadow: none;
+}
+.segs::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: calc(var(--fill) / var(--steps) * 100%);
+  background: linear-gradient(90deg, #d9412b, #f08a2a 35%, #f2c53d 65%, #7cc443);
+  background-size: calc(100% * var(--steps) / var(--fill)) 100%;
+}
+.seg, .seg.on { position: relative; height: auto; border-radius: 0; background: none; box-shadow: none; border-right: 1.5px solid rgba(62,51,40,0.55); }
+.seg:last-child { border-right: 0; }
+.seg.buyable:hover { outline: none; box-shadow: inset 0 0 0 2px #3e3328; }
+.seg.preview { background: rgba(124,196,67,0.5); }
+.seg.too-much { background: rgba(215,54,43,0.45); }
+
+/* papiertje rechts dat uitschuift */
+.menu-paper {
+  position: absolute; right: 0; top: 50%; width: 270px; padding: 22px 22px 34px 60px;
+  transform: translate(66%, -50%) rotate(9deg); transform-origin: left center;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.15);
+  z-index: 2;
+}
+.menu-paper:hover, .menu-paper:focus-within { transform: translate(-24px, -50%) rotate(1.5deg); }
+.menu-paper h2 { font-size: 46px; margin: 0 0 8px; }
+.menu-item, .menu-item:hover:not(:disabled), .menu-item:active:not(:disabled) {
+  display: block; width: 100%; margin: 2px 0; padding: 6px 10px; text-align: left;
+  background: none; border: 0; box-shadow: none; border-radius: 4px; transform: none;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 26px; font-weight: normal; color: #2e261e;
+}
+.menu-item:hover:not(:disabled) { background: rgba(140,200,225,0.45); }
+.menu-item.minor { font-size: 18px; color: #6a5a48; margin-top: 18px; }
+
+/* catalogus: het boekje wordt op tafel gegooid */
+#catalog { background: rgba(10,6,2,0.5); }
+#catalog.thrown { animation: dim-table 0.35s ease-out both; }
+#catalog.thrown .book { animation: throw-book 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes dim-table { from { background: rgba(10,6,2,0); } to { background: rgba(10,6,2,0.5); } }
+@keyframes throw-book {
+  0%   { transform: translate(-65vw, 75vh) rotate(-38deg) scale(1.08); }
+  65%  { transform: translate(10px, -8px) rotate(2.5deg) scale(1); }
+  82%  { transform: translate(-4px, 3px) rotate(-1.8deg); }
+  100% { transform: translate(0, 0) rotate(-1deg); }
+}
+.slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.shop-panel.paper { overflow-x: hidden; }
+.shop-top h2 { font-size: clamp(24px, 3.4vw, 34px); white-space: nowrap; }
+.slot-body .stat span { flex: 0 0 auto; min-width: 0; width: 68px; overflow: hidden; text-overflow: ellipsis; }
+.slot-body .stat-bar { min-width: 40px; }
+
+/* ---------- papiertje rechts: groter, breder, makkelijker te raken ---------- */
+.menu-paper {
+  width: 340px; padding: 30px 26px 40px 70px;
+  transform: translate(58%, -50%) rotate(8deg);
+}
+.menu-paper:hover, .menu-paper:focus-within { transform: translate(-30px, -50%) rotate(1.5deg); }
+/* knoppen: vaste lettergrootte, alleen de achtergrond verandert bij hover */
+.menu-item { font-size: 24px; }
+.menu-item:hover:not(:disabled), .menu-item:active:not(:disabled) { font-size: inherit; }
+.menu-item.launch, .menu-item.launch:hover:not(:disabled), .menu-item.launch:active:not(:disabled) {
+  font-size: 54px; font-weight: bold; line-height: 1.15; padding: 4px 12px 10px; margin-bottom: 6px;
+}
+.menu-item.minor, .menu-item.minor:hover:not(:disabled), .menu-item.minor:active:not(:disabled) { font-size: 18px; }
+.menu-item:active:not(:disabled) { background: rgba(140,200,225,0.65); }
+
+/* ---------- catalogus: een schrift met papieren bladzijden ---------- */
+.book {
+  width: min(1020px, 96vw); padding: 18px 18px 22px;
+  background: linear-gradient(180deg, #4d6b7d, #3c5566); border-radius: 10px 14px 14px 10px;
+  box-shadow: 0 3px 0 #2c3f4c, 0 22px 50px rgba(0,0,0,0.55);
+}
+.book-title {
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-weight: bold;
+  color: #fbf7ec; font-size: 40px; letter-spacing: 1px; margin: -2px 0 8px; text-shadow: 0 2px 0 rgba(0,0,0,0.25);
+}
+.book-money { top: 26px; left: 30px; color: #ffe08a; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
+/* "Terug" als een oranje plakbriefje dat uit het schrift steekt */
+.book-close, .book-close:hover:not(:disabled), .book-close:active:not(:disabled) {
+  top: -16px; right: 26px; padding: 12px 22px 16px; font-size: 24px; font-weight: bold;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; color: #3a2414;
+  background: #f5a142; border: 0; border-radius: 2px; transform: rotate(4deg);
+  box-shadow: 0 6px 12px rgba(0,0,0,0.35);
+}
+.book-close:hover:not(:disabled) { background: #ffb459; transform: rotate(2deg) translateY(-3px); }
+.page {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 25px, rgba(80,120,170,0.15) 25px 26px),
+    #fbf7ec;
+  color: #2e261e;
+}
+.left-page { box-shadow: inset -18px 0 22px -14px rgba(0,0,0,0.35); }
+.right-page { box-shadow: inset 18px 0 22px -14px rgba(0,0,0,0.35); }
+.item-card {
+  background: transparent; border: 2.5px solid #3e3328;
+  border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px;
+  transition: background 0.12s;
+}
+.item-card:hover { background: rgba(140,200,225,0.25); }
+.item-card.is-equipped { background: rgba(124,196,67,0.16); border-color: #3e3328; }
+.item-pic { background: radial-gradient(rgba(255,255,255,0.9), rgba(255,255,255,0)); }
+.item-body h3 { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 18px; color: #2e261e; }
+.cat-price, .cat-status { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
+.item-foot button, .item-foot button:hover:not(:disabled), .item-foot button:active:not(:disabled) {
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 15px; font-weight: bold;
+  background: transparent; color: #2e261e; border: 2px solid #3e3328; box-shadow: none; transform: none;
+  border-radius: 225px 10px 205px 10px / 10px 205px 10px 225px; padding: 4px 14px;
+}
+.item-foot button:hover:not(:disabled) { background: rgba(140,200,225,0.45); }
+.item-foot button:disabled { color: #a0907c; border-color: #c9b9a2; background: transparent; box-shadow: none; }
+.page-turn, .page-turn:hover:not(:disabled), .page-turn:active:not(:disabled) {
+  font-size: 30px; padding: 6px 10px; background: transparent; color: #fbf7ec; border: 0; box-shadow: none; transform: none;
+}
+.page-turn:hover:not(:disabled) { color: #ffe08a; }
+
+/* catalogus wegklikken: het schrift wordt van tafel geschoven */
+#catalog.closing { animation: undim-table 0.36s ease-in both; }
+#catalog.closing .book { animation: toss-book 0.36s cubic-bezier(0.5, 0, 0.8, 0.4) both; }
+@keyframes undim-table { from { background: rgba(10,6,2,0.5); } to { background: rgba(10,6,2,0); } }
+@keyframes toss-book {
+  0%   { transform: rotate(-1deg); }
+  20%  { transform: translate(6px, -10px) rotate(1deg); }
+  100% { transform: translate(-60vw, 80vh) rotate(-30deg) scale(1.05); }
+}
+
+/* ---------- papiertje rechts: hover-zone tot aan de schermrand ---------- */
+.menu-zone { position: absolute; top: 0; bottom: 0; right: 0; width: 150px; z-index: 2; }
+.menu-zone:hover { width: 400px; }
+.menu-zone:hover .menu-paper, .menu-paper:focus-within { transform: translate(-30px, -50%) rotate(1.5deg); }
+/* knoppen: alles vast, alleen de achtergrond verandert (ID wint van de algemene knopregels) */
+#menu-paper .menu-item, #menu-paper .menu-item:hover, #menu-paper .menu-item:active, #menu-paper .menu-item:focus {
+  display: block; width: 100%; height: auto; margin: 2px 0; padding: 6px 12px; border: 0; outline: 0;
+  box-shadow: none; transform: none; border-radius: 4px; line-height: 1.3; text-align: left;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-weight: normal; color: #2e261e;
+}
+#menu-paper .menu-item.launch { font-size: 54px; font-weight: bold; line-height: 1.15; padding: 4px 12px 10px; margin-bottom: 6px; }
+#menu-paper .menu-item.minor { font-size: 18px; color: #6a5a48; margin-top: 14px; }
+#menu-paper .menu-item { background: transparent; }
+#menu-paper .menu-item:hover { background: rgba(140,200,225,0.45); }
+#menu-paper .menu-item:active { background: rgba(140,200,225,0.7); }
+
+/* ---------- uitlegpapiertje van onderen ---------- */
+.hint-paper {
+  position: absolute; left: 50%; bottom: 0; width: min(580px, 80vw); z-index: 3; pointer-events: none;
+  padding: 16px 24px 30px 66px;
+  transform: translate(-50%, 115%) rotate(-1.5deg);
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.3, 1.1);
+}
+.hint-paper.show { transform: translate(-50%, 16px) rotate(-1deg); }
+.hint-paper b { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 22px; }
+.hint-paper p { margin: 4px 0 0; font-size: 15.5px; line-height: 1.45; }
+
+/* ---------- catalogus: een geniet papieren boekje ---------- */
+.book.booklet {
+  background: #efe4cc; padding: 14px 14px 16px; border-radius: 4px;
+  /* stapeltje bladzijden aan de onderkant en rechts, plus schaduw op tafel */
+  box-shadow:
+    1px 2px 0 #e2d7bf, 2px 4px 0 #f3ebd9, 3px 6px 0 #ddd1b8, 4px 8px 0 #f1e8d4,
+    0 22px 40px rgba(0,0,0,0.5);
+}
+.booklet .book-title { color: #2e261e; text-shadow: none; font-size: 36px; margin: 0 0 6px; }
+.booklet .book-money { color: #8a6418; }
+.booklet .book-pages { position: relative; gap: 0; perspective: 1800px; }
+.booklet .page { min-height: 380px; }
+.booklet .left-page { border-radius: 3px 0 0 3px; box-shadow: inset -26px 0 26px -18px rgba(0,0,0,0.38); }
+.booklet .right-page { border-radius: 0 3px 3px 0; box-shadow: inset 26px 0 26px -18px rgba(0,0,0,0.38); position: relative; }
+/* omgekruld hoekje rechtsonder */
+.booklet .right-page::after {
+  content: ''; position: absolute; right: 0; bottom: 0; width: 34px; height: 34px;
+  background: linear-gradient(135deg, #fbf7ec 45%, #d9cfbb 50%, #efe4cc 56%);
+  box-shadow: -2px -2px 4px rgba(0,0,0,0.12); border-radius: 0 0 3px 0;
+}
+/* nietjes in de rug */
+.booklet .staple {
+  position: absolute; left: 50%; width: 5px; height: 34px; transform: translateX(-50%); z-index: 2;
+  background: linear-gradient(90deg, #8c8f94, #e6e8eb 45%, #9a9da2); border-radius: 2px; box-shadow: 0 1px 1px rgba(0,0,0,0.3);
+}
+.booklet .staple.top { top: 18%; }
+.booklet .staple.bottom { bottom: 18%; }
+.booklet .page-turn, .booklet .page-turn:hover:not(:disabled), .booklet .page-turn:active:not(:disabled) { color: #3e3328; }
+.booklet .page-turn:hover:not(:disabled) { color: #000; }
+.booklet .page-turn { position: absolute; top: 50%; z-index: 4; transform: translateY(-50%); }
+.booklet .page-turn#cat-prev { left: -46px; }
+.booklet .page-turn#cat-next { right: -46px; }
+.booklet .page-turn, .booklet .page-turn:hover:not(:disabled), .booklet .page-turn:active:not(:disabled) {
+  background: #fbf7ec; border-radius: 50%; width: 42px; height: 42px; padding: 0; font-size: 22px;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.35); transform: translateY(-50%);
+}
+/* het blad dat omslaat */
+.flip-sheet { position: absolute; margin: 0; z-index: 3; pointer-events: none; backface-visibility: hidden; }
+.book.booklet { width: min(960px, calc(100vw - 120px)); }
+/* blad bovenaan houden, zodat het uitlegpapiertje onderin de ruimte heeft */
+.overlay.table { align-items: flex-start; padding-top: 22px; }
+.shop-panel.paper { max-height: calc(100vh - 160px); }
+.hint-paper { padding: 12px 22px 24px 64px; }
+.hint-paper.show { transform: translate(-50%, 22px) rotate(-1deg); }
+.menu-zone { top: 10%; bottom: 10%; }
+.booklet .page.flip-sheet { position: absolute; flex: none; }

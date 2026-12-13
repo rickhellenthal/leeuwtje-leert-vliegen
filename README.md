@@ -1,4 +1,4 @@
-# 🦁 Leeuwtje's Hemelsprong
+# 🦁 Leeuwtje leert vliegen
 
 Een lanceer-en-upgradespel over Leeuwtje, een babyleeuwtje dat wil leren vliegen.
 
