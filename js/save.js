@@ -22,9 +22,15 @@ KH.newSave = function () {
   };
 };
 
-KH.loadSave = function () {
+// Drie opslagplekken. Plek 1 gebruikt de oude sleutel, zodat een bestaand spel daar gewoon staat.
+KH.saveSlots = 3;
+KH.slotKey = (slot) => (slot <= 1 ? KH.config.saveKey : `${KH.config.saveKey}-slot${slot}`);
+KH.slotExists = (slot) => { try { return !!localStorage.getItem(KH.slotKey(slot)); } catch (e) { return false; } };
+KH.deleteSlot = (slot) => { try { localStorage.removeItem(KH.slotKey(slot)); } catch (e) { /* niets */ } };
+
+KH.loadSave = function (slot = 1) {
   try {
-    const raw = localStorage.getItem(KH.config.saveKey);
+    const raw = localStorage.getItem(KH.slotKey(slot));
     if (!raw) return KH.newSave();
     // Vul ontbrekende velden aan, zodat oude saves blijven werken als er iets bijkomt.
     const fresh = KH.newSave();
@@ -45,11 +51,14 @@ KH.loadSave = function () {
   }
 };
 
-KH.storeSave = function (save) {
+KH.storeSave = function (save, slot = 1) {
   try {
-    localStorage.setItem(KH.config.saveKey, JSON.stringify(save));
+    save.savedAt = Date.now();
+    localStorage.setItem(KH.slotKey(slot), JSON.stringify(save));
+    return true;
   } catch (e) {
     console.warn('Opslaan mislukt', e);
+    return false;
   }
 };
 

@@ -59,7 +59,9 @@
       $('hint-item').style.display = itemName ? '' : 'none';
       // hoogte soepel laten meegroeien/krimpen met de tekst
       const cs = getComputedStyle(paper);
-      const h = $('hint-inner').offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      // vaste hoogte (minder verspringen); alleen hoger als de tekst echt niet past
+      const minH = parseFloat(cs.minHeight) || 0;
+      const h = Math.max(minH, $('hint-inner').offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom));
       if (!wasShown) { paper.style.transition = 'none'; paper.style.height = h + 'px'; void paper.offsetHeight; paper.style.transition = ''; }
       else {
         paper.style.height = h + 'px';
@@ -244,6 +246,48 @@
       }
     },
 
+    // ---------- hoofdmenu: kies een spel ----------
+    renderSlots(onPick) {
+      const box = $('save-slots');
+      box.innerHTML = '';
+      for (let n = 1; n <= KH.saveSlots; n++) {
+        const exists = KH.slotExists(n);
+        const card = document.createElement('div');
+        card.className = 'save-slot' + (exists ? '' : ' empty');
+        card.style.setProperty('--tilt', `${(n - 2) * 0.8}deg`);
+        if (exists) {
+          const sv = KH.loadSave(n);
+          const when = sv.savedAt ? new Date(sv.savedAt).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : '';
+          const done = Object.keys(sv.milestones || {}).length;
+          card.innerHTML = `<b>Spel ${n}</b>
+            <span class="slot-day">dag ${sv.day}</span>
+            <span>🪙 ${fmt(sv.money)}</span>
+            <span>🏆 ${fmt(Math.floor(sv.records.distance))} m ver</span>
+            <span>🏅 ${done} ${done === 1 ? "mijlpaal" : "mijlpalen"}</span>
+            <small>${when ? 'opgeslagen ' + when : ''}</small>
+            <button class="slot-delete" title="Dit spel wissen">wissen</button>`;
+          card.querySelector('.slot-delete').onclick = (e) => {
+            e.stopPropagation();
+            if (!confirm(`Spel ${n} (dag ${sv.day}) helemaal wissen? Dit kan niet ongedaan worden.`)) return;
+            KH.deleteSlot(n);
+            this.renderSlots(onPick);
+          };
+        } else {
+          card.innerHTML = `<b>Spel ${n}</b><span class="slot-new">+</span><span>Nieuw spel</span>`;
+        }
+        card.onclick = () => onPick(n);
+        box.appendChild(card);
+      }
+    },
+
+    // Opslaan-knop: laat zien of alles is opgeslagen
+    setSaveState(saved, flash) {
+      const b = $('btn-save');
+      b.textContent = saved ? 'Opgeslagen ✔' : 'Opslaan';
+      b.classList.toggle('saved', saved);
+      if (flash) b.animate([{ transform: 'scale(1.12) rotate(-2deg)' }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+    },
+
     // ---------- mijlpalen: klembord ----------
     get boardOpen() { return boardState.open; },
     openBoard() {
@@ -347,7 +391,7 @@
         // titel van de catalogus bovenaan elke bladzijde, met paginanummer
         const head = document.createElement('div');
         head.className = 'page-head';
-        head.innerHTML = `<span>${c.label}</span><small>blz. ${page * 2 + side + 1}</small>`;
+        head.innerHTML = `<span>${side === 0 ? c.label : ''}</span><small>blz. ${page * 2 + side + 1}</small>`; // titel alleen links
         el.appendChild(head);
         for (const it of pair) el.appendChild(this.itemCard(cat, it));
       });

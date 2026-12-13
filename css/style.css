@@ -563,3 +563,59 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .hint-item b { display: block; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 17px; }
 .hint-item b::before { content: '✎ '; color: #8a6418; }
 .hint-item p { margin: 2px 0 0; font-size: 14.5px; line-height: 1.4; }
+
+/* catalogus: elke bladzijde heeft plek voor twee even hoge kaarten, ook als er maar één op staat */
+.booklet .page { display: grid; grid-template-rows: auto 1fr 1fr; }
+.booklet .page .item-card { min-height: 0; }
+.booklet .page-head span:empty { display: none; }
+
+/* uitlegbriefje: vaste hoogte, iets breder, begint net buiten het scherm */
+.hint-paper { left: -34px; width: min(480px, 46vw); min-height: 290px; padding-left: 96px; box-sizing: border-box; }
+.hint-paper.paper { background-position: 32px 0, 0 0, 0 0; }
+@media (min-width: 1500px) {
+  .hint-paper { left: -34px; width: clamp(260px, calc((100vw - 990px) / 2 - 10px), 420px); min-height: 340px; }
+}
+
+/* munten, rekensom en records in hetzelfde handschrift als de rest van de werkplaats */
+.money-sum, .money-sum .money, .sum-cost, .sum-rest, .records,
+.book-money, #res-lines, #res-total, .ms-tile b, .ms-tile small, .board-sub {
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+}
+
+/* ---------- hoofdmenu: papiertje op de savanne, kies je spel ---------- */
+#title { background: rgba(40, 25, 10, 0.18); }
+.title-panel.paper {
+  position: relative; width: min(760px, calc(100vw - 60px)); max-width: none; max-height: 94vh; overflow: auto;
+  padding: 22px 30px 20px 72px; text-align: left; transform: rotate(-0.8deg);
+}
+.title-panel.paper::before {
+  content: ''; position: absolute; top: -12px; left: 50%; width: 120px; height: 28px; transform: translateX(-50%) rotate(2deg);
+  background: rgba(240,230,190,0.75); box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.title-panel h1.hand { font-size: 50px; color: #2e261e; text-shadow: none; text-align: left; margin: 0 0 6px; }
+.title-panel .story { font-size: 16px; line-height: 1.6; color: #4a3c2e; margin: 0 0 12px; }
+.title-panel .slots-title { font-size: 26px; margin: 4px 0 8px; }
+.title-panel .help { background: none; padding: 0; margin: 14px 0 0; font-size: 14px; color: #6a5a48; }
+.save-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.save-slot {
+  position: relative; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 14px; min-height: 178px; cursor: pointer;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; color: #2e261e; font-size: 15px;
+  border: 2.5px solid #3e3328; border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px;
+  transform: rotate(var(--tilt, 0deg)); transition: background 0.12s, transform 0.15s;
+}
+.save-slot:hover { background: rgba(140,200,225,0.35); transform: rotate(var(--tilt, 0deg)) translateY(-3px); }
+.save-slot b { font-size: 22px; }
+.save-slot .slot-day { font-size: 18px; color: #8a6418; margin-bottom: 4px; }
+.save-slot small { margin-top: auto; color: #7a6a58; font-size: 12px; }
+.save-slot.empty { border-style: dashed; align-items: center; justify-content: center; color: #6a5a48; }
+.save-slot.empty b { align-self: flex-start; position: absolute; top: 12px; left: 14px; }
+.save-slot .slot-new { font-size: 48px; line-height: 1; }
+.slot-delete, .slot-delete:hover:not(:disabled), .slot-delete:active:not(:disabled) {
+  position: absolute; right: 10px; bottom: 8px; padding: 2px 8px; font-size: 12px; font-family: inherit;
+  background: transparent; color: #a0907c; border: 0; box-shadow: none; transform: none; text-decoration: underline;
+}
+.slot-delete:hover:not(:disabled) { color: #c22a1c; }
+#menu-paper #btn-save.saved { color: #2d6a1a; }
+@media (max-width: 1499px) { .hint-paper { min-height: 230px; } }
+/* kop van elke bladzijde even hoog, ook zonder titel: kaarten links en rechts even groot */
+.page-head { min-height: 40px; box-sizing: border-box; }

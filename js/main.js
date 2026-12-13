@@ -2,11 +2,41 @@
 (function () {
   const C = KH.config;
   const renderer = new KH.Renderer(document.getElementById('game'));
-  let save = KH.loadSave();
+  // Het gekozen spel (opslagplek) en of er iets is veranderd sinds de laatste keer opslaan
+  let slot = null;
+  let save = KH.newSave(); // tot je een spel kiest: alleen voor de schans op de achtergrond
+  let unsaved = false;
+  const markUnsaved = () => { unsaved = true; KH.ui.setSaveState(false); };
 
-  // Testhulp: index.html?geld=5000 geeft extra munten.
+  // Testhulp: index.html?geld=5000 geeft extra munten aan het gekozen spel.
   const bonus = Number(new URLSearchParams(location.search).get('geld'));
-  if (bonus > 0) { save.money += bonus; KH.storeSave(save); }
+
+  function openSlot(n) {
+    slot = n;
+    save = KH.loadSave(n);
+    if (bonus > 0) save.money += bonus;
+    if (!KH.slotExists(n)) KH.storeSave(save, n); // nieuw spel: meteen een plekje reserveren
+    unsaved = bonus > 0;
+    KH.ui.setSaveState(!unsaved);
+    goShop();
+  }
+  function saveGame() {
+    if (!slot) return;
+    if (KH.storeSave(save, slot)) { unsaved = false; KH.ui.setSaveState(true, true); }
+  }
+  function goMenu() {
+    if (unsaved && !confirm('Je hebt nog niet opgeslagen. Toch naar het hoofdmenu? Wat je sinds het opslaan deed, ben je dan kwijt.')) return;
+    slot = null;
+    unsaved = false;
+    showTitle();
+  }
+  function showTitle() {
+    state = 'title';
+    KH.ui.renderSlots(openSlot);
+    KH.ui.show('title');
+  }
+  // Niet per ongeluk het tabblad sluiten met een niet-opgeslagen spel
+  window.addEventListener('beforeunload', (e) => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
 
   let state = 'title';
   let flight = new KH.Flight(save, 'idle');
@@ -22,7 +52,7 @@
 
   // Na een aankoop: opslaan en de winkel (en catalogus) opnieuw tekenen.
   function refresh() {
-    KH.storeSave(save);
+    markUnsaved();
     flight = new KH.Flight(save, 'idle'); // schans in de achtergrond groeit mee
     renderer.updateCamera(flight, 0, true);
     KH.ui.renderShop(save);
@@ -103,19 +133,14 @@
     save.totalCoins += flight.stats.coins;
     KH.ui.renderResults(res, save, newRecords);
     save.day++;
-    KH.storeSave(save);
+    markUnsaved();
     KH.ui.show('results');
   }
 
-  document.getElementById('btn-start').onclick = goShop;
   document.getElementById('btn-launch').onclick = launch;
   document.getElementById('btn-continue').onclick = goShop;
-  document.getElementById('btn-reset').onclick = () => {
-    if (!confirm('Weet je zeker dat je opnieuw wilt beginnen? Al je voortgang gaat verloren.')) return;
-    save = KH.newSave();
-    KH.storeSave(save);
-    goShop();
-  };
+  document.getElementById('btn-save').onclick = saveGame;
+  document.getElementById('btn-menu').onclick = goMenu;
   window.addEventListener('keydown', (e) => {
     // Spatie in de werkplaats = altijd "Klaar?": meteen vliegen (ook met de catalogus of mijlpalen open)
     if (state === 'shop' && e.code === 'Space' && !e.repeat) {
@@ -133,9 +158,9 @@
       else if (e.code === 'Escape') KH.ui.closeCatalog();
       return;
     }
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS' && slot) { e.preventDefault(); saveGame(); return; }
     if (e.code !== 'Enter' && e.code !== 'Space') return;
-    if (state === 'title') goShop();
-    else if (state === 'shop' && e.code === 'Enter') launch();
+    if (state === 'shop' && e.code === 'Enter') launch();
     else if (state === 'results') goShop();
   });
 
@@ -163,5 +188,6 @@
   requestAnimationFrame(frame);
 
   // Handig om in de console mee te testen.
-  KH.debug = { get save() { return save; }, get flight() { return flight; }, launch, goShop };
+  KH.debug = { get save() { return save; }, get flight() { return flight; }, get slot() { return slot; }, launch, goShop, openSlot, goMenu };
+  showTitle();
 })();

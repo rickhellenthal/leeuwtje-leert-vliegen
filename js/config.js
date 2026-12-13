@@ -42,7 +42,7 @@ KH.meters = {
     cost: (i) => Math.round(30 * Math.pow(1.55, i)),
   },
   fuel: {
-    label: 'Brandstof', icon: '🎃', steps: 12, unit: 's',
+    label: 'Brandstof', icon: '⛽', steps: 12, unit: 's',
     desc: 'Hoe lang je raket kan branden.',
     value: (i) => 2 + (10 / 12) * i, // 2 → 12 s
     cost: (i) => Math.round(35 * Math.pow(1.55, i)),
