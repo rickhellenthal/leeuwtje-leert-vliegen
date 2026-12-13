@@ -12,6 +12,7 @@
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.cam = { x: 0, y: 10, s: C.basePxPerMeter };
+      this.ox = 0; this.oy = 0;
       this.resize();
       window.addEventListener('resize', () => this.resize());
     }
@@ -39,11 +40,15 @@
       this.cam.y = lerp(this.cam.y, targetY, kp);
     }
 
-    sx(x) { return (x - this.cam.x) * this.cam.s + this.W / 2; }
-    sy(y) { return this.H / 2 - (y - this.cam.y) * this.cam.s; }
+    // ox/oy: kleine verschuiving als het scherm trilt (landen, botsen)
+    sx(x) { return (x - this.cam.x) * this.cam.s + this.W / 2 + this.ox; }
+    sy(y) { return this.H / 2 - (y - this.cam.y) * this.cam.s + this.oy; }
 
     render(f, save, showHud) {
       const ctx = this.ctx;
+      const k = (f.shake || 0) ** 2 * C.shakePx;
+      this.ox = (Math.random() * 2 - 1) * k;
+      this.oy = (Math.random() * 2 - 1) * k;
       this.drawSky();
       this.drawFarHills();
       this.drawClouds();
@@ -58,6 +63,7 @@
       this.drawParticles(f);
       this.drawLooseSled(f);
       this.drawLion(f);
+      this.ox = 0; this.oy = 0; // HUD trilt niet mee
       if (showHud) { this.drawHud(f); this.drawGauges(f); }
       ctx.globalAlpha = 1;
     }
@@ -657,8 +663,13 @@
       for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(px + 10, py + i * panelH / 5); ctx.lineTo(px + panelW - 10, py + i * panelH / 5 + 3); ctx.stroke(); }
 
       // --- snelheidsmeter: schaal groeit mee (100, 200, 400, 800 km/u) ---
-      const kmh = f.speed * 3.6;
-      let max = 100; while (kmh > max * 0.95 && max < 1600) max *= 2;
+      // Naald loopt soepel mee; de schaal groeit alleen (nooit terug), anders springt hij heen en weer
+      // als je rond een grens (bv. 95 km/u) schommelt.
+      if (this.gaugeFlight !== f) { this.gaugeFlight = f; this.gaugeKmh = KH.kmh(f.speed); this.gaugeMax = 100; }
+      this.gaugeKmh += (KH.kmh(f.speed) - this.gaugeKmh) * 0.25;
+      const kmh = this.gaugeKmh;
+      while (kmh > this.gaugeMax * 0.95 && this.gaugeMax < 1600) this.gaugeMax *= 2;
+      const max = this.gaugeMax;
       const cx = px + 12 + r, cy = py + 12 + r;
       const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25; // van linksonder naar rechtsonder
       ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();   // koperen rand
@@ -728,23 +739,14 @@
     drawHud(f) {
       const ctx = this.ctx;
       const pad = 16;
-      ctx.fillStyle = 'rgba(40,25,10,0.55)';
-      ctx.beginPath(); ctx.roundRect(pad, pad, 230, f.rocket.thrust > 0 ? 98 : 72, 12); ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 17px system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      const rows = [
-        ['📏 Afstand', `${Math.max(0, Math.floor(f.x))} m`],
-        ['🪙 Muntjes', `${f.stats.coins}`],
-      ];
-      rows.forEach(([a, b], i) => {
-        ctx.fillText(a, pad + 12, pad + 28 + i * 26);
-        ctx.textAlign = 'right';
-        ctx.fillText(b, pad + 218, pad + 28 + i * 26);
-        ctx.textAlign = 'left';
-      });
+      // Alleen de brandstof (als je een raket hebt); afstand en muntjes zie je pas op de uitslag.
       if (f.rocket.thrust > 0) {
-        const y = pad + 74;
+        ctx.fillStyle = 'rgba(40,25,10,0.55)';
+        ctx.beginPath(); ctx.roundRect(pad, pad, 230, 40, 12); ctx.fill();
+        const y = pad + 13;
+        ctx.font = 'bold 17px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff';
         ctx.fillText('🔥', pad + 12, y + 12);
         ctx.fillStyle = 'rgba(255,255,255,0.25)';
         ctx.fillRect(pad + 40, y, 178, 14);
@@ -762,8 +764,8 @@
         // In een smal venster onder het HUD-paneel, anders bovenaan in het midden.
         const narrow = this.W / 2 - ctx.measureText(text).width / 2 < 270;
         ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-        ctx.strokeText(text, this.W / 2, narrow ? 200 : 36);
-        ctx.fillText(text, this.W / 2, narrow ? 200 : 36);
+        ctx.strokeText(text, this.W / 2, narrow ? 80 : 36);
+        ctx.fillText(text, this.W / 2, narrow ? 80 : 36);
       }
 
       // Berichten

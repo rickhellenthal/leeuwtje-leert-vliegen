@@ -191,6 +191,8 @@
       if (this.y <= R) {
         this.y = R;
         if (this.vy < -4) {
+          // klap op de grond: het scherm trilt, harder bij een hardere landing
+          this.shake = Math.max(this.shake, Math.min(1, 0.25 + -this.vy / 35));
           this.vy = -this.vy * C.body.bounce;
           this.vx *= C.body.landKeep;
           this.spawnDust(8);
@@ -380,7 +382,7 @@
       const P = C.pay;
       const distance = Math.max(0, Math.floor(s.maxX));
       const height = Math.floor(s.maxY);
-      const kmh = Math.floor(s.maxSpeed * 3.6);
+      const kmh = Math.floor(KH.kmh(s.maxSpeed));
       const lines = [
         { label: 'Afstand', value: distance, unit: 'm', key: 'distance', amount: Math.floor(distance * P.distance) },
         { label: 'Hoogte', value: height, unit: 'm', key: 'height', amount: Math.floor(height * P.height) },

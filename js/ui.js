@@ -156,7 +156,7 @@
       $('shop-day').textContent = save.day;
       $('rec-distance').textContent = fmt(save.records.distance) + ' m';
       $('rec-height').textContent = fmt(save.records.height) + ' m';
-      $('rec-speed').textContent = fmt(save.records.speed * 3.6) + ' km/u';
+      $('rec-speed').textContent = fmt(KH.kmh(save.records.speed)) + ' km/u';
       this.clearSum();
       this.renderMeters(save);
 
@@ -465,7 +465,9 @@
         row.className = 'res-line' + (l.key ? ' bar-' + l.key : '');
         const hasValue = l.value !== undefined;
         // balkje: hoe dicht je bij je record zit
-        const rec = l.key === 'coins' ? Math.max(l.value, 10) : Math.max(1, save.records[l.key] || 0, l.value);
+        // (snelheid staat in het record als m/s, de regel toont km/u)
+        const recVal = l.key === 'speed' ? KH.kmh(save.records.speed || 0) : save.records[l.key] || 0;
+        const rec = l.key === 'coins' ? Math.max(l.value, 10) : Math.max(1, recVal, l.value);
         row.innerHTML = hasValue
           ? `<span class="res-label">${l.label}</span><span class="res-bar"><i></i><b class="res-val">0</b></span><span class="res-coins">🪙 0</span>`
           : `<span class="res-label res-wide">${l.label}</span><span class="res-coins">🪙 0</span>`;

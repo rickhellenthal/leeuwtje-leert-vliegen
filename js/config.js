@@ -21,11 +21,13 @@ KH.config = {
   rampCurl: 1.8,         // hoe laat de kom omhoog krult (1 = gelijkmatig, hoger = vlakker en dan steil aan het eind)
   rampRunShare: 0.6,     // het vlakke lengte-deel is zo'n deel van de schanslengte
   rampAngle: 28,         // hoek (graden) van de rand aan het eind = waarmee je van de schans af schiet
-  rampEfficiency: 0.6,   // deel van de valsnelheid dat overblijft (wrijving op de schans; de slee helpt)
+  rampEfficiency: 0.6,    // deel van de valsnelheid dat overblijft (wrijving op de schans; de slee helpt)
   rampRunAccel: 1.5,     // extra versnelling over de schanslengte (Leeuwtje zet zich af)
   body: { bounce: 0.2, friction: 1.1, drag: 0.0022, landKeep: 0.7 }, // Leeuwtje zelf, zonder slee (na de schans); landKeep = hoeveel vaart je houdt bij een harde landing
+  shakePx: 16,           // hoeveel pixels het scherm maximaal trilt bij een klap
   stopSpeed: 0.6,        // onder deze snelheid op de grond is de vlucht klaar
-  pay: { distance: 0.4, height: 0.8, speed: 0.16 }, // munten per meter / meter / km/u
+  pay: { distance: 0.4, height: 0.8, speed: 0.36 }, // munten per meter / meter / km/u (getoonde km/u)
+  speedShown: 0.45,      // getoonde km/u = echte snelheid × 3,6 × dit: het spel voelt vlot, maar de getallen blijven klein
   coinValue: 2,
   saveKey: 'kibos-hemelsprong-v3',
 };
@@ -136,14 +138,16 @@ KH.obstacles = [
   { id: 'baobab', name: 'Reuzenbaobab', x: 300, height: 45, width: 22, hp: 500, bonus: 400 },
   { id: 'rotsmuur', name: 'Rotsmuur', x: 1200, height: 110, width: 40, hp: 2500, bonus: 2000 },
 ];
-KH.damagePerKmh = 1; // schade per km/u snelheid bij een botsing
+KH.damagePerKmh = 1; // schade per km/u (echte snelheid, niet de getoonde) bij een botsing
+// Snelheid (m/s) → getoonde km/u
+KH.kmh = (v) => v * 3.6 * KH.config.speedShown;
 
 // ---------- Mijlpalen: doelen per vlucht, met een beloning in munten ----------
 // Haal je in één vlucht het doel, dan krijg je de beloning (eenmalig).
 KH.milestones = [
   { key: 'distance', label: 'Afstand', unit: 'm', verb: 'ver', goals: [100, 250, 500, 1000, 2000, 3500, 5000] },
   { key: 'height', label: 'Hoogte', unit: 'm', verb: 'hoog', goals: [10, 25, 50, 100, 200, 350, 500] },
-  { key: 'speed', label: 'Snelheid', unit: 'km/u', verb: 'snel', goals: [60, 100, 150, 200, 275, 350, 450] },
+  { key: 'speed', label: 'Snelheid', unit: 'km/u', verb: 'snel', goals: [25, 45, 70, 100, 130, 160, 200] },
   { key: 'duration', label: 'Vluchtduur', unit: 's', verb: 'lang in de lucht', goals: [5, 10, 20, 30, 45, 60, 90] },
 ];
 KH.milestoneReward = (i) => Math.round(30 * Math.pow(1.9, i)); // 30, 57, 108, 206, 391, 743, 1411
