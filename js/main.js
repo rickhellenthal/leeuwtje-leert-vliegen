@@ -29,12 +29,16 @@
   }
 
   KH.ui.setHandlers({
-    buyMeter(key) {
+    // Meerdere stappen tegelijk: van het huidige niveau tot 'toLevel'.
+    buyMeter(key, toLevel) {
       const m = KH.meters[key];
       const lvl = save.meters[key];
-      if (lvl >= m.steps || save.money < m.cost(lvl)) return;
-      save.money -= m.cost(lvl);
-      save.meters[key]++;
+      toLevel = Math.min(toLevel, m.steps);
+      let cost = 0;
+      for (let i = lvl; i < toLevel; i++) cost += m.cost(i);
+      if (toLevel <= lvl || save.money < cost) return;
+      save.money -= cost;
+      save.meters[key] = toLevel;
       refresh();
     },
     buyItem(cat, id) {
@@ -66,13 +70,22 @@
     const r = save.records;
     // Een record melden we pas als er al een vorig record was (dag 1 is altijd een record).
     const check = (key, value, text) => {
-      if (value > r[key] + 0.5 && r[key] > 0) newRecords.push(text);
+      if (value > r[key] + 0.5 && r[key] > 0) newRecords.push('Nieuw record: ' + text);
       r[key] = Math.max(r[key], value);
     };
     check('distance', res.distance, `afstand ${res.distance} m`);
     check('height', flight.stats.maxY, `hoogte ${res.height} m`);
     check('speed', flight.stats.maxSpeed, `snelheid ${res.kmh} km/u`);
-    for (const id of flight.stats.broken) save.broken[id] = true;
+    // Schade blijft staan over de dagen heen. Gesloopt? Dan staat er morgen een nieuwe (heel).
+    for (const ob of KH.obstacles) {
+      if (flight.stats.broken.includes(ob.id)) {
+        save.damage[ob.id] = 0;
+        save.timesBroken[ob.id] = (save.timesBroken[ob.id] || 0) + 1;
+      } else if (flight.stats.damage[ob.id]) {
+        save.damage[ob.id] = (save.damage[ob.id] || 0) + flight.stats.damage[ob.id];
+        newRecords.push(`${ob.name}: nog ${ob.hp - save.damage[ob.id]} over — de schade blijft staan!`);
+      }
+    }
     save.money += res.total;
     save.totalCoins += flight.stats.coins;
     KH.ui.renderResults(res, save, newRecords);

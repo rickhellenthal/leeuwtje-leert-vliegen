@@ -1,6 +1,6 @@
-# 🦁 Kibo's Hemelsprong
+# 🦁 Leeuwtje's Hemelsprong
 
-Een lanceer-en-upgradespel over Kibo, een babyleeuwtje dat wil leren vliegen.
+Een lanceer-en-upgradespel over Leeuwtje, een babyleeuwtje dat wil leren vliegen.
 
 ## Spelen
 Open `index.html` in je browser (dubbelklikken werkt). Er is niets te installeren.
@@ -18,7 +18,7 @@ Testtip: `index.html?geld=5000` geeft je extra munten.
 |---|---|
 | `js/config.js` | Alle getallen: meters, catalogus-items, prijzen, mijlpalen, natuurkunde |
 | `js/flight.js` | Eén vlucht: schans, vliegen, landen, oppakken, obstakels |
-| `js/kibo.js` | De tekening van Kibo en zijn spullen |
+| `js/lion.js` | De tekening van Leeuwtje, zijn uiterlijk en zijn spullen |
 | `js/draw.js` | Achtergrond, schans, obstakels, camera en HUD |
 | `js/ui.js` | Winkel (meters + uitrusting), catalogus en uitslagscherm |
 | `js/main.js` | Spelverloop en hoofdlus |

@@ -1,9 +1,11 @@
-// Kibo zelf: een babyleeuwtje met een vliegbril en een rood sjaaltje.
-// Getekend in "ontwerp-eenheden" (Kibo is ± 56 eenheden lang), neus naar rechts,
-// buik op y = 0 (negatieve y is omhoog op het canvas).
-// Spullen worden getekend aan de hand van hun "look" uit de catalogus (config.js).
+// Leeuwtje: een babyleeuwtje dat wil leren vliegen, in een eigen cartoonstijl.
+// Getekend in "ontwerp-eenheden" (Leeuwtje is ± 56 eenheden lang), neus naar rechts.
+// drawLionFigure tekent met de buik op y = 0; het MIDDELPUNT ligt op (CX, CY).
+// Spullen en uiterlijk worden getekend aan de hand van hun "look" uit de catalogus (config.js).
 (function () {
-  const FUR = '#e8a94a', FUR_DARK = '#c98a32', CREAM = '#f6dca6', MANE = '#b9652a', INK = '#3a2412';
+  const CX = 4, CY = -18; // middelpunt van Leeuwtje in ontwerp-eenheden (draaipunt)
+  const INK = '#3a2412';
+  const DEFAULT_SKIN = { fur: '#e8a94a', furDark: '#c98a32', cream: '#f6dca6', mane: '#b9652a', scarf: '#d7362b', hat: 'goggles' };
 
   function ellipse(ctx, x, y, rx, ry, rot = 0) {
     ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); ctx.fill();
@@ -50,7 +52,7 @@
     }
   }
 
-  // ---------- vleugels ----------
+  // ---------- vliegers ----------
   function drawWings(ctx, look, t, back) {
     if (!look || look.type === 'none') return;
     if (look.type === 'sail' && back) return;
@@ -140,10 +142,8 @@
     ctx.beginPath(); ctx.moveTo(x, -3); ctx.lineTo(x - fl * 0.55, 0); ctx.lineTo(x, 3); ctx.fill();
   }
 
-  function drawRocket(ctx, look, boosting, t) {
-    if (!look || look.type === 'none') return;
-    ctx.save();
-    ctx.translate(-8, -32);
+  // Raket getekend rond (0,0); drawRocket zet hem op Leeuwtjes rug.
+  function rocketShape(ctx, look, boosting, t) {
     switch (look.type) {
       case 'coconut':
         if (boosting) flame(ctx, -10, 16, t);
@@ -197,55 +197,98 @@
         break;
       }
     }
-    // riempje
-    ctx.fillStyle = '#4a3020';
+  }
+
+  function drawRocket(ctx, look, boosting, t) {
+    if (!look || look.type === 'none') return;
+    ctx.save();
+    ctx.translate(-8, -32);
+    rocketShape(ctx, look, boosting, t);
+    ctx.fillStyle = '#4a3020'; // riempje
     ctx.fillRect(4, -5.5, 3, 18);
     ctx.restore();
   }
 
-  // o: { t, sled, wings, rocket (looks), boosting, fast, crashed }
-  KH.drawKiboFigure = function (ctx, o) {
+  // ---------- hoofddeksels ----------
+  function drawHat(ctx, sk, hx, hy) {
+    if (sk.hat === 'goggles') {
+      ctx.fillStyle = '#6b4a2b';
+      ctx.fillRect(hx - 12, hy - 11, 24, 3);
+      goggles(ctx, hx, hy - 10);
+    } else if (sk.hat === 'cap') {
+      ctx.fillStyle = '#7a4b26';
+      ctx.beginPath(); ctx.arc(hx, hy - 2, 15, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fill();
+      ellipse(ctx, hx - 12, hy + 2, 4, 8, 0.2); // oorflap
+      ctx.strokeStyle = '#5a361a'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hx - 2, hy - 17); ctx.lineTo(hx - 3, hy - 4); ctx.stroke();
+      goggles(ctx, hx + 2, hy - 13);
+    } else if (sk.hat === 'flower') {
+      const fx = hx + 7, fy = hy - 15;
+      ctx.fillStyle = '#ff7fb0';
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; ellipse(ctx, fx + Math.cos(a) * 4, fy + Math.sin(a) * 4, 3.4, 3.4); }
+      ctx.fillStyle = '#ffd23f'; ellipse(ctx, fx, fy, 2.6, 2.6);
+    } else if (sk.hat === 'helmet') {
+      ctx.fillStyle = '#e03a2f';
+      ctx.beginPath(); ctx.arc(hx + 1, hy - 1, 15.5, Math.PI * 0.95, Math.PI * 2.02); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(hx - 13, hy - 9, 27, 3);
+      ctx.fillStyle = 'rgba(120,200,240,0.65)';
+      ctx.beginPath(); ctx.moveTo(hx + 2, hy - 6); ctx.quadraticCurveTo(hx + 18, hy - 8, hx + 17, hy + 1); ctx.lineTo(hx + 2, hy + 1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)'; ellipse(ctx, hx - 5, hy - 10, 4, 2, -0.3);
+    }
+  }
+  function goggles(ctx, x, y) {
+    ctx.fillStyle = '#4a3020';
+    ellipse(ctx, x - 1, y, 4.5, 4); ellipse(ctx, x + 8, y - 0.5, 4.5, 4);
+    ctx.fillStyle = '#9fd8ef';
+    ellipse(ctx, x - 1, y, 3, 2.6); ellipse(ctx, x + 8, y - 0.5, 3, 2.6);
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ellipse(ctx, x - 2, y - 1, 1, 0.8); ellipse(ctx, x + 7, y - 1.5, 1, 0.8);
+  }
+
+  // o: { t, sled, wings, rocket, skin (looks), boosting, fast, crashed }
+  KH.drawLionFigure = function (ctx, o) {
     const t = o.t || 0;
+    const sk = o.skin || DEFAULT_SKIN;
     drawWings(ctx, o.wings, t, true);
 
     // staart
     const wag = Math.sin(t * 5) * 4;
-    ctx.strokeStyle = FUR; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.strokeStyle = sk.fur; ctx.lineWidth = 4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(-22, -16); ctx.quadraticCurveTo(-36, -14, -40, -26 + wag); ctx.stroke();
-    ctx.fillStyle = MANE; ellipse(ctx, -41, -28 + wag, 4.5, 5.5, 0.3);
+    ctx.fillStyle = sk.mane; ellipse(ctx, -41, -28 + wag, 4.5, 5.5, 0.3);
 
     // pootjes (ingetrokken)
-    ctx.fillStyle = FUR_DARK;
+    ctx.fillStyle = sk.furDark;
     ellipse(ctx, -14, -3, 6, 4); ellipse(ctx, 12, -3, 6, 4);
-    ctx.fillStyle = FUR;
+    ctx.fillStyle = sk.fur;
     ellipse(ctx, -8, -2, 6, 4); ellipse(ctx, 18, -2, 6, 4);
 
     drawSled(ctx, o.sled);
 
     // lijf
-    ctx.fillStyle = FUR; ellipse(ctx, 0, -14, 24, 13);
-    ctx.fillStyle = CREAM; ellipse(ctx, 3, -8, 15, 6);
+    ctx.fillStyle = sk.fur; ellipse(ctx, 0, -14, 24, 13);
+    ctx.fillStyle = sk.cream; ellipse(ctx, 3, -8, 15, 6);
 
     drawRocket(ctx, o.rocket, o.boosting, t);
 
-    // rood sjaaltje dat wappert
+    // sjaaltje dat wappert
     const flutter = Math.sin(t * 14) * 3;
-    ctx.fillStyle = '#d7362b';
+    ctx.fillStyle = sk.scarf;
     ctx.beginPath(); ctx.moveTo(10, -28); ctx.quadraticCurveTo(-4, -30 + flutter, -14, -34 + flutter * 1.5);
     ctx.lineTo(-12, -28 + flutter); ctx.quadraticCurveTo(-2, -24, 10, -22); ctx.fill();
     ctx.beginPath(); ctx.roundRect(8, -29, 12, 8, 3); ctx.fill();
 
     // hoofd: kleine manenkrans (hij is nog jong)
     const hx = 24, hy = -27;
-    ctx.fillStyle = MANE;
+    ctx.fillStyle = sk.mane;
     for (let i = 0; i < 11; i++) {
       const a = (i / 11) * Math.PI * 2;
       ellipse(ctx, hx + Math.cos(a) * 13, hy + Math.sin(a) * 12, 5.5, 5.5);
     }
-    ctx.fillStyle = FUR; ellipse(ctx, hx - 9, hy - 12, 5.5, 5.5); ellipse(ctx, hx + 6, hy - 14, 5.5, 5.5);
+    ctx.fillStyle = sk.fur; ellipse(ctx, hx - 9, hy - 12, 5.5, 5.5); ellipse(ctx, hx + 6, hy - 14, 5.5, 5.5);
     ctx.fillStyle = '#e9b8a0'; ellipse(ctx, hx - 9, hy - 12, 3, 3); ellipse(ctx, hx + 6, hy - 14, 3, 3);
-    ctx.fillStyle = FUR; ellipse(ctx, hx, hy, 14, 13);
-    ctx.fillStyle = CREAM; ellipse(ctx, hx + 8, hy + 5, 8, 6);
+    ctx.fillStyle = sk.fur; ellipse(ctx, hx, hy, 14, 13);
+    ctx.fillStyle = sk.cream; ellipse(ctx, hx + 8, hy + 5, 8, 6);
     ctx.fillStyle = 'rgba(240,120,100,0.35)'; ellipse(ctx, hx - 3, hy + 5, 3.5, 2.5);
 
     // ogen (wijder open als hij snel gaat of botst)
@@ -271,32 +314,62 @@
       ctx.beginPath(); ctx.moveTo(hx + 14.5, hy + 5); ctx.quadraticCurveTo(hx + 13, hy + 9, hx + 10, hy + 8); ctx.stroke();
     }
 
-    // vliegbril op het voorhoofd
-    ctx.fillStyle = '#6b4a2b';
-    ctx.fillRect(hx - 12, hy - 11, 24, 3);
-    ctx.fillStyle = '#4a3020';
-    ellipse(ctx, hx - 1, hy - 10, 4.5, 4); ellipse(ctx, hx + 8, hy - 10.5, 4.5, 4);
-    ctx.fillStyle = '#9fd8ef';
-    ellipse(ctx, hx - 1, hy - 10, 3, 2.6); ellipse(ctx, hx + 8, hy - 10.5, 3, 2.6);
-    ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    ellipse(ctx, hx - 2, hy - 11, 1, 0.8); ellipse(ctx, hx + 7, hy - 11.5, 1, 0.8);
-
+    drawHat(ctx, sk, hx, hy);
     drawWings(ctx, o.wings, t, false);
   };
 
-  // Teken Kibo gecentreerd in een los canvas (voor winkel en catalogus).
-  KH.drawKiboPreview = function (canvas, looks, t = 0, boosting = false) {
+  // Tekent Leeuwtje met zijn middelpunt op de huidige oorsprong (draaipunt in het midden).
+  KH.drawLionCentered = function (ctx, o) {
+    ctx.save();
+    ctx.translate(-CX, -CY);
+    KH.drawLionFigure(ctx, o);
+    ctx.restore();
+  };
+
+  function fitCanvas(canvas) {
     const ctx = canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  // Leeuwtje in een los canvas (winkel).
+  KH.drawLionPreview = function (canvas, looks, t = 0, boosting = false) {
+    const { ctx, w, h } = fitCanvas(canvas);
     const k = Math.min(w / 140, h / 90);
     ctx.save();
     ctx.translate(w / 2 + 6 * k, h / 2 + 26 * k);
     ctx.scale(k, k);
-    KH.drawKiboFigure(ctx, { t, ...looks, boosting });
+    KH.drawLionFigure(ctx, { t, ...looks, boosting });
+    ctx.restore();
+  };
+
+  // Alleen het item zelf (catalogus). Box = [midden x, midden y, breedte, hoogte] in ontwerp-eenheden.
+  KH.drawItemPreview = function (canvas, cat, look, t = 0) {
+    const { ctx, w, h } = fitCanvas(canvas);
+    if (cat !== 'skin' && (!look || look.type === 'none')) {
+      ctx.fillStyle = '#c9b48f';
+      ctx.font = `${Math.round(h * 0.35)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('—', w / 2, h / 2);
+      return;
+    }
+    let box, draw;
+    if (cat === 'sled') { box = [2, 2, 70, 24]; draw = () => drawSled(ctx, look); }
+    else if (cat === 'rocket') { box = [-10, 0, 70, 30]; draw = () => rocketShape(ctx, look, true, t); }
+    else if (cat === 'wings') {
+      box = look.type === 'sail' ? [-13, -50, 96, 46] : [-26, -40, 92, 74];
+      draw = () => drawWings(ctx, look, t, false);
+    } else { box = [2, -22, 100, 60]; draw = () => KH.drawLionFigure(ctx, { t, skin: look }); }
+    const k = Math.min(w / box[2], h / box[3]) * 0.85;
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(k, k);
+    ctx.translate(-box[0], -box[1]);
+    draw();
     ctx.restore();
   };
 })();

@@ -53,23 +53,30 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .box { background: #fffaf0; border: 3px solid #d9b27a; border-radius: 14px; padding: 12px 16px; }
 .box h3 { margin: 0 0 8px; font-size: 20px; }
 
-/* meters */
+/* meters: wijs een vakje aan, klik om tot daar te kopen */
 .meter { padding: 8px 0 10px; border-bottom: 1px dashed #e2c89a; }
 .meter:last-child { border-bottom: none; }
 .meter-head { display: flex; align-items: center; gap: 8px; font-weight: bold; font-size: 17px; }
 .meter-val { margin-left: auto; font-weight: normal; font-size: 14px; }
-.meter-row { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; }
 .segs {
-  flex: 1; display: flex; gap: 3px; padding: 4px;
+  display: flex; gap: 3px; padding: 4px; margin-top: 6px;
   background: #3d2814; border-radius: 8px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
 }
-.seg { flex: 1; height: 20px; border-radius: 3px; background: #5e4630; }
+.seg { flex: 1; height: 24px; border-radius: 3px; background: #5e4630; transition: background 0.08s; }
+.seg.buyable { cursor: pointer; }
+.seg.buyable:hover { outline: 2px solid #fff4dc; }
 .seg.on { background: linear-gradient(#ffd35a, #f08a1f); box-shadow: 0 0 6px rgba(255,180,40,0.7); }
-.plus { font-size: 15px; padding: 6px 10px; white-space: nowrap; min-width: 96px; }
-.meter-desc { font-size: 12.5px; color: #6d5538; }
+.seg.preview { background: linear-gradient(#b8f07a, #5fae2e); }
+.seg.too-much { background: linear-gradient(#ff9a8a, #d7362b); }
+.meter-info { margin-top: 8px; min-height: 62px; padding: 8px 10px; border-radius: 10px; background: #f3dfb5; font-size: 13.5px; line-height: 1.45; }
+.meter-info.ok { background: #e2f3cf; }
+.meter-info.bad { background: #f8d6cf; }
+.meter-info .sum { font-size: 17px; }
+.meter-info.bad .sum b { color: #c22a1c; }
+.meter-info .hint { margin-left: 8px; color: #6d5538; font-style: italic; }
 
 /* uitrusting */
-.kibo-preview { width: 100%; height: 150px; display: block; background: radial-gradient(#fff3cf, #f3dfb5); border-radius: 10px; }
+.lion-preview { width: 100%; height: 150px; display: block; background: radial-gradient(#fff3cf, #f3dfb5); border-radius: 10px; }
 .slot {
   display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 8px; padding: 8px 12px;
   text-align: left; font-weight: normal; background: #fff4dc; box-shadow: 0 3px 0 #7a5230;
@@ -79,33 +86,36 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .slot-go { font-size: 13px; color: #8a6a3a; }
 .catalog-btn { width: 100%; margin-top: 12px; padding: 10px; font-size: 18px; }
 
-/* catalogus: een opengeslagen boek */
+/* catalogus: een opengeslagen boek met twee items */
 .book {
-  position: relative; width: min(860px, 96vw);
-  background: #7a5230; border-radius: 18px; padding: 50px 16px 18px;
+  position: relative; width: min(900px, 96vw);
+  background: #7a5230; border-radius: 18px; padding: 54px 16px 12px;
   box-shadow: 0 14px 0 #4e3219, 0 24px 50px rgba(0,0,0,0.45);
 }
-.book-tabs { position: absolute; top: 10px; left: 24px; display: flex; gap: 6px; }
-.tab { font-size: 15px; padding: 6px 14px; border-radius: 10px 10px 0 0; background: #d9b27a; box-shadow: none; border-bottom: none; }
+.book-tabs { position: absolute; top: 12px; left: 20px; display: flex; gap: 6px; flex-wrap: wrap; }
+.tab { font-size: 14px; padding: 6px 12px; border-radius: 10px 10px 0 0; background: #d9b27a; box-shadow: none; border-bottom: none; }
 .tab.active { background: #fff8e8; }
 .book-close { position: absolute; top: 8px; right: 12px; font-size: 18px; padding: 4px 10px; }
+.book-money { position: absolute; top: 14px; right: 66px; color: #ffd35a; font-weight: bold; font-size: 20px; }
 .book-pages { display: flex; align-items: stretch; gap: 8px; }
-.page { flex: 1; background: #fff8e8; padding: 18px; min-height: 340px; display: flex; flex-direction: column; }
-.left-page { border-radius: 10px 2px 2px 10px; box-shadow: inset -12px 0 18px -12px rgba(0,0,0,0.35); align-items: center; justify-content: center; }
+.page { flex: 1; background: #fff8e8; padding: 14px 16px; min-height: 380px; display: flex; flex-direction: column; }
+.page.empty { background: #f3e8cf; }
+.left-page { border-radius: 10px 2px 2px 10px; box-shadow: inset -12px 0 18px -12px rgba(0,0,0,0.35); }
 .right-page { border-radius: 2px 10px 10px 2px; box-shadow: inset 12px 0 18px -12px rgba(0,0,0,0.35); }
-.cat-preview { width: 100%; height: 260px; }
-.page-num { color: #8a6a3a; font-size: 14px; }
-.page-turn { align-self: center; font-size: 22px; padding: 10px 12px; }
-.right-page h2 { font-size: 28px; color: #d7362b; }
-.cat-desc { font-size: 16px; line-height: 1.4; min-height: 66px; }
-.stat { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
-.stat span { width: 90px; }
-.stat-bar { flex: 1; height: 14px; background: #e6d6b8; border-radius: 7px; overflow: hidden; }
-.stat-bar div { height: 100%; background: linear-gradient(90deg, #f5c03b, #e0482f); border-radius: 7px; }
-.cat-status { margin-top: auto; padding-top: 12px; font-weight: bold; }
-.right-page button.big { font-size: 20px; padding: 10px 20px; margin-top: 8px; }
+.item-pic { width: 100%; height: 130px; display: block; background: radial-gradient(#fffdf6, #f3e6c8); border-radius: 10px; }
+.page h2 { font-size: 22px; color: #d7362b; margin-top: 10px; }
+.cat-desc { font-size: 14px; line-height: 1.4; min-height: 40px; margin: 6px 0; }
+.stat { display: flex; align-items: center; gap: 10px; margin: 4px 0; font-size: 14px; }
+.stat span { width: 80px; }
+.stat-bar { flex: 1; height: 12px; background: #e6d6b8; border-radius: 6px; overflow: hidden; }
+.stat-bar div { height: 100%; background: linear-gradient(90deg, #f5c03b, #e0482f); border-radius: 6px; }
+.item-foot { margin-top: auto; padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cat-status { font-weight: bold; }
+.item-foot button { font-size: 16px; padding: 8px 16px; }
 button.equipped:disabled { background: #b8e0a0; color: #2d5a1a; border-color: #7aa860; box-shadow: 0 4px 0 #7aa860; }
-.book-money { position: absolute; top: 12px; right: 70px; color: #ffd35a; font-weight: bold; font-size: 20px; }
+.page-num { text-align: center; color: #f3dfb5; font-size: 14px; margin-top: 8px; }
+.page-turn { align-self: center; font-size: 22px; padding: 10px 12px; }
+.ob-chip { display: inline-block; margin: 2px 6px 2px 0; padding: 3px 10px; border-radius: 12px; background: #f3dfb5; }
 .milestones { margin-top: 14px; font-size: 15px; }
 .shop-bottom { display: flex; justify-content: space-between; align-items: end; }
 

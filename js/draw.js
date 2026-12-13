@@ -1,4 +1,4 @@
-// Alles tekenen: lucht, savanne, schans, obstakels, dingen in de lucht, Kibo en de HUD.
+// Alles tekenen: lucht, savanne, schans, obstakels, dingen in de lucht, Leeuwtje, HUD en meters.
 (function () {
   const C = KH.config;
   const hash = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -22,7 +22,7 @@
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    // Camera volgt Kibo en zoomt uit bij hoogte en snelheid.
+    // Camera volgt Leeuwtje en zoomt uit bij hoogte en snelheid.
     updateCamera(f, dt, snap = false) {
       // Laag en langzaam: flink ingezoomd. Hoog of snel: uitzoomen zodat je iets ziet aankomen.
       const zoom = 1 / (1 + Math.max(0, f.y - 6) / 22 + f.speed / 40);
@@ -51,11 +51,11 @@
       this.drawSigns();
       this.drawRock(f);
       this.drawRamp(f);
-      for (const ob of KH.obstacles) this.drawObstacle(ob, f.isBroken(ob));
+      for (const ob of KH.obstacles) { this.drawObstacle(ob, f); this.drawCracks(ob, f); }
       this.drawPickups(f);
       this.drawParticles(f);
-      this.drawKibo(f, save);
-      if (showHud) this.drawHud(f);
+      this.drawLion(f);
+      if (showHud) { this.drawHud(f); this.drawGauges(f); }
       ctx.globalAlpha = 1;
     }
 
@@ -306,31 +306,30 @@
     }
 
     // ---------- obstakels ----------
-    drawObstacle(ob, broken) {
+    drawObstacle(ob, f) {
       const ctx = this.ctx;
       const s = this.cam.s;
+      const broken = f.isBroken(ob);
       const x = this.sx(ob.x), gy = this.sy(0);
       const w = ob.width * s, h = ob.height * s;
       if (x + w < -50 || x - w > this.W + 400) return;
 
-      // Bord ervoor met de benodigde snelheid
       if (!broken) {
-        const bx = this.sx(ob.x - ob.width / 2 - 30);
-        const u = clamp(s / C.basePxPerMeter, 0.4, 1);
-        const ph = 130 * u, fs = Math.round(24 * u), bh = fs * 3;
-        ctx.fillStyle = '#6b4a2b';
-        ctx.fillRect(bx - 5 * u, gy - ph, 10 * u, ph);
-        ctx.font = `bold ${fs}px system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        const t1 = ob.name, t2 = `sloop met ${Math.round(ob.breakSpeed * 3.6)} km/u`;
-        const bw = Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width) + fs;
-        ctx.fillStyle = '#e8c27a';
-        ctx.fillRect(bx - bw / 2, gy - ph - bh, bw, bh);
-        ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 3 * u;
-        ctx.strokeRect(bx - bw / 2, gy - ph - bh, bw, bh);
-        ctx.fillStyle = '#3d2814';
-        ctx.fillText(t1, bx, gy - ph - bh + fs * 1.25);
-        ctx.fillText(t2, bx, gy - ph - fs * 0.5);
+        // Schadebalk boven de top
+        const hp = f.obstacleHp(ob);
+        const u = clamp(s / C.basePxPerMeter, 0.35, 1);
+        const bw = Math.max(80, 220 * u), bh = Math.max(10, 22 * u);
+        const by = this.sy(ob.height) - bh - 18 * u;
+        ctx.fillStyle = 'rgba(40,20,5,0.75)';
+        ctx.beginPath(); ctx.roundRect(x - bw / 2 - 4, by - 4, bw + 8, bh + 8, 8); ctx.fill();
+        ctx.fillStyle = '#5a2a1a';
+        ctx.fillRect(x - bw / 2, by, bw, bh);
+        const frac = hp / ob.hp;
+        ctx.fillStyle = frac > 0.5 ? '#7cc443' : frac > 0.25 ? '#f5c03b' : '#e0482f';
+        ctx.fillRect(x - bw / 2, by, bw * frac, bh);
+        ctx.font = `bold ${Math.round(bh * 0.75)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+        ctx.fillText(`${ob.name}: ${hp} / ${ob.hp}`, x, by - 8 * u);
       }
 
       if (ob.id === 'baobab') {
@@ -449,16 +448,42 @@
       ctx.globalAlpha = 1;
     }
 
-    // ---------- Kibo ----------
-    drawKibo(f, save) {
+    // Scheuren in een obstakel naarmate het meer schade heeft
+    drawCracks(ob, f) {
+      if (f.isBroken(ob)) return;
+      const frac = 1 - f.obstacleHp(ob) / ob.hp;
+      if (frac <= 0) return;
       const ctx = this.ctx;
-      // ontwerp-eenheden → pixels: Kibo is ± 56 eenheden = kiboMeters lang, maar nooit kleiner dan ± 60 px
-      const k = Math.max((this.cam.s * C.kiboMeters) / 56, 1.1);
+      const s = this.cam.s;
+      const n = Math.ceil(frac * 8);
+      ctx.strokeStyle = 'rgba(30,15,5,0.7)';
+      ctx.lineWidth = Math.max(1.2, 0.18 * s);
+      ctx.lineCap = 'round';
+      // Scheuren aan de voorkant, in het onderste deel (daar raakt Leeuwtje hem)
+      for (let i = 0; i < n; i++) {
+        let cx = ob.x - ob.width * 0.45;
+        let cy = 2 + hash(i * 7 + 1) * ob.height * 0.35;
+        ctx.beginPath();
+        ctx.moveTo(this.sx(cx), this.sy(cy));
+        for (let k = 0; k < 4; k++) {
+          cx += ob.width * (0.04 + hash(i * 11 + k) * 0.06);
+          cy += (hash(i * 13 + k) - 0.5) * ob.width * 0.15;
+          ctx.lineTo(this.sx(cx), this.sy(cy));
+        }
+        ctx.stroke();
+      }
+    }
+
+    // ---------- Leeuwtje ----------
+    drawLion(f) {
+      const ctx = this.ctx;
+      // ontwerp-eenheden → pixels: Leeuwtje is ± 56 eenheden = lionMeters lang, maar nooit kleiner dan ± 60 px
+      const k = Math.max((this.cam.s * C.lionMeters) / 56, 1.1);
       ctx.save();
-      ctx.translate(this.sx(f.x), this.sy(f.y));
+      ctx.translate(this.sx(f.x), this.sy(f.y)); // (x, y) = middelpunt = draaipunt
       ctx.rotate(-f.angle);
       ctx.scale(k, k);
-      KH.drawKiboFigure(ctx, {
+      KH.drawLionCentered(ctx, {
         t: f.time,
         ...f.looks,
         boosting: f.boosting,
@@ -468,19 +493,101 @@
       ctx.restore();
     }
 
+    // ---------- snelheidsmeter en hoogtemeter (rechtsonder) ----------
+    drawGauges(f) {
+      const ctx = this.ctx;
+      const size = clamp(Math.min(this.W, this.H) * 0.26, 130, 210);
+      const r = size / 2;
+      const altW = size * 0.42;
+      const panelW = size + altW + 36, panelH = size + 24;
+      const px = this.W - panelW - 14, py = this.H - panelH - 14;
+
+      // houten paneel
+      ctx.fillStyle = '#6b4424';
+      ctx.beginPath(); ctx.roundRect(px, py, panelW, panelH, 18); ctx.fill();
+      ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
+      for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(px + 10, py + i * panelH / 5); ctx.lineTo(px + panelW - 10, py + i * panelH / 5 + 3); ctx.stroke(); }
+
+      // --- snelheidsmeter: schaal groeit mee (100, 200, 400, 800 km/u) ---
+      const kmh = f.speed * 3.6;
+      let max = 100; while (kmh > max * 0.95 && max < 1600) max *= 2;
+      const cx = px + 12 + r, cy = py + 12 + r;
+      const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25; // van linksonder naar rechtsonder
+      ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();   // koperen rand
+      ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.88, 0, Math.PI * 2); ctx.fill();
+      // rode zone (laatste kwart)
+      ctx.strokeStyle = 'rgba(224,72,47,0.55)'; ctx.lineWidth = r * 0.12;
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.74, a0 + (a1 - a0) * 0.8, a1); ctx.stroke();
+      // streepjes en getallen
+      ctx.strokeStyle = '#3d2814'; ctx.fillStyle = '#3d2814';
+      ctx.font = `bold ${Math.round(r * 0.16)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 20; i++) {
+        const a = a0 + (a1 - a0) * (i / 20);
+        const major = i % 4 === 0;
+        ctx.lineWidth = major ? 2.5 : 1.2;
+        const r1 = r * (major ? 0.7 : 0.76), r2 = r * 0.84;
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); ctx.stroke();
+        if (major) ctx.fillText(String(Math.round((max * i) / 20)), cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55);
+      }
+      ctx.font = `bold ${Math.round(r * 0.13)}px system-ui, sans-serif`;
+      ctx.fillText('km/u', cx, cy + r * 0.3);
+      ctx.font = `bold ${Math.round(r * 0.2)}px system-ui, sans-serif`;
+      ctx.fillText(String(Math.round(kmh)), cx, cy + r * 0.56);
+      // naald
+      const na = a0 + (a1 - a0) * clamp(kmh / max, 0, 1);
+      ctx.strokeStyle = '#d7362b'; ctx.lineWidth = Math.max(3, r * 0.04); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx - Math.cos(na) * r * 0.12, cy - Math.sin(na) * r * 0.12); ctx.lineTo(cx + Math.cos(na) * r * 0.78, cy + Math.sin(na) * r * 0.78); ctx.stroke();
+      ctx.fillStyle = '#3d2814'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.08, 0, Math.PI * 2); ctx.fill();
+
+      // --- hoogtemeter: verschuivende strook ---
+      const ax = px + size + 22, ay = py + 12, ah = size;
+      const h = f.height;
+      ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.roundRect(ax - 4, ay - 4, altW + 8, ah + 8, 10); ctx.fill();
+      ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.roundRect(ax, ay, altW, ah, 7); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(ax, ay, altW, ah, 7); ctx.clip();
+      // schaal: per streepje 'step' meter, groeit mee met de hoogte
+      let step = 5; while (h > step * 12 && step < 1000) step *= 2;
+      const pxPerM = ah / (step * 6);
+      const mid = ay + ah / 2;
+      ctx.font = `bold ${Math.round(altW * 0.22)}px system-ui, sans-serif`;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      const first = Math.floor((h - ah / 2 / pxPerM) / step) - 1;
+      for (let i = first; i < first + 9; i++) {
+        const m = i * step;
+        if (m < 0) continue;
+        const yy = mid - (m - h) * pxPerM;
+        ctx.fillStyle = '#3d2814';
+        ctx.fillRect(ax, yy - 1, altW * 0.25, 2);
+        ctx.fillRect(ax, yy - pxPerM * step / 2 - 0.5, altW * 0.12, 1);
+        ctx.fillText(String(m), ax + altW - 6, yy);
+      }
+      // grond
+      const gyy = mid + h * pxPerM;
+      if (gyy < ay + ah) { ctx.fillStyle = '#b8963f'; ctx.fillRect(ax, gyy, altW, ay + ah - gyy); }
+      ctx.restore();
+      // aanwijzer
+      ctx.fillStyle = '#d7362b';
+      ctx.beginPath(); ctx.moveTo(ax - 10, mid - 8); ctx.lineTo(ax + 6, mid); ctx.lineTo(ax - 10, mid + 8); ctx.fill();
+      ctx.fillStyle = '#fff6e0'; ctx.font = `bold ${Math.round(altW * 0.2)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(`${Math.round(h)} m`, ax + altW / 2, py + panelH - 1);
+      ctx.textBaseline = 'alphabetic';
+    }
+
     // ---------- HUD ----------
     drawHud(f) {
       const ctx = this.ctx;
       const pad = 16;
       ctx.fillStyle = 'rgba(40,25,10,0.55)';
-      ctx.beginPath(); ctx.roundRect(pad, pad, 230, f.rocket.thrust > 0 ? 150 : 124, 12); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(pad, pad, 230, f.rocket.thrust > 0 ? 98 : 72, 12); ctx.fill();
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 17px system-ui, sans-serif';
       ctx.textAlign = 'left';
       const rows = [
         ['📏 Afstand', `${Math.max(0, Math.floor(f.x))} m`],
-        ['⛰️ Hoogte', `${Math.floor(f.y)} m`],
-        ['💨 Snelheid', `${Math.floor(f.speed * 3.6)} km/u`],
         ['🪙 Muntjes', `${f.stats.coins}`],
       ];
       rows.forEach(([a, b], i) => {
@@ -490,7 +597,7 @@
         ctx.textAlign = 'left';
       });
       if (f.rocket.thrust > 0) {
-        const y = pad + 126;
+        const y = pad + 74;
         ctx.fillText('🔥', pad + 12, y + 12);
         ctx.fillStyle = 'rgba(255,255,255,0.25)';
         ctx.fillRect(pad + 40, y, 178, 14);
@@ -501,11 +608,14 @@
       // Volgend obstakel
       const next = KH.obstacles.find((o) => !f.isBroken(o) && o.x > f.x);
       if (next && next.x - f.x < 400 && f.phase === 'air') {
-        const enough = f.speed >= next.breakSpeed;
+        const hp = f.obstacleHp(next);
+        const dmg = Math.round(f.speed * 3.6 * KH.damagePerKmh);
+        const enough = dmg >= hp;
         ctx.textAlign = 'center';
         ctx.font = 'bold 18px system-ui, sans-serif';
         ctx.fillStyle = enough ? '#bfffb0' : '#ffd0c0';
-        const text = `${next.name} over ${Math.floor(next.x - f.x)} m — nodig: ${Math.round(next.breakSpeed * 3.6)} km/u`;
+        const over = f.height > next.height ? ' (je vliegt erover)' : ` — nu ${dmg} schade, nog ${hp} over`;
+        const text = `${next.name} over ${Math.floor(next.x - f.x)} m${over}`;
         // In een smal venster onder het HUD-paneel, anders bovenaan in het midden.
         const narrow = this.W / 2 - ctx.measureText(text).width / 2 < 270;
         ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.45)';

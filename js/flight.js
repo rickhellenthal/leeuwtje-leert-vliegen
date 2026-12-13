@@ -1,10 +1,11 @@
 // Eén vlucht: schans, natuurkunde in de lucht, landen, oppakken en obstakels.
+// Positie (x, y) is Leeuwtjes MIDDELPUNT: daar draait hij ook omheen.
 (function () {
   const C = KH.config;
+  const R = C.lionRadius; // middelpunt → buik
   const rand = (a, b) => a + Math.random() * (b - a);
   const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-  // De schans is een kwadratische bezier van de top van de Leeuwenrots naar het uiteinde (x=0).
   // H = schanshoogte, L = schanslengte (horizontaal), beide uit de meters.
   function buildRamp(H, L) {
     const a = (C.rampAngle * Math.PI) / 180;
@@ -37,57 +38,63 @@
       this.fuel = this.fuelMax;
       this.phase = phase; // idle | ramp | air | done
       this.rampS = 0;
-      const top = this.ramp.points[0];
-      this.x = top.x; this.y = top.y;
+      this.placeOnRamp(0);
       this.vx = 0; this.vy = 0;
-      this.angle = -0.6;
       this.onGround = false;
       this.boosting = false;
       this.crashed = false;
       this.time = 0;
       this.groundTime = 0;
-      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [] };
+      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {} };
       this.pickups = [];
       this.generatedTo = 30;
       this.particles = [];
-      this.messages = []; // korte teksten in beeld, bijv. "Baobab gesloopt!"
+      this.messages = []; // korte teksten in beeld
+      this.shake = 0;
     }
 
     get speed() { return Math.hypot(this.vx, this.vy); }
+    get height() { return Math.max(0, this.y - R); } // hoogte van de buik boven de grond
+
+    // Zet Leeuwtje op de schans op afstand s; zijn middelpunt ligt R boven de baan (loodrecht).
+    placeOnRamp(s) {
+      const pts = this.ramp.points;
+      let i = 1;
+      while (i < pts.length - 1 && pts[i].s < s) i++;
+      const p = pts[i - 1], q = pts[i];
+      const f = Math.min(1, (s - p.s) / Math.max(1e-6, q.s - p.s));
+      const a = Math.atan2(q.y - p.y, q.x - p.x);
+      this.angle = a;
+      this.x = p.x + (q.x - p.x) * f - Math.sin(a) * R;
+      this.y = p.y + (q.y - p.y) * f + Math.cos(a) * R;
+      this.rampY = p.y + (q.y - p.y) * f;
+    }
 
     step(dt, input) {
       this.time += dt;
       if (this.phase === 'ramp') this.stepRamp(dt);
       else if (this.phase === 'air') this.stepAir(dt, input);
       this.stepParticles(dt);
+      this.shake = Math.max(0, this.shake - dt * 3);
       for (const m of this.messages) m.life -= dt;
       this.messages = this.messages.filter((m) => m.life > 0);
     }
 
     stepRamp(dt) {
-      const pts = this.ramp.points;
       // Snelheid uit valhoogte (iets afgeremd door wrijving, slee helpt) plus aanloop over de lengte.
       const eff = 1 - this.sled.friction * 0.12;
-      const drop = Math.max(0, this.ramp.height - this.y);
+      const drop = Math.max(0, this.ramp.height - this.rampY);
       const v = Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * this.rampS) + 2;
       this.rampS += v * dt;
       if (this.rampS >= this.ramp.length) {
+        this.placeOnRamp(this.ramp.length);
         const a = this.ramp.angle;
-        const end = pts[pts.length - 1];
-        this.x = end.x; this.y = end.y;
         this.vx = v * Math.cos(a); this.vy = v * Math.sin(a);
         this.angle = a;
         this.phase = 'air';
         return;
       }
-      // Zoek het punt op de schans bij afgelegde afstand rampS.
-      let i = 1;
-      while (i < pts.length - 1 && pts[i].s < this.rampS) i++;
-      const p = pts[i - 1], q = pts[i];
-      const f = (this.rampS - p.s) / Math.max(1e-6, q.s - p.s);
-      this.x = p.x + (q.x - p.x) * f;
-      this.y = p.y + (q.y - p.y) * f;
-      this.angle = Math.atan2(q.y - p.y, q.x - p.x);
+      this.placeOnRamp(this.rampS);
       this.vx = v * Math.cos(this.angle); this.vy = v * Math.sin(this.angle);
       this.stats.maxSpeed = Math.max(this.stats.maxSpeed, v);
     }
@@ -98,7 +105,7 @@
       const phi = Math.atan2(this.vy, this.vx);
       const canControl = !this.crashed;
 
-      // Kantelen
+      // Kantelen: je hoek blijft staan waar je hem zet (als een zweefvliegtuig).
       if (canControl && input.noseUp) this.angle += C.rotateSpeed * dt;
       else if (canControl && input.noseDown) this.angle -= C.rotateSpeed * dt;
       else if (speed > 1) this.angle += wrapAngle(phi - this.angle) * C.weathervane * dt;
@@ -107,8 +114,10 @@
 
       let ax = 0, ay = -g;
 
-      // Lift loodrecht op de bewegingsrichting
+      // Lift loodrecht op de bewegingsrichting: neus iets omhoog = zweven,
+      // te ver omhoog = overtrekken (lift valt weg).
       const aoa = wrapAngle(this.angle - phi);
+      this.aoa = aoa;
       if (speed > 0.5) {
         const abs = Math.abs(aoa);
         let cl;
@@ -141,10 +150,10 @@
       this.x += this.vx * dt;
       this.y += this.vy * dt;
 
-      // Grond
+      // Grond (buik raakt de grond als het middelpunt op hoogte R zit)
       this.onGround = false;
-      if (this.y <= 0) {
-        this.y = 0;
+      if (this.y <= R) {
+        this.y = R;
         if (this.vy < -4) {
           this.vy = -this.vy * this.sled.bounce;
           this.vx *= 0.9;
@@ -164,7 +173,7 @@
       this.collectPickups();
       this.trackStats();
 
-      // Klaar als Kibo stil ligt
+      // Klaar als Leeuwtje stil ligt
       speed = this.speed;
       if (this.onGround && speed < C.stopSpeed && !this.boosting) {
         this.groundTime += dt;
@@ -177,43 +186,46 @@
     trackStats() {
       const s = this.stats;
       s.maxX = Math.max(s.maxX, this.x);
-      s.maxY = Math.max(s.maxY, this.y);
+      s.maxY = Math.max(s.maxY, this.height);
       s.maxSpeed = Math.max(s.maxSpeed, this.speed);
     }
 
-    isBroken(ob) {
-      return this.save.broken[ob.id] || this.stats.broken.includes(ob.id);
+    // ---- obstakels ----
+    obstacleHp(ob) {
+      return Math.max(0, ob.hp - (this.save.damage[ob.id] || 0) - (this.stats.damage[ob.id] || 0));
     }
+    isBroken(ob) { return this.stats.broken.includes(ob.id); }
 
     checkObstacles(prevX) {
       for (const ob of KH.obstacles) {
         if (this.isBroken(ob)) continue;
         const front = ob.x - ob.width / 2;
-        if (prevX < front && this.x >= front && this.y < ob.height) {
-          const speed = this.speed;
-          if (!this.crashed && speed >= ob.breakSpeed) {
+        // Botsen alleen als Leeuwtje lager is dan de top: anders vlieg je er gewoon overheen.
+        if (prevX < front && this.x >= front && this.height < ob.height) {
+          const kmh = this.speed * 3.6;
+          const dmg = Math.round(kmh * KH.damagePerKmh);
+          const left = this.obstacleHp(ob);
+          this.stats.damage[ob.id] = (this.stats.damage[ob.id] || 0) + Math.min(dmg, left);
+          this.shake = 1;
+          if (dmg >= left) {
             this.stats.broken.push(ob.id);
             this.vx *= 0.7; this.vy *= 0.7;
             this.spawnDebris(ob);
             this.messages.push({ text: `${ob.name} gesloopt! +${ob.bonus}`, life: 3, big: true });
           } else {
-            this.x = front - 0.5;
+            this.x = front - R;
             this.vx = -Math.abs(this.vx) * 0.15;
             this.vy = Math.max(this.vy, 0) * 0.3;
-            if (!this.crashed) {
-              this.crashed = true;
-              this.messages.push({
-                text: `Boem! Te langzaam voor de ${ob.name} (nodig: ${Math.round(ob.breakSpeed * 3.6)} km/u)`,
-                life: 4, big: true,
-              });
-              this.spawnDust(20, front);
-            }
+            this.crashed = true;
+            this.messages.push({ text: `Boem! −${dmg} schade · nog ${left - dmg} over`, life: 4, big: true });
+            this.spawnDebris(ob, 12);
+            this.spawnDust(20, front);
           }
         }
       }
     }
 
-    // Muntjes, ballonnen en vogels worden per stuk van 60 m vóór Kibo neergezet.
+    // ---- muntjes, ballonnen en vogels: per stuk van 60 m vóór Leeuwtje ----
     generatePickups() {
       const ahead = this.x + 500 + this.speed * 4;
       while (this.generatedTo < ahead) {
@@ -221,7 +233,6 @@
         const chunk = 60;
         const maxH = Math.min(450, 14 + x0 * 0.12);
         if (Math.random() < 0.65) {
-          // Boogje van muntjes
           const h = rand(3, maxH);
           const n = 5 + Math.floor(Math.random() * 4);
           const cx = x0 + rand(10, 40);
@@ -234,18 +245,15 @@
         if (x0 > 80 && Math.random() < 0.12) this.pickups.push({ type: 'birds', x: x0 + rand(0, chunk), y: rand(6, maxH), taken: false });
         this.generatedTo += chunk;
       }
-      // Oude dingen ver achter Kibo opruimen
       if (this.pickups.length > 400) this.pickups = this.pickups.filter((p) => p.x > this.x - 200);
     }
 
     collectPickups() {
       for (const p of this.pickups) {
         if (p.taken) continue;
-        // Kibo is ± 3 m lang; zijn midden zit ± 1,2 m boven zijn buik.
         const r = p.type === 'coin' ? 2.6 : 3.8;
-        const cy = this.y + 1.2;
-        if (Math.abs(p.x - this.x) > r + 1 || Math.abs(p.y - cy) > r + 1) continue;
-        if (Math.hypot(p.x - this.x, p.y - cy) > r) continue;
+        if (Math.abs(p.x - this.x) > r + 1 || Math.abs(p.y - this.y) > r + 1) continue;
+        if (Math.hypot(p.x - this.x, p.y - this.y) > r) continue;
         p.taken = true;
         if (p.type === 'coin') {
           this.stats.coins++;
@@ -279,9 +287,9 @@
     }
     spawnFlame() {
       const back = this.angle + Math.PI;
-      // achterkant van de raket op Kibo's rug (Kibo is ± 3 m lang)
-      const ox = Math.cos(this.angle) * -1.6 + Math.cos(this.angle + Math.PI / 2) * 1.7;
-      const oy = Math.sin(this.angle) * -1.6 + Math.sin(this.angle + Math.PI / 2) * 1.7;
+      // achterkant van de raket op Leeuwtjes rug
+      const ox = Math.cos(this.angle) * -1.6 + Math.cos(this.angle + Math.PI / 2) * 0.8;
+      const oy = Math.sin(this.angle) * -1.6 + Math.sin(this.angle + Math.PI / 2) * 0.8;
       this.particles.push({
         x: this.x + ox, y: this.y + oy,
         vx: this.vx * 0.5 + Math.cos(back + rand(-0.3, 0.3)) * 12,
@@ -303,13 +311,14 @@
         this.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.3, 0.6), maxLife: 0.6, size: rand(0.15, 0.35), color, g: 0 });
       }
     }
-    spawnDebris(ob) {
+    spawnDebris(ob, n = 40) {
       const color = ob.id === 'baobab' ? ['#8a5a35', '#6d8f3a', '#a7774e'] : ['#8e8a83', '#6f6b65', '#a9a49b'];
-      for (let i = 0; i < 40; i++) {
+      const big = n >= 40;
+      for (let i = 0; i < n; i++) {
         this.particles.push({
-          x: ob.x + rand(-ob.width / 2, ob.width / 2), y: rand(0, ob.height),
-          vx: this.vx * rand(0.3, 0.9) + rand(-4, 4), vy: rand(-2, 10),
-          life: rand(1.5, 3), maxLife: 3, size: rand(0.6, 2), color: color[i % 3], g: 9.8, ground: true, square: true,
+          x: ob.x - ob.width / 2 + (big ? rand(0, ob.width) : rand(0, 2)), y: big ? rand(0, ob.height) : this.y + rand(-1, 1),
+          vx: big ? this.vx * rand(0.3, 0.9) + rand(-4, 4) : rand(-6, -1), vy: rand(-2, 10),
+          life: rand(1.5, 3), maxLife: 3, size: rand(0.6, big ? 2 : 1), color: color[i % 3], g: 9.8, ground: true, square: true,
         });
       }
     }

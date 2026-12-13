@@ -4,9 +4,16 @@
   const fmt = (n) => Math.round(n).toLocaleString('nl-NL');
   const fmtVal = (v, unit) => (Number.isInteger(v) ? v : v.toFixed(1).replace('.', ',')) + ' ' + unit;
 
-  const catalogState = { open: false, cat: 'sled', index: 0 };
+  const catalogState = { open: false, cat: 'sled', page: 0 };
   let handlers = {}; // { buyMeter, buyItem, equip } uit main.js
   let currentSave = null;
+
+  // Prijs om een meter van stap 'from' naar stap 'to' te brengen.
+  const meterCost = (key, from, to) => {
+    let c = 0;
+    for (let i = from; i < to; i++) c += KH.meters[key].cost(i);
+    return c;
+  };
 
   KH.ui = {
     show(name) {
@@ -26,37 +33,7 @@
       $('rec-height').textContent = fmt(save.records.height) + ' m';
       $('rec-speed').textContent = fmt(save.records.speed * 3.6) + ' km/u';
 
-      // Meters
-      const meters = $('meters');
-      meters.innerHTML = '';
-      for (const key of KH.meterOrder) {
-        const m = KH.meters[key];
-        const lvl = save.meters[key];
-        const row = document.createElement('div');
-        row.className = 'meter';
-        const segs = Array.from({ length: m.steps }, (_, i) => `<span class="seg ${i < lvl ? 'on' : ''}"></span>`).join('');
-        const now = fmtVal(m.value(lvl), m.unit);
-        const next = lvl < m.steps ? ` → <b>${fmtVal(m.value(lvl + 1), m.unit)}</b>` : '';
-        row.innerHTML = `
-          <div class="meter-head"><span class="icon">${m.icon}</span><span class="label">${m.label}</span>
-            <span class="meter-val">${now}${next}</span></div>
-          <div class="meter-row"><div class="segs">${segs}</div></div>
-          <div class="meter-desc">${m.desc}</div>`;
-        const btn = document.createElement('button');
-        btn.className = 'plus';
-        if (lvl < m.steps) {
-          const cost = m.cost(lvl);
-          btn.innerHTML = `+ <span class="price">🪙 ${fmt(cost)}</span>`;
-          btn.disabled = save.money < cost;
-          btn.onclick = () => handlers.buyMeter(key);
-        } else {
-          btn.textContent = 'Vol!';
-          btn.disabled = true;
-          btn.classList.add('maxed');
-        }
-        row.querySelector('.meter-row').appendChild(btn);
-        meters.appendChild(row);
-      }
+      this.renderMeters(save);
 
       // Uitrusting
       const slots = $('slots');
@@ -75,17 +52,76 @@
       }
       $('btn-catalog').onclick = () => this.openCatalog(catalogState.cat);
 
-      $('milestones').textContent = KH.obstacles.map((o) => `${save.broken[o.id] ? '✅' : '⬜'} ${o.name}`).join('  ·  ');
+      // Obstakels met hun schade
+      $('milestones').innerHTML = 'Obstakels: ' + KH.obstacles.map((o) => {
+        const hp = o.hp - (save.damage[o.id] || 0);
+        const n = save.timesBroken[o.id] || 0;
+        return `<span class="ob-chip">${o.name}: <b>${fmt(hp)}</b> / ${fmt(o.hp)}${n ? ` · ${n}× gesloopt` : ''}</span>`;
+      }).join(' ');
       if (catalogState.open) this.renderCatalog();
     },
 
-    // ---------- catalogus ----------
+    // Meters: wijs een vakje aan om te zien wat het kost, klik om tot daar te kopen.
+    renderMeters(save) {
+      const meters = $('meters');
+      meters.innerHTML = '';
+      const info = $('meter-info');
+      const defaultInfo = 'Wijs een vakje aan om te zien wat het kost. Klik om tot daar te kopen.';
+      info.textContent = defaultInfo;
+      info.className = 'meter-info';
+
+      for (const key of KH.meterOrder) {
+        const m = KH.meters[key];
+        const lvl = save.meters[key];
+        const row = document.createElement('div');
+        row.className = 'meter';
+        row.innerHTML = `
+          <div class="meter-head"><span class="icon">${m.icon}</span><span class="label">${m.label}</span>
+            <span class="meter-val">${fmtVal(m.value(lvl), m.unit)}</span></div>
+          <div class="segs"></div>`;
+        const segsEl = row.querySelector('.segs');
+        const segs = [];
+        for (let i = 0; i < m.steps; i++) {
+          const seg = document.createElement('span');
+          seg.className = 'seg' + (i < lvl ? ' on' : '');
+          segs.push(seg);
+          segsEl.appendChild(seg);
+          if (i < lvl) continue;
+          // Aanwijzen: vakjes lvl..i oplichten + prijs tonen
+          seg.addEventListener('mouseenter', () => {
+            const cost = meterCost(key, lvl, i + 1);
+            const ok = save.money >= cost;
+            for (let j = lvl; j <= i; j++) segs[j].classList.add(ok ? 'preview' : 'too-much');
+            row.querySelector('.meter-val').innerHTML = `${fmtVal(m.value(lvl), m.unit)} → <b>${fmtVal(m.value(i + 1), m.unit)}</b>`;
+            info.className = 'meter-info ' + (ok ? 'ok' : 'bad');
+            info.innerHTML = `<b>${m.label}</b> — ${m.desc}<br>
+              <span class="sum">🪙 ${fmt(save.money)} − ${fmt(cost)} = <b>${fmt(save.money - cost)}</b></span>
+              ${ok ? `<span class="hint">klik om ${i + 1 - lvl} stap${i - lvl ? 'pen' : ''} te kopen</span>` : '<span class="hint">te weinig munten</span>'}`;
+          });
+          seg.addEventListener('mouseleave', () => {
+            for (const s of segs) s.classList.remove('preview', 'too-much');
+            row.querySelector('.meter-val').textContent = fmtVal(m.value(lvl), m.unit);
+            info.className = 'meter-info';
+            info.textContent = defaultInfo;
+          });
+          seg.addEventListener('click', () => {
+            const cost = meterCost(key, lvl, i + 1);
+            if (save.money >= cost) handlers.buyMeter(key, i + 1, cost);
+          });
+          seg.classList.add('buyable');
+        }
+        if (lvl >= m.steps) row.querySelector('.meter-val').textContent = fmtVal(m.value(lvl), m.unit) + ' (vol!)';
+        meters.appendChild(row);
+      }
+    },
+
+    // ---------- catalogus: twee items per opengeslagen pagina ----------
     openCatalog(cat, itemId) {
       catalogState.open = true;
       catalogState.cat = cat;
       const items = KH.catalog[cat].items;
-      const idx = itemId ? items.findIndex((it) => it.id === itemId) : 0;
-      catalogState.index = Math.max(0, idx);
+      const idx = itemId ? Math.max(0, items.findIndex((it) => it.id === itemId)) : 0;
+      catalogState.page = Math.floor(idx / 2);
       $('catalog').classList.remove('hidden');
       this.renderCatalog();
     },
@@ -95,16 +131,16 @@
     },
     get catalogOpen() { return catalogState.open; },
     turnPage(dir) {
-      const n = KH.catalog[catalogState.cat].items.length;
-      catalogState.index = (catalogState.index + dir + n) % n;
+      const pages = Math.ceil(KH.catalog[catalogState.cat].items.length / 2);
+      catalogState.page = (catalogState.page + dir + pages) % pages;
       this.renderCatalog();
     },
 
     renderCatalog() {
       const save = currentSave;
-      const { cat, index } = catalogState;
+      const { cat, page } = catalogState;
       const c = KH.catalog[cat];
-      const it = c.items[index];
+      const pages = Math.ceil(c.items.length / 2);
 
       const tabs = $('cat-tabs');
       tabs.innerHTML = '';
@@ -115,15 +151,35 @@
         b.onclick = () => this.openCatalog(key, save.equipped[key]);
         tabs.appendChild(b);
       }
-
       $('cat-money').textContent = fmt(save.money);
-      $('cat-page').textContent = `${index + 1} / ${c.items.length}`;
-      $('cat-name').textContent = it.name;
-      $('cat-desc').textContent = it.desc;
+      $('cat-page').textContent = `bladzijde ${page + 1} / ${pages}`;
+
+      this.renderItemPage($('cat-left'), cat, c.items[page * 2]);
+      this.renderItemPage($('cat-right'), cat, c.items[page * 2 + 1]);
+    },
+
+    renderItemPage(el, cat, it) {
+      el.innerHTML = '';
+      if (!it) { el.classList.add('empty'); return; }
+      el.classList.remove('empty');
+      const save = currentSave;
+      const c = KH.catalog[cat];
+
+      const canvas = document.createElement('canvas');
+      canvas.className = 'item-pic';
+      canvas.dataset.cat = cat;
+      canvas.dataset.id = it.id;
+      el.appendChild(canvas);
+
+      const name = document.createElement('h2');
+      name.textContent = it.name;
+      el.appendChild(name);
+      const desc = document.createElement('p');
+      desc.className = 'cat-desc';
+      desc.textContent = it.desc;
+      el.appendChild(desc);
 
       // Eigenschappen als balkjes, vergeleken met de rest van deze categorie
-      const stats = $('cat-stats');
-      stats.innerHTML = '';
       for (const st of c.stats) {
         const vals = c.items.map((x) => x[st.key]);
         const min = Math.min(...vals), max = Math.max(...vals);
@@ -133,48 +189,53 @@
         const row = document.createElement('div');
         row.className = 'stat';
         row.innerHTML = `<span>${st.label}</span><div class="stat-bar"><div style="width:${Math.max(4, score * 100)}%"></div></div>`;
-        stats.appendChild(row);
+        el.appendChild(row);
       }
 
       const owned = save.owned[cat].includes(it.id);
       const equipped = save.equipped[cat] === it.id;
-      const btn = $('cat-action');
-      btn.classList.remove('equipped');
+      const foot = document.createElement('div');
+      foot.className = 'item-foot';
+      const status = document.createElement('div');
+      status.className = 'cat-status';
+      const btn = document.createElement('button');
       if (equipped) {
-        $('cat-status').textContent = '✔ Kibo draagt dit nu';
+        status.textContent = '✔ Leeuwtje draagt dit nu';
         btn.textContent = 'Uitgerust';
         btn.disabled = true;
         btn.classList.add('equipped');
       } else if (owned) {
-        $('cat-status').textContent = 'Je hebt dit al';
+        status.textContent = 'Je hebt dit al';
         btn.textContent = 'Uitrusten';
-        btn.disabled = false;
         btn.onclick = () => handlers.equip(cat, it.id);
       } else {
-        $('cat-status').textContent = `Prijs: 🪙 ${fmt(it.cost)}`;
-        btn.textContent = save.money >= it.cost ? 'Kopen & uitrusten' : 'Te weinig munten';
+        status.textContent = it.cost ? `🪙 ${fmt(it.cost)}` : 'Gratis';
+        btn.textContent = save.money >= it.cost ? 'Kopen' : 'Te weinig munten';
         btn.disabled = save.money < it.cost;
         btn.onclick = () => handlers.buyItem(cat, it.id);
       }
+      foot.appendChild(status);
+      foot.appendChild(btn);
+      el.appendChild(foot);
     },
 
-    // Previews laten bewegen (vleugels klapperen, vlam flakkert)
+    // Plaatjes laten bewegen (vleugels klapperen, vlam flakkert)
     animate(t) {
       if (!currentSave) return;
       if (!$('shop').classList.contains('hidden')) {
-        KH.drawKiboPreview($('kibo-preview'), KH.looks(currentSave), t, false);
+        KH.drawLionPreview($('lion-preview'), KH.looks(currentSave), t, false);
       }
       if (catalogState.open) {
-        const it = KH.catalog[catalogState.cat].items[catalogState.index];
-        const looks = { ...KH.looks(currentSave), [catalogState.cat]: it.look };
-        KH.drawKiboPreview($('cat-preview'), looks, t, catalogState.cat === 'rocket');
+        for (const cv of document.querySelectorAll('#catalog .item-pic')) {
+          KH.drawItemPreview(cv, cv.dataset.cat, KH.item(cv.dataset.cat, cv.dataset.id).look, t);
+        }
       }
     },
 
     // ---------- uitslag ----------
     renderResults(res, save, newRecords) {
       $('res-day').textContent = save.day;
-      $('res-title').textContent = res.crashed ? 'Au! Kibo botste…' : pickCheer(res.distance);
+      $('res-title').textContent = res.crashed ? 'Au! Leeuwtje botste…' : pickCheer(res.distance);
       const lines = $('res-lines');
       lines.innerHTML = '';
       for (const l of res.lines) {
@@ -184,7 +245,7 @@
         lines.appendChild(row);
       }
       $('res-total').textContent = '🪙 ' + fmt(res.total);
-      $('res-records').innerHTML = newRecords.map((r) => `<div class="record">🏆 Nieuw record: ${r}</div>`).join('');
+      $('res-records').innerHTML = newRecords.map((r) => `<div class="record">🏆 ${r}</div>`).join('');
     },
   };
 
@@ -195,9 +256,9 @@
 
   function pickCheer(d) {
     if (d < 30) return 'Een klein sprongetje!';
-    if (d < 150) return 'Kibo vloog!';
+    if (d < 150) return 'Leeuwtje vloog!';
     if (d < 500) return 'Wat een vlucht!';
-    if (d < 1500) return 'Kibo is een echte vlieger!';
+    if (d < 1500) return 'Leeuwtje is een echte vlieger!';
     return 'De hele savanne kijkt omhoog!';
   }
 })();

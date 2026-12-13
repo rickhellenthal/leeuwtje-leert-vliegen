@@ -14,7 +14,8 @@ KH.newSave = function () {
     meters,
     owned,
     equipped,
-    broken: {},          // id van gesloopte obstakels → true
+    damage: {},          // id van obstakel → opgelopen schade (blijft over dagen heen staan)
+    timesBroken: {},     // id van obstakel → hoe vaak gesloopt
     records: { distance: 0, height: 0, speed: 0 },
     totalCoins: 0,
   };
@@ -33,7 +34,8 @@ KH.loadSave = function () {
       owned: { ...fresh.owned, ...data.owned },
       equipped: { ...fresh.equipped, ...data.equipped },
       records: { ...fresh.records, ...data.records },
-      broken: { ...data.broken },
+      damage: { ...data.damage },
+      timesBroken: { ...data.timesBroken },
     };
   } catch (e) {
     console.warn('Opslag kon niet geladen worden', e);
@@ -57,4 +59,5 @@ KH.looks = (save) => ({
   sled: KH.gear(save, 'sled').look,
   wings: KH.gear(save, 'wings').look,
   rocket: KH.gear(save, 'rocket').look,
+  skin: KH.gear(save, 'skin').look,
 });
