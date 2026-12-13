@@ -73,3 +73,10 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Vliegers: 10 zwevers en 10 snelvliegers; binnen een soort is elke volgende op alle balkjes minstens zo goed (ook bij raketten)
 - [x] Lading: elke kaart zegt in gewone woorden wat hij doet en hoe zwaar hij is (zweven, remmen en versnellen X% minder); uitleg over gewicht op de uitlegbladzijde. Afwerp-munten aangepast aan de nieuwe economie
 - [x] Alle prijzen mooi rond (1 / 1,5 / 2 / 2,5 / 3 / 3,5 / 4 / 5 / 6 / 7,5 × 10ⁿ)
+- [x] Lading: zes per soort. Afwerpen: + ananassen, struisvogeleieren, reuzenpompoen. Gelukspakjes: + klavertje vier (meer muntjes), windkompas (wind in de rug), gouden veer (minder zwaartekracht). Trucjes: + parachute, turbosnoepje, dubbele veer, superveer. Kortere teksten; gewicht als licht / middelzwaar / zwaar
+- [x] Raketsoorten eerlijk: bij gelijke prijs geven doorbranders, eenmalers en knallers ongeveer evenveel totale duw (getest met gesimuleerde vluchten); balkje "Zuinigheid" vervangen door "Totale duw"
+- [x] Sleeën in twee soorten van zes: glijders (harder van de schans) en springers (wippen je aan het eind schuiner omhoog, met een veer eronder)
+- [x] Scorebord: bij records, mijlpalen of medailles een extra spatie-stop ("Records en mijlpalen ▸"), en daarna even wachten voordat spatie naar de werkplaats gaat
+- [x] Vliegers dragen 3× zoveel (verschil merk je nu ook zonder raket), 1,6× groter getekend als een deltavlieger boven Leeuwtje, en elk met een eigen vorm (blad, schulprand, doosvlieger, dubbeldekker, zeilvlieger, pijlpunt, sikkel, gekrulde neus, lang en dun)
+- [x] Nieuwe obstakels: termietenheuvel (650 m), reuzenpalm (2.300 m), vuurtoren (3.900 m)
+- [x] Omgevingen: savanne → oase (vanaf 1.700 m: zand, vijvertjes, palmen, lichte duinen) → zee (vanaf 3.300 m: golven, zeilbootjes, plons bij landen)

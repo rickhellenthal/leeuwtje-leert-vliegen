@@ -145,7 +145,10 @@
       this.rampS += v * dt * visual;
       if (this.rampS >= this.ramp.length) {
         this.placeOnRamp(this.ramp.length);
-        const a = this.ramp.angle;
+        // springers wippen je aan het eind schuiner omhoog (hop = extra graden)
+        const hop = ((this.sled.hop || 0) * Math.PI) / 180;
+        const a = this.ramp.angle + hop;
+        if (hop > 0) { this.messages.push({ text: 'Wip!', life: 0.9 }); this.spawnSparkle(this.x, this.y - R, '#ffffff', 8); }
         this.vx = v * Math.cos(a); this.vy = v * Math.sin(a);
         this.angle = a;
         this.phase = 'air';
@@ -176,6 +179,17 @@
       this.angle = wrapAngle(this.angle);
 
       let ax = 0, ay = -g;
+      // gelukspakjes die de hele vlucht werken
+      const fx = this.payload.effect;
+      if (fx === 'float') ay *= 0.9;                               // gouden veer: valt minder hard
+      if (fx === 'wind' && !this.onGround) ax += 1.5 / this.mass;  // windkompas: wind in de rug
+      // turbosnoepje: een paar tellen een flinke duw vooruit
+      if (this.turboT > 0) {
+        this.turboT -= dt;
+        ax += (Math.cos(this.angle) * 35) / this.mass;
+        ay += (Math.sin(this.angle) * 35) / this.mass;
+        if (Math.random() < 0.6) this.spawnSparkle(this.x - Math.cos(this.angle) * 2, this.y - Math.sin(this.angle) * 2, Math.random() < 0.5 ? '#ff6fb5' : '#7fd0e8', 1);
+      }
 
       // Lift loodrecht op de bewegingsrichting: neus iets omhoog = zweven,
       // te ver omhoog = overtrekken (lift valt weg).
@@ -187,13 +201,14 @@
         if (abs < C.stallAngle) cl = Math.sin(2 * aoa);
         else cl = Math.sign(aoa) * Math.sin(2 * C.stallAngle) * Math.max(0, 1 - (abs - C.stallAngle) / 0.7);
         const m = this.mass;
-        const lift = (this.wings.lift * speed * speed * cl) / m;
+        const wl = this.wings.lift * (this.wings.look.type === 'none' ? 1 : C.liftScale); // vliegers dragen echt
+        const lift = (wl * speed * speed * cl) / m;
         ax += (-this.vy / speed) * lift;
         ay += (this.vx / speed) * lift;
 
         // Luchtweerstand tegen de bewegingsrichting in
         const sinA = Math.sin(aoa);
-        const cd = (C.body.drag + this.wings.drag + C.inducedDrag * sinA * sinA * (0.3 + this.wings.lift * 25)) * (1 - this.bonus.stroomlijn);
+        const cd = (C.body.drag + this.wings.drag + C.inducedDrag * sinA * sinA * (0.3 + wl * 25)) * (1 - this.bonus.stroomlijn);
         const drag = (cd * speed * speed) / m;
         ax -= (this.vx / speed) * drag;
         ay -= (this.vy / speed) * drag;
@@ -227,7 +242,10 @@
           this.shake = Math.max(this.shake, Math.min(1, 0.25 + -this.vy / 35));
           this.vy = -this.vy * C.body.bounce;
           this.vx *= C.body.landKeep;
-          this.spawnDust(8);
+          if (KH.zoneAt(this.x).key === 'zee') { // in het water: plons!
+            this.spawnSparkle(this.x, 0.5, '#bfe6f5', 14);
+            if (!this.splashed) { this.splashed = true; this.messages.push({ text: 'Plons!', life: 1.2, big: true }); }
+          } else this.spawnDust(8);
         } else {
           this.vy = Math.max(0, this.vy);
           this.onGround = true;
@@ -236,6 +254,13 @@
           else this.vx -= Math.sign(this.vx) * decel;
           if (Math.abs(this.vx) > 3 && Math.random() < 0.3) this.spawnDust(1);
         }
+      }
+
+      // parachute: valsnelheid begrenzen zolang hij open is
+      if (this.chuteT > 0) {
+        this.chuteT -= dt;
+        if (this.vy < -2.5) this.vy += (-2.5 - this.vy) * Math.min(1, 8 * dt);
+        this.vx *= 1 - 0.15 * dt;
       }
 
       this.checkObstacles(prevX);
@@ -306,7 +331,7 @@
       } else if (p.kind === 'trick') {
         this.payloadLeft--;
         if (p.effect === 'jump') {
-          this.vy = Math.max(this.vy, 0) + 22;
+          this.vy = Math.max(this.vy, 0) + (p.jump || 22);
           this.onGround = false;
           this.y = Math.max(this.y, R + 0.05);
           this.spawnDust(10);
@@ -317,6 +342,12 @@
           this.vx += dirX * 22; this.vy += dirY * 22 + 4;
           for (let i = 0; i < 18; i++) this.particles.push({ x: this.x - 3 + rand(-1, 1), y: this.y + rand(-2, 2), vx: this.vx + rand(4, 14), vy: rand(-2, 2), life: rand(0.3, 0.7), maxLife: 0.7, size: rand(0.15, 0.3), color: '#ffffff', g: 0 });
           this.messages.push({ text: 'Wiiiieeesj!', life: 1.2, big: true });
+        } else if (p.effect === 'chute') {
+          this.chuteT = 4; // een paar tellen langzaam vallen
+          this.messages.push({ text: 'Parachute open!', life: 1.2, big: true });
+        } else if (p.effect === 'turbo') {
+          this.turboT = 2.5; // een paar tellen extra duw
+          this.messages.push({ text: 'Turbo!', life: 1.2, big: true });
         }
       }
     }
@@ -364,6 +395,12 @@
 
     trackStats() {
       const s = this.stats;
+      // nieuwe omgeving bereikt? even melden
+      const z = KH.zoneAt(this.x);
+      if (z !== this.zone) {
+        if (this.zone) this.messages.push({ text: `${z.name}!`, life: 2.5, big: true });
+        this.zone = z;
+      }
       s.maxX = Math.max(s.maxX, this.x);
       s.maxY = Math.max(s.maxY, this.height);
       s.maxSpeed = Math.max(s.maxSpeed, this.speed);
@@ -411,9 +448,10 @@
         const x0 = this.generatedTo;
         const chunk = 60;
         const maxH = Math.min(450, 14 + x0 * 0.12);
-        if (Math.random() < 0.65) {
+        const lucky = this.payload.effect === 'luck'; // klavertje vier: meer en grotere rijtjes munten
+        if (Math.random() < (lucky ? 0.95 : 0.65)) {
           const h = rand(3, maxH);
-          const n = 5 + Math.floor(Math.random() * 4);
+          const n = 5 + Math.floor(Math.random() * 4) + (lucky ? 3 : 0);
           const cx = x0 + rand(10, 40);
           for (let i = 0; i < n; i++) {
             const t = i / (n - 1) - 0.5;
@@ -493,7 +531,8 @@
       });
     }
     spawnSplat(d, n) {
-      const col = { coconut: ['#7a4e2a', '#f4efe2'], melon: ['#e0482f', '#3f8a3a'], peanut: ['#d8b071', '#a07a40'] }[this.looks.payload.fruit] || ['#888', '#aaa'];
+      const col = { coconut: ['#7a4e2a', '#f4efe2'], melon: ['#e0482f', '#3f8a3a'], peanut: ['#d8b071', '#a07a40'],
+        pineapple: ['#f5c03b', '#4f8a2a'], egg: ['#fbf3dc', '#f5c03b'], pumpkin: ['#e8781f', '#f5c03b'] }[this.looks.payload.fruit] || ['#888', '#aaa'];
       for (let i = 0; i < n; i++) {
         const a = rand(0.2, Math.PI - 0.2), v = rand(3, 9);
         this.particles.push({ x: d.x, y: Math.max(0.3, d.y), vx: Math.cos(a) * v + d.vx * 0.2, vy: Math.sin(a) * v, life: rand(0.5, 1), maxLife: 1, size: rand(0.2, 0.45), color: col[i % 2], g: 12, ground: true, square: true });
@@ -514,7 +553,8 @@
       }
     }
     spawnDebris(ob, n = 40) {
-      const color = ob.id === 'baobab' ? ['#8a5a35', '#6d8f3a', '#a7774e'] : ['#8e8a83', '#6f6b65', '#a9a49b'];
+      const color = { baobab: ['#8a5a35', '#6d8f3a', '#a7774e'], termiet: ['#b8763f', '#8a5228', '#d09060'], palm: ['#8a6238', '#4f8a2a', '#6b4226'],
+        vuurtoren: ['#d7362b', '#f4efe2', '#7d776e'] }[ob.id] || ['#8e8a83', '#6f6b65', '#a9a49b'];
       const big = n >= 40;
       for (let i = 0; i < n; i++) {
         this.particles.push({

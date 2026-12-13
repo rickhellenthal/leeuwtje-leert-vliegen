@@ -34,10 +34,10 @@
 
   // Uitleg per soort uitrusting (voor het uitlegpapiertje)
   const CAT_HINT = {
-    sled: 'Hiermee glijdt Leeuwtje de schans af. Een betere slee gaat sneller. Zodra je van de schans af bent, vliegt de slee weg.',
+    sled: 'Hiermee glijd je de schans af. Glijders gaan harder, springers wippen je schuiner omhoog. Van de schans af vliegt de slee weg.',
     wings: 'Hiermee zweeft Leeuwtje. Zwevers houden je lang in de lucht; snelvliegers snijden door de lucht en houden je vaart.',
-    rocket: 'Je raket bedien je met spatie. Er zijn vier soorten: doorbranders, aan-uitraketten, eenmalers en knallers.',
-    payload: 'Iets om mee te nemen. Afwerpen en trucjes gebruik je met Shift (of E); gelukspakjes werken vanzelf. Lading weegt wel wat.',
+    rocket: 'Je raket bedien je met spatie. Er zijn drie soorten: doorbranders, eenmalers en knallers. Kracht = hoe hard hij duwt, totale duw = wat je met een volle tank bij elkaar krijgt.',
+    payload: 'Iets om mee te nemen. Afwerpen en trucjes met Shift (of E); gelukspakjes werken vanzelf. Lading weegt wel wat.',
   };
 
   // Een catalogus loopt per soort (sectie): elke soort begint op een eigen opengeslagen boek.
@@ -58,15 +58,15 @@
   }
   // Lading in gewone woorden: wat doet hij, en hoeveel trager maakt het gewicht je?
   function payloadWeight(it) {
-    const pct = Math.round((1 - 1 / (1 + it.weight)) * 100);
-    const label = it.weight <= 0.03 ? 'Heel licht' : it.weight <= 0.08 ? 'Licht' : it.weight <= 0.15 ? 'Middelzwaar' : 'Zwaar';
-    return { pct, label };
+    if (it.weight <= 0.03) return { label: 'Heel licht', text: 'merk je bijna niet' };
+    if (it.weight <= 0.08) return { label: 'Licht', text: 'een beetje trager' };
+    if (it.weight <= 0.15) return { label: 'Middelzwaar', text: 'wat trager' };
+    return { label: 'Zwaar', text: 'flink trager' };
   }
   function payloadInfo(it) {
     if (it.look.type === 'none') return '';
     const w = payloadWeight(it);
-    const lighter = it.kind === 'drop' ? ' Elke worp maakt je lichter.' : '';
-    return `<p class="pl-info">🎯 ${it.does}</p><p class="pl-info pl-weight">⚖️ <b>${w.label}</b>: je zweeft, remt en versnelt ${w.pct}% minder.${lighter}</p>`;
+    return `<p class="pl-info">🎯 ${it.does}</p><p class="pl-info pl-weight">⚖️ <b>${w.label}</b>: ${w.text}</p>`;
   }
   KH.payloadWeight = payloadWeight;
 
@@ -249,7 +249,7 @@
         box.dataset.hint = `${CAT_HINT[cat]} Klik om de catalogus te openen.`;
         box.dataset.hintItemName = it.name + (c.sections && it.look.type !== 'none' ? ` · ${sec.label}` : '');
         box.dataset.hintItem = it.desc + (sec.how && it.look.type !== 'none' ? ` (${sec.how}.)` : '')
-          + (cat === 'payload' && it.look.type !== 'none' ? ` ${it.does} Gewicht: ${payloadWeight(it).label.toLowerCase()}, je zweeft, remt en versnelt ${payloadWeight(it).pct}% minder.` : '');
+          + (cat === 'payload' && it.look.type !== 'none' ? ` ${it.does} ${payloadWeight(it).label}: ${payloadWeight(it).text}.` : '');
         box.innerHTML = `<canvas class="item-pic slot-pic" data-cat="${cat}" data-id="${it.id}"></canvas>
           <div class="slot-body"><span class="slot-cat">${c.label}</span><b>${it.name}</b>${kindBadge(cat, it)}${cat === 'payload' ? payloadInfo(it) : statBars(cat, it)}</div>`;
         box.onclick = () => this.openCatalog(cat);
@@ -648,9 +648,9 @@
       const lines = $('res-lines');
       lines.innerHTML = '';
       $('res-ms-lines').innerHTML = '';
-      const steps = [];
+      const steps = [], msSteps = [];
       const hasMs = res.lines.some((l) => l.milestone);
-      $('res-milestones').style.display = hasMs ? '' : 'none';
+      $('res-milestones').style.display = 'none'; // mijlpalen komen pas bij de tweede stap (zie showExtras)
       for (const l of res.lines) {
         const row = document.createElement('div');
         row.className = 'res-line' + (l.key ? ' bar-' + l.key : '');
@@ -663,7 +663,7 @@
           ? `<span class="res-label">${l.label}</span><span class="res-bar"><i></i><b class="res-val">0</b></span><span class="res-coins">🪙 0</span>`
           : `<span class="res-label res-wide">${l.label}</span><span class="res-coins">🪙 0</span>`;
         (l.milestone ? $('res-ms-lines') : lines).appendChild(row);
-        steps.push({ row, value: l.value || 0, unit: l.unit || '', fill: hasValue ? Math.min(1, l.value / rec) : 0, amount: l.amount, hasValue });
+        (l.milestone ? msSteps : steps).push({ row, value: l.value || 0, unit: l.unit || '', fill: hasValue ? Math.min(1, l.value / rec) : 0, amount: l.amount, hasValue });
       }
       $('res-total').textContent = '🪙 0';
       $('res-total-row').classList.remove('shown');
@@ -681,8 +681,55 @@
       $('res-medals').classList.remove('shown');
       $('res-notes').classList.remove('shown');
       $('btn-continue').classList.remove('shown');
-      this.playResults(steps, res.total);
+      // Twee stappen als er iets bijzonders is: eerst de gewone regels, dan (spatie) records, mijlpalen en medailles.
+      this._msSteps = msSteps;
+      this._hasMs = hasMs;
+      this._fullTotal = res.total;
+      this._hasExtras = hasMs || recs.length > 0 || newMedals.length > 0;
+      this._resStage = 'anim';
+      const base = steps.reduce((t, st) => t + st.amount, 0);
+      this.playResults(steps, base);
     },
+    // totaal laten optellen van 'from' naar 'to'
+    animateTotal(from, to) {
+      const row = $('res-total-row'), el = $('res-total');
+      const t0 = performance.now();
+      cancelAnimationFrame(this._totRaf);
+      const run = (now) => {
+        const k = Math.min(1, (now - t0) / 700);
+        el.textContent = `🪙 ${fmt(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))))}`;
+        if (k < 1) this._totRaf = requestAnimationFrame(run);
+        else row.animate([{ transform: 'scale(1.12) rotate(-1deg)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+      };
+      this._totRaf = requestAnimationFrame(run);
+      clearTimeout(this._totTimer);
+      this._totTimer = setTimeout(() => { el.textContent = `🪙 ${fmt(to)}`; }, 900);
+    },
+    // Tweede stap: records, mijlpalen en medailles erbij; daarna pas verder
+    showExtras() {
+      if (this._resStage !== 'lines') return;
+      this._resStage = 'extras';
+      clearTimeout(this._extrasTimer);
+      if (this._hasMs) {
+        $('res-milestones').style.display = '';
+        $('res-milestones').animate([{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease-out' });
+        for (const st of this._msSteps) {
+          st.row.classList.add('shown');
+          st.row.querySelector('.res-coins').textContent = `🪙 ${fmt(st.amount)}`;
+        }
+      }
+      $('res-records').classList.add('shown');
+      $('res-medals').classList.add('shown');
+      if (this._fullTotal !== this._resTotal) this.animateTotal(this._resTotal, this._fullTotal);
+      const btn = $('btn-continue');
+      btn.classList.remove('shown');
+      btn.textContent = 'Naar de werkplaats';
+      // even wachten, zodat je niet per ongeluk meteen doorklikt
+      this._leaveAt = performance.now() + 900;
+      setTimeout(() => { if (this._resStage === 'extras') btn.classList.add('shown'); }, 900);
+    },
+    get resultsStage() { return this._resStage; },
+    get resultsCanLeave() { return this._resStage === 'done' || (this._resStage === 'extras' && performance.now() >= (this._leaveAt || 0)); },
     playResults(steps, total) {
       cancelAnimationFrame(this._resRaf);
       const ROW = 650, GAP = 120;
@@ -731,23 +778,23 @@
         }
         st.row.querySelector('.res-coins').textContent = `🪙 ${fmt(st.amount)}`;
       }
-      const row = $('res-total-row');
-      row.classList.add('shown');
+      $('res-total-row').classList.add('shown');
       // het totaal telt nog even snel op: de verrassing
-      const el = $('res-total');
-      const t0 = performance.now();
-      const run = (now) => {
-        const k = Math.min(1, (now - t0) / 700);
-        el.textContent = `🪙 ${fmt(Math.round(total * (1 - Math.pow(1 - k, 3))))}`;
-        if (k < 1) this._resRaf = requestAnimationFrame(run);
-        else row.animate([{ transform: 'scale(1.12) rotate(-1deg)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
-      };
-      this._resRaf = requestAnimationFrame(run);
-      setTimeout(() => { el.textContent = `🪙 ${fmt(total)}`; }, 900);
-      $('res-records').classList.add('shown');
-      $('res-medals').classList.add('shown');
+      this.animateTotal(0, total);
       $('res-notes').classList.add('shown');
-      $('btn-continue').classList.add('shown');
+      const btn = $('btn-continue');
+      if (this._hasExtras) {
+        // spatie-stop: eerst records/mijlpalen bekijken (komt ook vanzelf na een tel)
+        this._resStage = 'lines';
+        btn.textContent = 'Records en mijlpalen ▸';
+        btn.classList.add('shown');
+        clearTimeout(this._extrasTimer);
+        this._extrasTimer = setTimeout(() => this.showExtras(), 1600);
+      } else {
+        this._resStage = 'done';
+        btn.textContent = 'Naar de werkplaats';
+        btn.classList.add('shown');
+      }
     },
     get resultsDone() { return this._resDone !== false; },
   };

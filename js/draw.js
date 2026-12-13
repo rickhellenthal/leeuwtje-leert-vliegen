@@ -122,7 +122,14 @@
       }
     }
     drawFarHills() { this.drawHillLayer(0.05, 520, 260, 'rgba(150,120,170,0.55)', 10, true); }
-    drawNearHills() { this.drawHillLayer(0.2, 260, 120, 'rgba(190,150,90,0.75)', 50, false); }
+    // Heuvels vlakbij: savanne bruin, oase lichte duinen, op zee verdwijnen ze langzaam
+    drawNearHills() {
+      const x = this.cam.x, z = KH.zones;
+      const oase = clamp((x - z[1].from + 200) / 400, 0, 1), zee = clamp((x - z[2].from + 100) / 400, 0, 1);
+      if (zee >= 1) return;
+      const r = lerp(190, 225, oase), g = lerp(150, 195, oase), b = lerp(90, 130, oase);
+      this.drawHillLayer(0.2, 260, 120, `rgba(${r | 0},${g | 0},${b | 0},${0.75 * (1 - zee)})`, 50, false);
+    }
 
     drawClouds() {
       const ctx = this.ctx;
@@ -148,35 +155,67 @@
       }
     }
 
+    // Grond per omgeving: savanne (gras), oase (zand), zee (water). Elk stuk tekenen we apart.
     drawGround() {
       const ctx = this.ctx;
       const gy = this.sy(0);
       if (gy > this.H) return;
-      const g = ctx.createLinearGradient(0, gy, 0, this.H);
-      g.addColorStop(0, '#d4b65a');
-      g.addColorStop(0.05, '#b8963f');
-      g.addColorStop(1, '#8a6a2c');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, gy, this.W, this.H - gy);
-      ctx.fillStyle = '#e3c86e';
-      ctx.fillRect(0, gy, this.W, Math.max(2, 0.3 * this.cam.s));
-      // grasplukjes
       const s = this.cam.s;
-      if (s > 3) {
-        ctx.strokeStyle = '#9c7d2c';
-        ctx.lineWidth = 1.5;
-        const step = 1.2;
-        const x0 = Math.floor((this.cam.x - this.W / 2 / s) / step);
-        const x1 = Math.ceil((this.cam.x + this.W / 2 / s) / step);
-        ctx.beginPath();
-        for (let i = x0; i <= x1; i++) {
-          if (hash(i) < 0.5) continue;
-          const x = this.sx(i * step + hash(i + 3) * step);
-          const h = (0.3 + hash(i + 9) * 0.5) * s;
-          ctx.moveTo(x, gy); ctx.lineTo(x - h * 0.3, gy - h);
-          ctx.moveTo(x, gy); ctx.lineTo(x + h * 0.25, gy - h * 0.9);
+      const xL = this.cam.x - this.W / 2 / s, xR = this.cam.x + this.W / 2 / s;
+      const zs = KH.zones;
+      const t = performance.now() / 1000;
+      for (let k = 0; k < zs.length; k++) {
+        const a = Math.max(xL, zs[k].from), b = Math.min(xR, k + 1 < zs.length ? zs[k + 1].from : Infinity);
+        if (a >= b) continue;
+        const X0 = Math.floor(this.sx(a)), X1 = Math.ceil(this.sx(b));
+        const key = zs[k].key;
+        const g = ctx.createLinearGradient(0, gy, 0, this.H);
+        const col = key === 'zee' ? ['#7cc7e8', '#3f93c8', '#1f5f8f'] : key === 'oase' ? ['#f0d898', '#dcb96c', '#b08a45'] : ['#d4b65a', '#b8963f', '#8a6a2c'];
+        g.addColorStop(0, col[0]); g.addColorStop(0.05, col[1]); g.addColorStop(1, col[2]);
+        ctx.fillStyle = g;
+        ctx.fillRect(X0, gy, X1 - X0, this.H - gy);
+        ctx.fillStyle = key === 'zee' ? '#d8f1fb' : key === 'oase' ? '#f8e6b0' : '#e3c86e';
+        ctx.fillRect(X0, gy, X1 - X0, Math.max(2, 0.3 * s));
+        if (key === 'zee') {
+          // golfjes
+          ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = Math.max(1.5, 0.25 * s);
+          const step = 6;
+          ctx.beginPath();
+          for (let i = Math.floor(a / step); i * step < b; i++) {
+            const wx = i * step + Math.sin(t + i) * 1.2;
+            const x = this.sx(wx), r = 1.4 * s;
+            ctx.moveTo(x - r, gy); ctx.quadraticCurveTo(x, gy - r * 0.8, x + r, gy);
+          }
+          ctx.stroke();
+          continue;
         }
-        ctx.stroke();
+        if (s > 3 && key === 'savanne') {
+          // grasplukjes
+          ctx.strokeStyle = '#9c7d2c';
+          ctx.lineWidth = 1.5;
+          const step = 1.2;
+          ctx.beginPath();
+          for (let i = Math.floor(a / step); i <= Math.ceil(b / step); i++) {
+            if (hash(i) < 0.5) continue;
+            const x = this.sx(i * step + hash(i + 3) * step);
+            const h = (0.3 + hash(i + 9) * 0.5) * s;
+            ctx.moveTo(x, gy); ctx.lineTo(x - h * 0.3, gy - h);
+            ctx.moveTo(x, gy); ctx.lineTo(x + h * 0.25, gy - h * 0.9);
+          }
+          ctx.stroke();
+        }
+        if (key === 'oase') {
+          // vijvertjes in het zand
+          const sp = 90;
+          for (let i = Math.floor(a / sp); i * sp < b; i++) {
+            if (hash(i * 7 + 2) < 0.5) continue;
+            const wx = i * sp + hash(i * 3) * 40;
+            if (wx < zs[k].from + 20 || (k + 1 < zs.length && wx > zs[k + 1].from - 20)) continue;
+            const w = (8 + hash(i) * 8) * s;
+            ctx.fillStyle = '#5ab0d8';
+            ctx.beginPath(); ctx.ellipse(this.sx(wx), gy + 0.4 * s, w, Math.max(2, 0.7 * s), 0, 0, Math.PI * 2); ctx.fill();
+          }
+        }
       }
     }
 
@@ -192,8 +231,47 @@
         if (wx > f.ramp.startX - 50 && wx < 20) continue; // niet door de schans heen
         if (KH.obstacles.some((o) => Math.abs(o.x - wx) < o.width + 20)) continue;
         const h = 20 + hash(i * 19) * 12;
-        this.drawAcacia(this.sx(wx), this.sy(0), h * s);
+        const zone = KH.zoneAt(wx).key;
+        if (zone === 'oase') this.drawPalm(this.sx(wx), this.sy(0), h * 0.9 * s, hash(i) < 0.5 ? 1 : -1);
+        else if (zone === 'zee') { if (hash(i * 23) < 0.6) this.drawBoat(this.sx(wx), this.sy(0), s, i); }
+        else this.drawAcacia(this.sx(wx), this.sy(0), h * s);
       }
+    }
+
+    // Palmboom (oase): gebogen stam met ringen en een kruin van bladeren
+    drawPalm(x, y, h, dir = 1, nuts = true) {
+      const ctx = this.ctx;
+      const tx = x + dir * h * 0.22, ty = y - h;
+      ctx.strokeStyle = '#8a6238'; ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(2, h * 0.07);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + dir * h * 0.02, y - h * 0.6, tx, ty); ctx.stroke();
+      ctx.strokeStyle = '#6b4a28'; ctx.lineWidth = Math.max(1, h * 0.012);
+      ctx.beginPath();
+      for (let k = 1; k < 9; k++) { const u = k / 9, px = x + dir * h * 0.22 * u * u, py = y - h * u; ctx.moveTo(px - h * 0.03, py); ctx.lineTo(px + h * 0.03, py - h * 0.01); }
+      ctx.stroke();
+      ctx.fillStyle = '#4f8a2a';
+      for (let k = 0; k < 7; k++) {
+        const a = -Math.PI + (k / 6) * Math.PI;
+        const ex = tx + Math.cos(a) * h * 0.38, ey = ty + Math.sin(a) * h * 0.12 + h * 0.08;
+        ctx.beginPath(); ctx.moveTo(tx, ty);
+        ctx.quadraticCurveTo((tx + ex) / 2, ty - h * 0.14, ex, ey);
+        ctx.quadraticCurveTo((tx + ex) / 2, ty - h * 0.04, tx, ty);
+        ctx.fill();
+      }
+      if (nuts) { ctx.fillStyle = '#6b4226'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(tx + d * h * 0.03, ty + h * 0.04, h * 0.03, 0, Math.PI * 2); ctx.fill(); } }
+    }
+
+    // Zeilbootje op het water
+    drawBoat(x, y, s, i) {
+      const ctx = this.ctx;
+      const bob = Math.sin(performance.now() / 600 + i) * 0.3 * s;
+      const w = 6 * s;
+      ctx.fillStyle = hash(i) < 0.5 ? '#b8322a' : '#7a5a3a';
+      ctx.beginPath(); ctx.moveTo(x - w, y - 1.6 * s + bob); ctx.lineTo(x + w, y - 1.6 * s + bob); ctx.lineTo(x + w * 0.7, y + bob); ctx.lineTo(x - w * 0.7, y + bob); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#4a3a2a'; ctx.lineWidth = Math.max(1, 0.25 * s);
+      ctx.beginPath(); ctx.moveTo(x, y - 1.6 * s + bob); ctx.lineTo(x, y - 11 * s + bob); ctx.stroke();
+      ctx.fillStyle = '#fbf7ec';
+      ctx.beginPath(); ctx.moveTo(x + 0.3 * s, y - 10.5 * s + bob); ctx.lineTo(x + 5 * s, y - 2.5 * s + bob); ctx.lineTo(x + 0.3 * s, y - 2.5 * s + bob); ctx.closePath(); ctx.fill();
     }
 
     drawAcacia(x, y, h) {
@@ -470,6 +548,9 @@
         ctx.fillRect(x - bw / 2, by, bw * frac, bh);
       }
 
+      if (ob.id === 'termiet') return this.drawTermite(x, gy, w, h, s, broken);
+      if (ob.id === 'palm') return this.drawBigPalm(x, gy, w, h, s, broken);
+      if (ob.id === 'vuurtoren') return this.drawLighthouse(x, gy, w, h, s, broken);
       if (ob.id === 'baobab') {
         if (broken) {
           ctx.fillStyle = '#8a5a35';
@@ -529,6 +610,68 @@
           }
         }
       }
+    }
+
+    // puinhoopje na het slopen
+    drawRubble(x, gy, w, s, color) {
+      const ctx = this.ctx;
+      ctx.fillStyle = color;
+      for (let k = 0; k < 8; k++) {
+        const rx = x + (hash(k + 11) - 0.5) * w * 2, rs = (1.2 + hash(k + 5) * 2.5) * s;
+        ctx.beginPath(); ctx.ellipse(rx, gy - rs * 0.4, rs, rs * 0.6, 0, Math.PI, 0); ctx.fill();
+      }
+    }
+    // Termietenheuvel: hoge bobbelige kleitoren met gaatjes
+    drawTermite(x, gy, w, h, s, broken) {
+      const ctx = this.ctx;
+      if (broken) return this.drawRubble(x, gy, w, s, '#b8763f');
+      ctx.fillStyle = '#b8763f';
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.6, gy);
+      for (let k = 0; k <= 8; k++) { const u = k / 8; ctx.lineTo(x - w * 0.6 * (1 - u) * (1 - u * 0.4) - (k % 2) * 0.6 * s, gy - h * u); }
+      ctx.lineTo(x + w * 0.08, gy - h * 1.02);
+      for (let k = 8; k >= 0; k--) { const u = k / 8; ctx.lineTo(x + w * 0.55 * (1 - u) * (1 - u * 0.3) + (k % 2) * 0.6 * s, gy - h * u); }
+      ctx.closePath(); ctx.fill();
+      // zijtorentje
+      ctx.beginPath(); ctx.moveTo(x + w * 0.15, gy - h * 0.3); ctx.lineTo(x + w * 0.42, gy - h * 0.62); ctx.lineTo(x + w * 0.5, gy - h * 0.3); ctx.fill();
+      ctx.fillStyle = '#8a5228';
+      for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.ellipse(x + (hash(k) - 0.5) * w * 0.6, gy - h * (0.15 + hash(k + 2) * 0.6), 0.5 * s, 0.8 * s, 0, 0, Math.PI * 2); ctx.fill(); }
+      ctx.strokeStyle = '#9a6030'; ctx.lineWidth = Math.max(1, 0.2 * s);
+      ctx.beginPath(); for (let k = 1; k < 6; k++) { const yy = gy - h * k / 6; ctx.moveTo(x - w * 0.3, yy); ctx.lineTo(x + w * 0.1, yy + 0.5 * s); } ctx.stroke();
+    }
+    // Reuzenpalm in de oase
+    drawBigPalm(x, gy, w, h, s, broken) {
+      const ctx = this.ctx;
+      if (broken) {
+        ctx.fillStyle = '#8a6238'; ctx.fillRect(x - w * 0.25, gy - 3 * s, w * 0.5, 3 * s);
+        ctx.save(); ctx.translate(x + h * 0.45, gy - 1.2 * s); ctx.fillRect(-h * 0.45, -1.2 * s, h * 0.9, 2.4 * s); ctx.restore();
+        return;
+      }
+      this.drawPalm(x, gy, h, 1, true);
+    }
+    // Vuurtoren op een rots in zee, rood-wit gestreept, met een draaiend licht
+    drawLighthouse(x, gy, w, h, s, broken) {
+      const ctx = this.ctx;
+      ctx.fillStyle = '#7d776e';
+      ctx.beginPath(); ctx.ellipse(x, gy, w * 1.1, 6 * s, 0, Math.PI, 0); ctx.fill();
+      if (broken) return this.drawRubble(x, gy - 3 * s, w, s, '#e9e2d4');
+      const base = gy - 4 * s, topY = gy - h, wb = w * 0.5, wt = w * 0.3;
+      const xAt = (yy, side) => x + side * (wb + (wt - wb) * ((base - yy) / (base - topY)));
+      const band = 16 * s;
+      for (let k = 0, yy = base; yy > topY + 0.5; k++, yy -= band) {
+        const y2 = Math.max(topY, yy - band);
+        ctx.fillStyle = k % 2 ? '#d7362b' : '#f4efe2';
+        ctx.beginPath(); ctx.moveTo(xAt(yy, -1), yy); ctx.lineTo(xAt(y2, -1), y2); ctx.lineTo(xAt(y2, 1), y2); ctx.lineTo(xAt(yy, 1), yy); ctx.closePath(); ctx.fill();
+      }
+      // lamphuisje
+      ctx.fillStyle = '#3a3a40'; ctx.fillRect(x - wt * 1.3, topY - 1.5 * s, wt * 2.6, 1.5 * s);
+      ctx.fillStyle = '#ffe48a'; ctx.fillRect(x - wt * 0.8, topY - 8 * s, wt * 1.6, 6.5 * s);
+      ctx.fillStyle = '#d7362b';
+      ctx.beginPath(); ctx.moveTo(x - wt, topY - 8 * s); ctx.lineTo(x, topY - 13 * s); ctx.lineTo(x + wt, topY - 8 * s); ctx.closePath(); ctx.fill();
+      const a = performance.now() / 700;
+      ctx.fillStyle = 'rgba(255,240,160,0.25)';
+      ctx.beginPath(); ctx.moveTo(x, topY - 5 * s);
+      ctx.lineTo(x + Math.cos(a) * 60 * s, topY - 5 * s - 8 * s); ctx.lineTo(x + Math.cos(a) * 60 * s, topY - 5 * s + 8 * s); ctx.closePath(); ctx.fill();
     }
 
     // ---------- dingen in de lucht ----------
@@ -657,6 +800,7 @@
         ...f.looks,
         payload: f.phase === 'air' ? f.looks.payload : null, // op de schans zit de slee in de weg
         payloadLeft: f.payload.count ? f.payloadLeft : undefined,
+        chuteOpen: f.chuteT > 0,
         boosting: f.boosting,
         fast: f.speed > 30,
         crashed: f.crashed,

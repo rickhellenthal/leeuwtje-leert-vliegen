@@ -47,9 +47,19 @@
   const shine = (ctx, S, pts) => shape(ctx, S, pts, 'rgba(255,255,255,0.45)', { ink: false });
 
   // ---------- sleeën (onder Leeuwtjes buik, y = 0 is de buik) ----------
+  // veer onder een springslee (zigzag tussen slee en grond)
+  function sledSpring(ctx, look, y0) {
+    for (const x of [-12, 10]) {
+      const pts = [];
+      for (let i = 0; i <= 6; i++) pts.push([x + (i % 2 ? 2.6 : -2.6) * (i > 0 && i < 6 ? 1 : 0), y0 + i * 1.3]);
+      inkStroke(ctx, pts, 1.2, look.spring);
+    }
+    inkStroke(ctx, [[-17, y0 + 8.2], [15, y0 + 8.2]], 1.6, '#555');
+  }
   function drawSled(ctx, look) {
     if (!look || look.type === 'none') return;
     const S = pen(look.type.length * 7 + 3);
+    if (look.spring) sledSpring(ctx, look, look.type === 'cushion' ? 7 : look.curl ? 7.5 : 4);
     if (look.type === 'shell') {
       // schildpadschild: bolle onderkant, platte bovenkant met rand
       const body = flat([sharp([-26, 0]), ...quad([-26, 0], [-24, 12], [0, 10], 8), ...quad([0, 10], [24, 12], [26, 0], 8), sharp([26, 0])]);
@@ -96,11 +106,17 @@
   // Achter het lijf (back = true) komen de stokjes, vóór het lijf de vleugel zelf.
   const GLIDE_Y = -47;      // hoogte van de vleugel boven de buik
   const MOUNT = [[-16, -20], [-3, -21]]; // waar de stokjes op de rug staan
+  const WING_SCALE = 1.6, WING_PIVOT = [-8, GLIDE_Y + 1];
+  const wingShift = (look) => (look.len || 60) / 2 - 20; // grote vliegers iets naar voren, zodat ze boven Leeuwtje hangen
   function wingShape(look) {
     const L = look.len, front = 8, back = front - L;
     // zwevers: dik en bol; snelvliegers (dart): plat en dun, scherp naar achteren
-    const th = look.dart ? 2.2 + L * 0.03 : 4 + L * 0.055;
-    const camber = look.dart ? L * 0.012 : L * 0.05;
+    let th = look.dart ? 2.2 + L * 0.03 : 4 + L * 0.055;
+    let camber = look.dart ? L * 0.012 : L * 0.05;
+    const form = look.form;
+    if (form === 'thin') { th *= 0.6; camber *= 0.7; }     // lang en dun (albatros)
+    if (form === 'crescent') camber = L * 0.1;             // sikkel: sterk gebogen
+    if (form === 'box') th *= 0.7;
     const up = [], low = [];
     const n = 16;
     for (let i = 0; i <= n; i++) {
@@ -110,39 +126,17 @@
       const f = look.dart
         ? 2.6 * Math.sqrt(u) * Math.pow(1 - u, 1.6) + (u === 0 ? 0 : 0.02) // dikste punt voorin, lange spitse achterkant
         : 2.3 * Math.sqrt(u) * (1 - u) + (u === 0 ? 0 : 0.02);
-      up.push([x, c - th * f]);
-      low.push([x, c + th * 0.55 * f]);
+      const curl = form === 'curl' ? -Math.max(0, 0.22 - u) * L * 0.35 : 0;          // neus omhoog gekruld
+      const sc = form === 'scallop' && u > 0.25 && u < 0.97 && i % 2 ? 2.4 : 0;        // veerpuntjes aan de onderkant
+      up.push([x, c - th * f + curl]);
+      low.push([x, c + th * 0.55 * f + curl + sc]);
     }
     return { pts: flat([sharp(up[0]), ...up.slice(1, -1), sharp(up[n]), ...low.slice(1, -1).reverse()]), up, low, front, back, th };
   }
   function clipTo(ctx, pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.clip(); }
 
-  function drawWings(ctx, look, t, back) {
-    if (!look || look.type === 'none') return;
-    const S = pen((look.skin || 'x').length * 11 + look.len, t);
-    const W = wingShape(look);
-    const sway = Math.sin(t * 3) * 0.6; // vleugel deint heel licht mee
-    ctx.save();
-    ctx.translate(0, sway);
-    if (back) {
-      // stokjes van de rug naar de vleugel (en een staartje bij de grote vliegers)
-      const frame = look.frame || '#7a5a3a';
-      for (const [mx, my] of MOUNT) inkStroke(ctx, [[mx, my - sway], [mx + 3, GLIDE_Y + 1]], 1.4, frame);
-      ctx.restore();
-      return;
-    }
-    if (look.tail && look.dart) {
-      // snelvlieger: korte staartboom met een scherp, schuin vinnetje (zwaluw: gespleten)
-      const tx = W.back - 6;
-      inkStroke(ctx, [[W.back + 10, GLIDE_Y + 0.5], [tx, GLIDE_Y]], 1.2, look.frame || '#4a3a2a');
-      shape(ctx, S, flat([sharp([tx + 6, GLIDE_Y]), sharp([tx - 4, GLIDE_Y - 9]), sharp([tx - 1, GLIDE_Y - 0.5])]), look.dark);
-      if (look.skin === 'swallow') shape(ctx, S, flat([sharp([tx + 6, GLIDE_Y + 0.5]), sharp([tx - 5, GLIDE_Y + 6]), sharp([tx - 1, GLIDE_Y + 0.5])]), look.dark);
-    } else if (look.tail) {
-      // staartboom met een klein staartvlak achter de vleugel
-      const tx = W.back - 10;
-      inkStroke(ctx, [[W.back + 8, GLIDE_Y + 1], [tx, GLIDE_Y - 1]], 1.3, look.frame || '#7a5a3a');
-      shape(ctx, S, flat([sharp([tx + 5, GLIDE_Y - 1]), sharp([tx - 2, GLIDE_Y - 10]), sharp([tx - 6, GLIDE_Y - 9]), sharp([tx - 3, GLIDE_Y])]), look.dark);
-    }
+  // één vleugelvlak met patroon (ook gebruikt voor de bovenste vleugel van een dubbeldekker)
+  function wingBody(ctx, S, look, W) {
     const pts = W.pts;
     shape(ctx, S, pts, look.color);
     ctx.save();
@@ -219,6 +213,63 @@
       ctx.beginPath();
       for (const [dy, len] of [[-4, 9], [1, 13], [5, 7]]) { const x0 = W.back - 3 - (look.tail ? 10 : 0); ctx.moveTo(x0, GLIDE_Y + dy); ctx.lineTo(x0 - len, GLIDE_Y + dy); }
       ctx.stroke();
+    }
+  }
+  function drawWings(ctx, look, t, back) {
+    if (!look || look.type === 'none') return;
+    const S = pen((look.skin || 'x').length * 11 + look.len, t);
+    const W = wingShape(look);
+    const sway = Math.sin(t * 3) * 0.6; // vleugel deint heel licht mee
+    ctx.save();
+    ctx.translate(0, sway);
+    if (back) {
+      // stokjes van de rug naar de vleugel (en een staartje bij de grote vliegers)
+      const frame = look.frame || '#7a5a3a';
+      for (const [mx, my] of MOUNT) inkStroke(ctx, [[mx, my - sway], [mx + 3, GLIDE_Y + 1]], 1.4, frame);
+      ctx.restore();
+      return;
+    }
+    // de vlieger zelf groot tekenen (hij moet Leeuwtje kunnen dragen), rond het punt tussen de stokjes
+    ctx.translate(WING_PIVOT[0], WING_PIVOT[1]);
+    ctx.scale(WING_SCALE, WING_SCALE);
+    ctx.translate(-WING_PIVOT[0] + wingShift(look), -WING_PIVOT[1]); // midden boven de rug
+    if (look.tail && look.dart) {
+      // snelvlieger: korte staartboom met een scherp, schuin vinnetje (zwaluw: gespleten)
+      const tx = W.back - 6;
+      inkStroke(ctx, [[W.back + 10, GLIDE_Y + 0.5], [tx, GLIDE_Y]], 1.2, look.frame || '#4a3a2a');
+      shape(ctx, S, flat([sharp([tx + 6, GLIDE_Y]), sharp([tx - 4, GLIDE_Y - 9]), sharp([tx - 1, GLIDE_Y - 0.5])]), look.dark);
+      if (look.skin === 'swallow') shape(ctx, S, flat([sharp([tx + 6, GLIDE_Y + 0.5]), sharp([tx - 5, GLIDE_Y + 6]), sharp([tx - 1, GLIDE_Y + 0.5])]), look.dark);
+    } else if (look.tail) {
+      // staartboom met een klein staartvlak achter de vleugel
+      const tx = W.back - 10;
+      inkStroke(ctx, [[W.back + 8, GLIDE_Y + 1], [tx, GLIDE_Y - 1]], 1.3, look.frame || '#7a5a3a');
+      shape(ctx, S, flat([sharp([tx + 5, GLIDE_Y - 1]), sharp([tx - 2, GLIDE_Y - 10]), sharp([tx - 6, GLIDE_Y - 9]), sharp([tx - 3, GLIDE_Y])]), look.dark);
+    }
+    const form = look.form;
+    if (form === 'biplane' || form === 'box') {
+      // tweede vleugel erboven (dubbeldekker) of een doosvlieger met wandjes
+      const up = form === 'box' ? 13 : 12;
+      const top = form === 'box' ? look : { ...look, len: Math.round(look.len * 0.78), tail: false };
+      const T = wingShape(top);
+      const dx = form === 'box' ? 0 : -look.len * 0.06;
+      ctx.save(); ctx.translate(dx, -up); wingBody(ctx, S, top, T); ctx.restore();
+      if (form === 'box') {
+        for (const x of [W.front - 9, W.back + 4]) shape(ctx, S, rrect(x, GLIDE_Y - up - 1, 6, up + 1, 1), look.c2 || look.dark, { lw: 1 });
+      } else {
+        for (const x of [W.front - 10, W.back + look.len * 0.3]) inkStroke(ctx, [[x, GLIDE_Y - 1], [x + dx, GLIDE_Y - up + 1]], 1.1, look.frame || '#7a5a3a');
+      }
+    }
+    if (form === 'sail') {
+      // zeilvlieger: een driehoekig zeil rechtop op de vleugel
+      const h = look.len * 0.32;
+      const sail = flat([sharp([W.front - 6, GLIDE_Y - 2]), sharp([W.front - look.len * 0.45, GLIDE_Y - 2 - h]), sharp([W.back + 8, GLIDE_Y - 2])]);
+      shape(ctx, S, sail, look.c2 || look.light || '#fff');
+      shade(ctx, S, sail, GLIDE_Y - 4);
+    }
+    wingBody(ctx, S, look, W);
+    if (form === 'arrow') {
+      // pijlpunt voorop
+      shape(ctx, S, flat([sharp([W.front - 3, GLIDE_Y - 3]), sharp([W.front + 9, GLIDE_Y - 0.5]), sharp([W.front - 3, GLIDE_Y + 2])]), look.frame || look.dark, { lw: 1 });
     }
     // klemmetjes waar de stokjes de vleugel vasthouden
     for (const [mx] of MOUNT) shape(ctx, S, rrect(mx + 1.5, GLIDE_Y - 0.5, 3.5, 2.6, 0.8), look.frame || '#7a5a3a', { lw: 0.9 });
@@ -384,7 +435,11 @@
     coconut: { r: 4.2, color: '#7a4e2a' },
     melon: { r: 6, color: '#3f8a3a' },
     peanut: { r: 3.2, color: '#d8b071' },
+    pineapple: { r: 4.4, color: '#f5c03b' },
+    egg: { r: 4.4, color: '#fbf3dc' },
+    pumpkin: { r: 8, color: '#e8781f' },
   };
+  const FRUIT_COUNT = { coconut: 3, melon: 2, peanut: 6, pineapple: 3, egg: 4, pumpkin: 1 };
   // één stuk afwerp-lading rond (0,0)
   function fruitShape(ctx, S, fruit, x = 0, y = 0) {
     const f = FRUIT[fruit] || FRUIT.coconut;
@@ -394,6 +449,21 @@
       ctx.save(); clipTo(ctx, m); ctx.strokeStyle = '#25591f'; ctx.lineWidth = 1.2;
       ctx.beginPath(); for (const dx of [-4, 0, 4]) { ctx.moveTo(x + dx, y - f.r); ctx.quadraticCurveTo(x + dx * 1.6, y, x + dx, y + f.r); } ctx.stroke(); ctx.restore();
       shape(ctx, S, m, null);
+    } else if (fruit === 'pineapple') {
+      shape(ctx, S, flat([sharp([x - 2, y - f.r]), sharp([x - 4, y - f.r - 5]), sharp([x, y - f.r - 2]), sharp([x + 4, y - f.r - 5]), sharp([x + 2, y - f.r])]), '#4f8a2a', { lw: 0.9 });
+      const a = ellipsePts(x, y, f.r * 0.85, f.r * 1.1, 0, 14);
+      shape(ctx, S, a, f.color);
+      ctx.save(); clipTo(ctx, a); ctx.strokeStyle = '#a8741a'; ctx.lineWidth = 0.8; ctx.beginPath();
+      for (let k = -8; k <= 8; k += 3) { ctx.moveTo(x + k - 5, y - 6); ctx.lineTo(x + k + 5, y + 6); ctx.moveTo(x + k + 5, y - 6); ctx.lineTo(x + k - 5, y + 6); }
+      ctx.stroke(); ctx.restore(); shape(ctx, S, a, null);
+    } else if (fruit === 'egg') {
+      const e = ellipsePts(x, y, f.r * 0.85, f.r * 1.1, 0, 14);
+      shape(ctx, S, e, f.color);
+      shade(ctx, S, e, y + 1.5);
+      for (const [dx, dy] of [[-1.5, -2], [1.5, 1], [-0.5, 2.5]]) shape(ctx, S, ellipsePts(x + dx, y + dy, 0.7, 0.6, 0, 5), '#d8c49a', { ink: false });
+    } else if (fruit === 'pumpkin') {
+      for (const dx of [-4, 4, 0]) shape(ctx, S, ellipsePts(x + dx, y, f.r * 0.6, f.r * 0.8, 0, 14), dx ? '#d0661a' : f.color, { lw: 1 });
+      inkStroke(ctx, [[x, y - f.r * 0.8], [x + 1, y - f.r - 2]], 1.4, '#4f6a2a');
     } else if (fruit === 'peanut') {
       shape(ctx, S, rrect(x - 3.5, y - 3.5, 7, 7, 2.4), '#f2e6cc', { lw: 1 }); // zakje
       ctx.fillStyle = '#a07a40'; ctx.font = 'bold 4px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('P', x, y + 0.3);
@@ -410,8 +480,8 @@
     switch (look.type) {
       case 'net': {
         const f = FRUIT[look.fruit] || FRUIT.coconut;
-        const count = n ?? ({ coconut: 3, melon: 2, peanut: 6 }[look.fruit] || 3);
-        const per = look.fruit === 'peanut' ? 3 : count; // pinda's: twee rijtjes
+        const count = n ?? (FRUIT_COUNT[look.fruit] || 3);
+        const per = look.fruit === 'peanut' ? 3 : look.fruit === 'egg' ? 2 : count; // pinda's en eieren: twee rijtjes
         for (let i = 0; i < count; i++) {
           const row = Math.floor(i / per), col = i % per, inRow = Math.min(per, count - row * per);
           fruitShape(ctx, S, look.fruit, (col - (inRow - 1) / 2) * f.r * 1.9, 2 + row * -f.r * 1.7);
@@ -457,12 +527,59 @@
         line(ctx, S, [[1, 4], [4, -2]], 0.9);
         break;
       }
-      case 'spring': {
-        shape(ctx, S, rrect(-7, 5, 14, 3, 1), '#555', { lw: 1 });
-        const pts = [];
-        for (let i = 0; i <= 40; i++) { const u = i / 40, a = u * Math.PI * 2 * 4.5; pts.push([Math.cos(a) * 5.5, 5 - u * 12 + Math.sin(a) * 1.2]); }
-        inkStroke(ctx, pts, 1.3, '#c9ced4');
-        shape(ctx, S, rrect(-7, -10, 14, 3, 1), '#d7362b', { lw: 1 });
+      case 'spring': { // één of meer veren naast elkaar
+        const k = n ?? look.n ?? 1;
+        for (let j = 0; j < k; j++) {
+          const ox = (j - (k - 1) / 2) * 11;
+          shape(ctx, S, rrect(ox - 5, 5, 10, 3, 1), '#555', { lw: 1 });
+          const pts = [];
+          for (let i = 0; i <= 40; i++) { const u = i / 40, a = u * Math.PI * 2 * 4.5; pts.push([ox + Math.cos(a) * 4, 5 - u * 12 + Math.sin(a) * 1.1]); }
+          inkStroke(ctx, pts, 1.3, '#c9ced4');
+          shape(ctx, S, rrect(ox - 5, -10, 10, 3, 1), look.color || '#d7362b', { lw: 1 });
+        }
+        break;
+      }
+      case 'clover': { // klavertje vier
+        inkStroke(ctx, [[0, 2], [2, 11]], 1.3, '#3f7a2a');
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+          shape(ctx, S, ellipsePts(Math.cos(a) * 4.5, Math.sin(a) * 4.5, 4.2, 3.4, a, 10), '#5aa83f', { lw: 1 });
+        }
+        shape(ctx, S, ellipsePts(0, 0, 1.6, 1.6, 0, 6), '#3f7a2a', { lw: 0.8 });
+        break;
+      }
+      case 'compass': {
+        shape(ctx, S, ellipsePts(0, 0, 9, 9, 0, 18), '#c9a14a');
+        shape(ctx, S, ellipsePts(0, 0, 7, 7, 0, 16), '#fff6e0', { lw: 0.9 });
+        const a = Math.sin(t * 2) * 0.3;
+        shape(ctx, S, flat([sharp([Math.cos(a) * 6, Math.sin(a) * 6]), sharp([-Math.sin(a) * 1.6, Math.cos(a) * 1.6]), sharp([Math.sin(a) * 1.6, -Math.cos(a) * 1.6])]), '#d7362b', { lw: 0.8 });
+        shape(ctx, S, flat([sharp([-Math.cos(a) * 6, -Math.sin(a) * 6]), sharp([-Math.sin(a) * 1.6, Math.cos(a) * 1.6]), sharp([Math.sin(a) * 1.6, -Math.cos(a) * 1.6])]), '#4a5560', { lw: 0.8 });
+        shape(ctx, S, rrect(-1.5, -11.5, 3, 3, 1), '#c9a14a', { lw: 0.8 });
+        break;
+      }
+      case 'goldfeather': {
+        const f = flat([sharp([-12, 6]), ...quad([-12, 6], [-4, -10], [12, -8], 8), sharp([12, -8]), ...quad([12, -8], [2, 4], [-12, 6], 8)]);
+        shape(ctx, S, f, '#f5c03b');
+        shade(ctx, S, f, 0);
+        line(ctx, S, [[-14, 8], ...quad([-14, 8], [0, -2], [11, -7], 6)], 1);
+        shine(ctx, S, ellipsePts(0, -4, 4, 1, -0.5, 8));
+        break;
+      }
+      case 'chute': { // opgevouwen parachute in een pakje
+        shape(ctx, S, rrect(-8, -7, 16, 14, 3), '#3f8a4f');
+        shade(ctx, S, rrect(-8, -7, 16, 14, 3), 2);
+        shape(ctx, S, rrect(-3, -9, 6, 3, 1), '#e0482f', { lw: 0.9 }); // trekkoord
+        line(ctx, S, [[-8, -1], [8, -1]], 0.8);
+        break;
+      }
+      case 'candy': { // snoepje in een papiertje
+        shape(ctx, S, flat([sharp([-6, 0]), sharp([-12, -5]), sharp([-12, 5])]), '#7fd0e8', { lw: 0.9 });
+        shape(ctx, S, flat([sharp([6, 0]), sharp([12, -5]), sharp([12, 5])]), '#7fd0e8', { lw: 0.9 });
+        const c = ellipsePts(0, 0, 7, 6, 0, 16);
+        shape(ctx, S, c, '#ff6fb5');
+        ctx.save(); clipTo(ctx, c); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath();
+        for (let k = -10; k <= 10; k += 4) { ctx.moveTo(k - 4, 6); ctx.lineTo(k + 4, -6); } ctx.stroke(); ctx.restore();
+        shape(ctx, S, c, null);
         break;
       }
       case 'windbag': {
@@ -489,9 +606,23 @@
     ctx.translate(sway, hy);
     ctx.scale(0.75, 0.75);
     if (look.type === 'net' && left === 0) line(ctx, S, [[-6, -5], [0, 4], [6, -5]], 1); // leeg netje
-    else payloadShape(ctx, look, t, look.type === 'net' ? left : undefined);
+    else payloadShape(ctx, look, t, look.type === 'net' || look.type === 'spring' ? left : undefined);
     ctx.restore();
   }
 
-  Object.assign(P, { drawSled, drawWings, drawRocket, rocketShape, drawPayload, payloadShape, fruitShape: (ctx, fruit) => fruitShape(ctx, pen(4), fruit) });
+  // open parachute boven Leeuwtje (zolang het trucje werkt)
+  function drawChuteOpen(ctx, t) {
+    const S = pen(31, t);
+    const sway = Math.sin(t * 3) * 2;
+    for (const x of [-14, 14]) line(ctx, S, [[x * 0.3, -22], [x * 2.2 + sway, -78]], 0.7);
+    const dome = flat([sharp([-34 + sway, -76]), ...quad([-34 + sway, -76], [sway, -116], [34 + sway, -76], 14), sharp([34 + sway, -76])]);
+    shape(ctx, S, dome, '#3f8a4f');
+    ctx.save(); clipTo(ctx, dome); ctx.fillStyle = '#f5c03b';
+    for (let x = -30; x < 34; x += 20) ctx.fillRect(x + sway, -120, 10, 50);
+    ctx.restore(); shape(ctx, S, dome, null);
+  }
+
+  // x-positie van een vleugelpunt na het groter maken
+  const wingX = (x, look) => WING_PIVOT[0] + (x + wingShift(look) - WING_PIVOT[0]) * WING_SCALE;
+  Object.assign(P, { wingX, drawChuteOpen, drawSled, drawWings, drawRocket, rocketShape, drawPayload, payloadShape, fruitShape: (ctx, fruit) => fruitShape(ctx, pen(4), fruit) });
 })();

@@ -147,7 +147,13 @@
   }
 
   document.getElementById('btn-launch').onclick = launch;
-  document.getElementById('btn-continue').onclick = goShop;
+  // Verder op de uitslag: animatie afmaken → (records/mijlpalen bekijken) → naar de werkplaats
+  function resultsNext() {
+    if (!KH.ui.resultsDone) KH.ui.finishResults();
+    else if (KH.ui.resultsStage === 'lines') KH.ui.showExtras();
+    else if (KH.ui.resultsCanLeave) goShop();
+  }
+  document.getElementById('btn-continue').onclick = resultsNext;
   document.getElementById('btn-menu').onclick = goMenu;
   window.addEventListener('keydown', (e) => {
     // Spatie in de werkplaats = altijd "Klaar?": meteen vliegen (ook met de catalogus of mijlpalen open)
@@ -177,9 +183,8 @@
     if (e.code !== 'Enter' && e.code !== 'Space') return;
     if (state === 'shop' && e.code === 'Enter') launch();
     else if (state === 'results') {
-      // eerst de optel-animatie afmaken, de volgende toets gaat pas naar de werkplaats
-      if (!KH.ui.resultsDone) KH.ui.finishResults();
-      else goShop();
+      // eerst de optel-animatie afmaken, dan records/mijlpalen, en pas dan naar de werkplaats
+      if (!e.repeat) resultsNext();
     }
   });
 

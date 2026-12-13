@@ -257,6 +257,7 @@
     design.draw(ctx, o);
     // lading hangt onder de buik (alleen als hij meegegeven is: in de lucht)
     if (o.payload && KH.lionParts.drawPayload) KH.lionParts.drawPayload(ctx, o.payload, o.t || 0, o.payloadLeft);
+    if (o.chuteOpen && KH.lionParts.drawChuteOpen) KH.lionParts.drawChuteOpen(ctx, o.t || 0);
   };
 
   // Ontwerp 1: het huidige Leeuwtje
@@ -353,9 +354,13 @@
   // Leeuwtje in een los canvas (winkel).
   KH.drawLionPreview = function (canvas, looks, t = 0, boosting = false) {
     const { ctx, w, h } = fitCanvas(canvas);
-    const k = Math.min(w / 140, h / 90);
+    // breedte: Leeuwtje zelf, plus de (grote) vlieger naar achteren
+    const P = KH.lionParts, wl = looks && looks.wings && looks.wings.type !== 'none' ? looks.wings : null;
+    const left = wl ? Math.min(-76, P.wingX(8 - wl.len - (wl.tail ? 16 : 0), wl) - 6) : -76;
+    const right = wl ? Math.max(64, P.wingX(8, wl) + 6) : 64;
+    const k = Math.min(w / (right - left), h / 90);
     ctx.save();
-    ctx.translate(w / 2 + 6 * k, h / 2 + 26 * k);
+    ctx.translate(w / 2 - ((left + right) / 2) * k, h / 2 + 26 * k);
     ctx.scale(k, k);
     KH.drawLionFigure(ctx, { t, ...looks, boosting });
     ctx.restore();
@@ -377,8 +382,9 @@
     else if (cat === 'payload') { box = [0, -2, 36, 30]; draw = () => KH.lionParts.payloadShape(ctx, look, t); }
     else if (cat === 'wings') {
       // vlieger: alleen de vleugel (met staartje), passend in het plaatje
-      const span = (look.len || 60) + (look.tail ? 16 : 0);
-      box = [8 - span / 2, -50, span + 10, 30];
+      const P = KH.lionParts, span = (look.len || 60) + (look.tail ? 16 : 0);
+      const x0 = P.wingX(8 - span, look), x1 = P.wingX(8, look);
+      box = [(x0 + x1) / 2, -50, x1 - x0 + 12, 40];
       draw = () => KH.lionParts.drawWings(ctx, look, 0, false);
     } else { box = [2, -22, 100, 60]; draw = () => KH.drawLionFigure(ctx, { t }); }
     const k = Math.min(w / box[2], h / box[3]) * 0.85;

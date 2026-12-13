@@ -14,6 +14,7 @@ KH.config = {
   lionRadius: 0.95,      // afstand van Leeuwtjes middelpunt tot zijn buik (m)
   rotateSpeed: 2.6,      // rad/s bij indrukken van de pijltjes
   weathervane: 0.15,     // hoe sterk Leeuwtje vanzelf met de wind mee draait (laag = je houdt je hoek vast)
+  liftScale: 3,          // lift van vliegers × dit (de getallen in de catalogus blijven vergelijkbaar)
   stallAngle: 0.42,      // rad: boven deze invalshoek neemt de lift af (overtrekken)
   inducedDrag: 0.02,     // extra weerstand als je schuin tegen de wind in hangt
   rampBase: 12,          // hoogte van de bovenkant van het schansblok (m)
@@ -72,26 +73,48 @@ KH.meterOrder = ['length', 'height', 'fuel'];
 // ---------- Catalogus: losse spullen om te kopen en te kiezen ----------
 // look = hoe het getekend wordt (zie lion.js). Het eerste item heb je al.
 KH.catalog = {
+  // Sleeën in twee soorten: glijders (harder van de schans) en springers (wippen je aan het eind schuiner omhoog).
   sled: {
     label: 'Sleeën', icon: '🛷',
+    sections: [
+      { key: 'glide', one: 'Glijder', label: 'Glijders', icon: '⛷️', color: '#d0612d', how: 'Harder van de schans',
+        desc: 'Gladde sleeën. Hoe beter de slee, hoe harder je van de schans zoeft.' },
+      { key: 'hop', one: 'Springer', label: 'Springers', icon: '🐸', color: '#3f8a4f', how: 'Wipt je schuin omhoog',
+        desc: 'Sleeën met een veer eronder. Aan het eind van de schans wippen ze je schuiner omhoog: je komt hoger, maar gaat iets minder hard.' },
+    ],
     stats: [
       { key: 'boost', label: 'Snelheid', better: 'high' },
+      { key: 'hop', label: 'Sprong', better: 'high' },
     ],
     items: [
-      { id: 'buik', name: 'Alleen je buik', cost: 0, boost: 1.0,
+      { id: 'buik', name: 'Alleen je buik', cost: 0, boost: 1.0, hop: 0,
         desc: 'Gewoon op je buik de schans af. Het schuurt een beetje.', look: { type: 'none' } },
-      { id: 'schildpad', name: 'Schildpadschild', cost: 40, boost: 1.07,
+      // ---- glijders ----
+      { id: 'schildpad', kind: 'glide', name: 'Schildpadschild', cost: 40, boost: 1.07, hop: 0,
         desc: 'Geleend van een oude schildpad. Hij wil hem wel terug.', look: { type: 'shell', color: '#5c7a35', spot: '#7d9c48' } },
-      { id: 'schors', name: 'Boomschors-slee', cost: 100, boost: 1.13,
+      { id: 'schors', kind: 'glide', name: 'Boomschors-slee', cost: 100, boost: 1.13, hop: 0,
         desc: 'Glad van onderen: je glijdt al iets sneller de schans af.', look: { type: 'board', color: '#7b5a3a', dark: '#4f3823', curl: false } },
-      { id: 'houten', name: 'Houten slee', cost: 250, boost: 1.2,
+      { id: 'houten', kind: 'glide', name: 'Houten slee', cost: 250, boost: 1.2, hop: 0,
         desc: 'Een echte slee, met een krulletje voorop.', look: { type: 'board', color: '#b0793f', dark: '#7d532a', curl: true } },
-      { id: 'kussen', name: 'Zoefkussen', cost: 600, boost: 1.27,
+      { id: 'kussen', kind: 'glide', name: 'Zoefkussen', cost: 600, boost: 1.27, hop: 0,
         desc: 'Een glimmend kussen dat lekker over het hout zoeft.', look: { type: 'cushion', color: '#f08bb0', dark: '#c45b85' } },
-      { id: 'race', name: 'Raceslee', cost: 1500, boost: 1.36,
+      { id: 'race', kind: 'glide', name: 'Raceslee', cost: 1500, boost: 1.36, hop: 0,
         desc: 'Rood, snel en gestroomlijnd.', look: { type: 'board', color: '#d7362b', dark: '#8f1f18', curl: true, stripe: '#ffffff' } },
-      { id: 'raketslee', name: 'Raketslee', cost: 3500, boost: 1.5,
+      { id: 'raketslee', kind: 'glide', name: 'Raketslee', cost: 3500, boost: 1.5, hop: 0,
         desc: 'Glanzend metaal met vinnen. De snelste slee van de savanne.', look: { type: 'board', color: '#b9c3cc', dark: '#5d6670', curl: true, stripe: '#ffffff', fin: '#d7362b' } },
+      // ---- springers (hop = hoeveel graden schuiner je van de schans af gaat) ----
+      { id: 'wip', kind: 'hop', name: 'Wipplankje', cost: 75, boost: 1.03, hop: 4,
+        desc: 'Een plankje op een veertje. Wip!', look: { type: 'board', color: '#c9a070', dark: '#8a6a40', curl: false, spring: '#c9ced4' } },
+      { id: 'lelieblad', kind: 'hop', name: 'Lelieblad', cost: 200, boost: 1.06, hop: 6,
+        desc: 'Een groot waterlelieblad, geleend van de kikkers.', look: { type: 'cushion', color: '#5aa83f', dark: '#3e7a2a', spring: '#c9ced4' } },
+      { id: 'kikker', kind: 'hop', name: 'Kikkerslee', cost: 500, boost: 1.1, hop: 8,
+        desc: 'Springt als een kikker van de rand. Kwaak!', look: { type: 'board', color: '#3f9a4a', dark: '#26622c', curl: true, spring: '#c9ced4' } },
+      { id: 'kangoeroe', kind: 'hop', name: 'Kangoeroeslee', cost: 1200, boost: 1.15, hop: 10,
+        desc: 'Met de sprongkracht van een kangoeroe.', look: { type: 'board', color: '#c9823a', dark: '#8a5320', curl: true, stripe: '#f3e2cf', spring: '#c9ced4' } },
+      { id: 'veerplank', kind: 'hop', name: 'Verenplank', cost: 3000, boost: 1.2, hop: 13,
+        desc: 'Een metalen plank op dikke veren. BOING!', look: { type: 'board', color: '#8d99a6', dark: '#4e5660', curl: true, stripe: '#3a7ad9', spring: '#f5c03b' } },
+      { id: 'lanceer', kind: 'hop', name: 'Lanceerslee', cost: 7500, boost: 1.25, hop: 16,
+        desc: 'Een echte lanceerinstallatie onder je buik. Recht de lucht in!', look: { type: 'board', color: '#3a4fb8', dark: '#1f2c70', curl: true, stripe: '#ffd23f', fin: '#ffd23f', spring: '#e0482f' } },
     ],
   },
   // Vliegers in twee soorten: zwevers (veel lift, wat meer weerstand) en snelvliegers
@@ -115,44 +138,44 @@ KH.catalog = {
       { id: 'bladeren', kind: 'glide', name: 'Bladervlieger', cost: 50, lift: 0.014, drag: 0.001,
         desc: 'Een groot blad strak over twee stokjes gespannen. Je eerste echte vlieger!', look: { type: 'glider', skin: 'leaf', len: 52, color: '#69a03a', dark: '#3e6020' } },
       { id: 'palmblad', kind: 'glide', name: 'Palmbladvlieger', cost: 100, lift: 0.018, drag: 0.001,
-        desc: 'Lange palmbladeren over een frame. Meer lift dan een gewoon blad.', look: { type: 'glider', skin: 'palm', len: 58, color: '#5aa83f', dark: '#2f6420' } },
+        desc: 'Lange palmbladeren over een frame. Meer lift dan een gewoon blad.', look: { type: 'glider', form: 'scallop', skin: 'palm', len: 58, color: '#5aa83f', dark: '#2f6420' } },
       { id: 'krant', kind: 'glide', name: 'Krantenvlieger', cost: 200, lift: 0.022, drag: 0.0009,
-        desc: 'Oude kranten, netjes gevouwen en geplakt. Je kunt er onderweg nog in lezen.', look: { type: 'glider', skin: 'paper', len: 62, color: '#ece7d8', dark: '#8a8578' } },
+        desc: 'Oude kranten, netjes gevouwen en geplakt. Je kunt er onderweg nog in lezen.', look: { type: 'glider', form: 'box', skin: 'paper', len: 62, color: '#ece7d8', dark: '#8a8578' } },
       { id: 'vlinder', kind: 'glide', name: 'Vlindervlieger', cost: 400, lift: 0.026, drag: 0.0009,
         desc: 'Beschilderd als een reuzenvlinder. Fladdert rustig door de lucht.', look: { type: 'glider', skin: 'butterfly', len: 68, color: '#f28c28', c2: '#3a2a1a' } },
       { id: 'libel', kind: 'glide', name: 'Libellevlieger', cost: 750, lift: 0.03, drag: 0.0008,
-        desc: 'Blauw en doorzichtig als een libel. Hangt stil boven de savanne.', look: { type: 'glider', skin: 'butterfly', len: 72, color: '#5ab0d8', c2: '#1f3a5a' } },
+        desc: 'Blauw en doorzichtig als een libel. Hangt stil boven de savanne.', look: { type: 'glider', form: 'biplane', skin: 'butterfly', len: 72, color: '#5ab0d8', c2: '#1f3a5a' } },
       { id: 'doek', kind: 'glide', name: 'Zweefvlieger', cost: 1500, lift: 0.035, drag: 0.0008,
-        desc: 'Gestreept zeildoek op een licht frame, met een staartje. Hangt als een wolk in de lucht.', look: { type: 'glider', skin: 'stripes', len: 78, color: '#e0482f', c1: '#e0482f', c2: '#f5c03b', dark: '#a8321f', tail: true, frame: '#8d99a6' } },
+        desc: 'Gestreept zeildoek op een licht frame, met een staartje. Hangt als een wolk in de lucht.', look: { type: 'glider', form: 'sail', skin: 'stripes', len: 78, color: '#e0482f', c1: '#e0482f', c2: '#f5c03b', dark: '#a8321f', tail: true, frame: '#8d99a6' } },
       { id: 'zijde', kind: 'glide', name: 'Zijdevlieger', cost: 2500, lift: 0.04, drag: 0.0007,
-        desc: 'Paarse zijde, zo licht als een veertje. Je zweeft bijna vanzelf.', look: { type: 'glider', skin: 'stripes', len: 82, color: '#8a5ac8', c1: '#8a5ac8', c2: '#f4eefc', dark: '#5a3a8a', tail: true, frame: '#8d99a6' } },
+        desc: 'Paarse zijde, zo licht als een veertje. Je zweeft bijna vanzelf.', look: { type: 'glider', form: 'box', skin: 'stripes', len: 82, color: '#8a5ac8', c1: '#8a5ac8', c2: '#f4eefc', dark: '#5a3a8a', tail: true, frame: '#8d99a6' } },
       { id: 'pelikaan', kind: 'glide', name: 'Pelikaanvlieger', cost: 4000, lift: 0.045, drag: 0.0007,
-        desc: 'Grote witte pelikaanveren. Lang en breed, dus heel veel lift.', look: { type: 'glider', skin: 'feather', len: 86, color: '#f4f1ea', dark: '#a9a297', tail: true } },
+        desc: 'Grote witte pelikaanveren. Lang en breed, dus heel veel lift.', look: { type: 'glider', form: 'scallop', skin: 'feather', len: 86, color: '#f4f1ea', dark: '#a9a297', tail: true } },
       { id: 'gier', kind: 'glide', name: 'Giervlieger', cost: 7500, lift: 0.05, drag: 0.0006,
-        desc: 'Een enorme vlieger met echte gierenveren. Cirkelt urenlang rond.', look: { type: 'glider', skin: 'vulture', len: 92, color: '#5a3d27', dark: '#3a2616', light: '#efe3cf', tail: true } },
+        desc: 'Een enorme vlieger met echte gierenveren. Cirkelt urenlang rond.', look: { type: 'glider', form: 'scallop', skin: 'vulture', len: 92, color: '#5a3d27', dark: '#3a2616', light: '#efe3cf', tail: true } },
       { id: 'albatros', kind: 'glide', name: 'Albatrosvlieger', cost: 15000, lift: 0.056, drag: 0.0006,
-        desc: 'De grootste zwever die er is. Een albatros vliegt de hele oceaan over zonder te klapperen.', look: { type: 'glider', skin: 'vulture', len: 100, color: '#2e2e33', dark: '#18181c', light: '#fbfbf7', tail: true } },
+        desc: 'De grootste zwever die er is. Een albatros vliegt de hele oceaan over zonder te klapperen.', look: { type: 'glider', form: 'thin', skin: 'vulture', len: 100, color: '#2e2e33', dark: '#18181c', light: '#fbfbf7', tail: true } },
       // ---- snelvliegers ----
       { id: 'riet', kind: 'speed', name: 'Rietpijl', cost: 75, lift: 0.008, drag: -0.0001,
         desc: 'Een smal pijltje van gevlochten riet. Weinig lift, maar je zoeft er lekker mee.', look: { type: 'glider', dart: true, skin: 'reed', len: 44, color: '#d8c27a', dark: '#9c8442' } },
       { id: 'bamboepijl', kind: 'speed', name: 'Bamboepijl', cost: 150, lift: 0.009, drag: -0.0002,
-        desc: 'Dun gespleten bamboe, licht en stevig. Iets gladder dan riet.', look: { type: 'glider', dart: true, skin: 'reed', len: 48, color: '#b8c25a', dark: '#6d8f3a' } },
+        desc: 'Dun gespleten bamboe, licht en stevig. Iets gladder dan riet.', look: { type: 'glider', form: 'arrow', dart: true, skin: 'reed', len: 48, color: '#b8c25a', dark: '#6d8f3a' } },
       { id: 'veren', kind: 'speed', name: 'Verenpijl', cost: 300, lift: 0.01, drag: -0.0003,
-        desc: 'Gladde witte veren, strak naar achteren gekamd. Mooi gestroomlijnd.', look: { type: 'glider', dart: true, skin: 'feather', len: 52, color: '#fbf8f2', dark: '#bdb4a6' } },
+        desc: 'Gladde witte veren, strak naar achteren gekamd. Mooi gestroomlijnd.', look: { type: 'glider', form: 'scallop', dart: true, skin: 'feather', len: 52, color: '#fbf8f2', dark: '#bdb4a6' } },
       { id: 'mus', kind: 'speed', name: 'Musvlieger', cost: 600, lift: 0.011, drag: -0.0004,
         desc: 'Klein en bruin, net als een mus. Wipt vlot door de lucht.', look: { type: 'glider', dart: true, skin: 'swallow', len: 55, color: '#8a6a4a', dark: '#5a4230', light: '#efe3cf', tail: true } },
       { id: 'zwaluw', kind: 'speed', name: 'Zwaluwvlieger', cost: 1000, lift: 0.012, drag: -0.0005,
         desc: 'Donkerblauw met een gespleten staart, net als een zwaluw. Scheert razendsnel door de lucht.', look: { type: 'glider', dart: true, skin: 'swallow', len: 58, color: '#27407a', dark: '#152548', light: '#f3e2cf', tail: true } },
       { id: 'spreeuw', kind: 'speed', name: 'Spreeuwvlieger', cost: 2000, lift: 0.013, drag: -0.0006,
-        desc: 'Glanzend groenzwart. Spreeuwen vliegen in zwermen, en dit is de snelste.', look: { type: 'glider', dart: true, skin: 'swallow', len: 60, color: '#2a3a2a', dark: '#141c14', light: '#c8d8a8', tail: true } },
+        desc: 'Glanzend groenzwart. Spreeuwen vliegen in zwermen, en dit is de snelste.', look: { type: 'glider', form: 'biplane', dart: true, skin: 'swallow', len: 60, color: '#2a3a2a', dark: '#141c14', light: '#c8d8a8', tail: true } },
       { id: 'valk', kind: 'speed', name: 'Valkvlieger', cost: 3500, lift: 0.014, drag: -0.0007,
-        desc: 'Zo snel als een duikende valk. Met een raket erbij ben je niet te houden.', look: { type: 'glider', dart: true, skin: 'falcon', len: 62, color: '#8a6a4a', dark: '#4e3826', light: '#e9dcc6', tail: true, frame: '#5d6670' } },
+        desc: 'Zo snel als een duikende valk. Met een raket erbij ben je niet te houden.', look: { type: 'glider', form: 'arrow', dart: true, skin: 'falcon', len: 62, color: '#8a6a4a', dark: '#4e3826', light: '#e9dcc6', tail: true, frame: '#5d6670' } },
       { id: 'havik', kind: 'speed', name: 'Havikvlieger', cost: 6000, lift: 0.015, drag: -0.0008,
-        desc: 'Grijs en scherp als een havik. Snijdt door de wind.', look: { type: 'glider', dart: true, skin: 'falcon', len: 66, color: '#6e7680', dark: '#3e444c', light: '#eef0f2', tail: true, frame: '#5d6670' } },
+        desc: 'Grijs en scherp als een havik. Snijdt door de wind.', look: { type: 'glider', form: 'curl', dart: true, skin: 'falcon', len: 66, color: '#6e7680', dark: '#3e444c', light: '#eef0f2', tail: true, frame: '#5d6670' } },
       { id: 'gierzwaluw', kind: 'speed', name: 'Gierzwaluwvlieger', cost: 10000, lift: 0.016, drag: -0.0009,
-        desc: 'Gierzwaluwen slapen zelfs in de lucht. Deze landt bijna nooit.', look: { type: 'glider', dart: true, skin: 'swallow', len: 70, color: '#3a3a40', dark: '#1c1c22', light: '#d8d8dc', tail: true } },
+        desc: 'Gierzwaluwen slapen zelfs in de lucht. Deze landt bijna nooit.', look: { type: 'glider', form: 'crescent', dart: true, skin: 'swallow', len: 70, color: '#3a3a40', dark: '#1c1c22', light: '#d8d8dc', tail: true } },
       { id: 'slechtvalk', kind: 'speed', name: 'Slechtvalkvlieger', cost: 20000, lift: 0.017, drag: -0.001,
-        desc: 'Het snelste dier van de wereld. Sneller kan niet.', look: { type: 'glider', dart: true, skin: 'falcon', len: 74, color: '#4a5a78', dark: '#26304a', light: '#f2efe6', tail: true, frame: '#5d6670' } },
+        desc: 'Het snelste dier van de wereld. Sneller kan niet.', look: { type: 'glider', form: 'arrow', dart: true, skin: 'falcon', len: 74, color: '#4a5a78', dark: '#26304a', light: '#f2efe6', tail: true, frame: '#5d6670' } },
     ],
   },
   // Raketten in drie soorten (kind): hoe je ze bedient met spatie.
@@ -167,8 +190,8 @@ KH.catalog = {
         desc: 'Je brandstof zit in losse ladingen (vier, vijf of zes). Elke tik op spatie geeft één korte, keiharde duw.' },
     ],
     stats: [
-      { key: 'thrust', label: 'Kracht', better: 'high' },
-      { key: 'burn', label: 'Zuinigheid', better: 'low' },
+      { key: 'thrust', label: 'Kracht', better: 'high' },  // hoe hard hij duwt
+      { key: 'push', label: 'Totale duw', better: 'high' }, // wat een volle tank bij elkaar oplevert (kracht ÷ verbruik)
     ],
     items: [
       { id: 'geen', name: 'Geen raket', cost: 0, thrust: 0, burn: 1,
@@ -187,30 +210,30 @@ KH.catalog = {
       { id: 'komeet', kind: 'hold', name: 'Komeetmotor', cost: 7500, thrust: 42, burn: 0.7,
         desc: 'Zo snel als een vallende ster.', look: { type: 'tube', color: '#3a4fb8', tip: '#ffd23f', len: 34 } },
       // ---- eenmalers ----
-      { id: 'vuurpijl', kind: 'oneshot', name: 'Vuurpijl', cost: 250, thrust: 22, burn: 2.4,
+      { id: 'vuurpijl', kind: 'oneshot', name: 'Vuurpijl', cost: 250, thrust: 22, burn: 1,
         desc: 'Eén vuurpijl. Aansteken en… fssssjt! Niet meer te stoppen.', look: { type: 'firework', n: 1 } },
-      { id: 'vuurwerk', kind: 'oneshot', name: 'Vuurwerkpakket', cost: 600, thrust: 30, burn: 2.3,
+      { id: 'vuurwerk', kind: 'oneshot', name: 'Vuurwerkpakket', cost: 600, thrust: 30, burn: 0.95,
         desc: 'Drie vuurpijlen aan elkaar geknoopt. Eén keer aansteken en… sssst… BOEM, tot ze op zijn!', look: { type: 'firework' } },
-      { id: 'limo', kind: 'oneshot', name: 'Limonaderaket', cost: 1000, thrust: 38, burn: 2.2,
+      { id: 'limo', kind: 'oneshot', name: 'Limonaderaket', cost: 1000, thrust: 38, burn: 0.95,
         desc: 'Een fles prik, flink geschud. Dop eraf en spuiten maar!', look: { type: 'bottle', color: '#3f9a4a', label: 'LIM' } },
-      { id: 'bruis', kind: 'oneshot', name: 'Bruisbesraket', cost: 2000, thrust: 46, burn: 2.1,
+      { id: 'bruis', kind: 'oneshot', name: 'Bruisbesraket', cost: 2000, thrust: 46, burn: 0.95,
         desc: 'Flink schudden, kurk eruit en gaan! Superkrachtig, maar niet meer te stoppen.', look: { type: 'bottle', color: '#7b3fb8' } },
-      { id: 'vulkaan', kind: 'oneshot', name: 'Vulkaanraket', cost: 4000, thrust: 58, burn: 2,
+      { id: 'vulkaan', kind: 'oneshot', name: 'Vulkaanraket', cost: 4000, thrust: 58, burn: 0.95,
         desc: 'Gevuld met heet vulkaanpoeder. Eén keer aan en hij spuwt vuur tot hij leeg is.', look: { type: 'tube', color: '#b8322a', tip: '#ffb02e', len: 32 } },
-      { id: 'zon', kind: 'oneshot', name: 'Zonnevlam', cost: 10000, thrust: 75, burn: 1.9,
+      { id: 'zon', kind: 'oneshot', name: 'Zonnevlam', cost: 10000, thrust: 75, burn: 0.95,
         desc: 'Een stukje zon in een buis. Het felste wat er is.', look: { type: 'tube', color: '#f5c03b', tip: '#e0482f', len: 36 } },
       // ---- knallers ----
-      { id: 'klapper', kind: 'shots', name: 'Klappertjes', cost: 200, thrust: 45, burn: 4, shots: 4,
+      { id: 'klapper', kind: 'shots', name: 'Klappertjes', cost: 200, thrust: 40, burn: 1.8, shots: 4,
         desc: 'Een rolletje klappertjes. Vier keer PATS!', look: { type: 'peas', color: '#d7362b', pea: '#f08a7a' } },
-      { id: 'erwt', kind: 'shots', name: 'Knalerwten', cost: 500, thrust: 60, burn: 4, shots: 4,
+      { id: 'erwt', kind: 'shots', name: 'Knalerwten', cost: 500, thrust: 50, burn: 1.6, shots: 4,
         desc: 'Een peul met vier knalerwten. Elke tik: PANG! Een korte, harde duw vooruit.', look: { type: 'peas' } },
-      { id: 'popcorn', kind: 'shots', name: 'Popcornknallers', cost: 1000, thrust: 70, burn: 4, shots: 5,
+      { id: 'popcorn', kind: 'shots', name: 'Popcornknallers', cost: 1000, thrust: 60, burn: 1.5, shots: 5,
         desc: 'Vijf maïskolfjes die openploffen. Pop, pop, pop, pop, POP!', look: { type: 'peas', color: '#f5c03b', pea: '#fff3c4' } },
-      { id: 'donder', kind: 'shots', name: 'Donderbussen', cost: 2500, thrust: 100, burn: 4, shots: 5,
+      { id: 'donder', kind: 'shots', name: 'Donderbussen', cost: 2500, thrust: 75, burn: 1.4, shots: 5,
         desc: 'Dikke buizen naast elkaar. Elke tik laat er één donderen. Vijf keer!', look: { type: 'quad', color: '#4a5560', tip: '#e0482f' } },
-      { id: 'kogel', kind: 'shots', name: 'Kanonskogels', cost: 5000, thrust: 120, burn: 4, shots: 5,
+      { id: 'kogel', kind: 'shots', name: 'Kanonskogels', cost: 5000, thrust: 90, burn: 1.4, shots: 5,
         desc: 'Vijf kanonnetjes op je rug. Elke tik: KABOEM!', look: { type: 'quad', color: '#2e2e33', tip: '#c9a14a' } },
-      { id: 'onweer', kind: 'shots', name: 'Bliksembussen', cost: 10000, thrust: 140, burn: 4, shots: 6,
+      { id: 'onweer', kind: 'shots', name: 'Bliksembussen', cost: 10000, thrust: 105, burn: 1.3, shots: 6,
         desc: 'Zes knallen zo hard als de donder, met een flits erbij.', look: { type: 'quad', color: '#3a4fb8', tip: '#ffd23f' } },
     ],
   },
@@ -218,52 +241,67 @@ KH.catalog = {
   // maar doet iets leuks. Shift (of E) = lading gebruiken.
   payload: {
     label: 'Lading', icon: '🎒',
-    note: '⚖️ Let op: lading weegt wat. Hoe zwaarder, hoe minder Leeuwtje zweeft, hoe minder de lucht hem afremt en hoe minder hard je raket duwt. Op elke kaart zie je hoeveel.',
+    note: '⚖️ Lading weegt wat: hoe zwaarder, hoe minder je zweeft en versnelt.',
     sections: [
       { key: 'drop', one: 'Afwerpen', label: 'Afwerpen', icon: '🥥', color: '#7a5a2a', how: 'Shift of E: laten vallen',
-        desc: 'Druk op Shift (of E) om er één te laten vallen. Hoe hoger je loslaat, hoe meer munten. Raak je een obstakel, dan krijgt dat een flinke klap!' },
+        desc: 'Laat ze vallen voor munten: hoe hoger, hoe meer. Raak je een obstakel, dan krijgt dat een klap!' },
       { key: 'charm', one: 'Gelukspakje', label: 'Gelukspakjes', icon: '🍀', color: '#3f8a4f', how: 'Werkt vanzelf',
-        desc: 'Gaan gewoon mee in je rugzak en doen vanzelf iets handigs tijdens de vlucht.' },
-      { key: 'trick', one: 'Trucje', label: 'Trucjes', icon: '🎩', color: '#6a46a8', how: 'Shift of E: één keer',
-        desc: 'Eén keer te gebruiken per vlucht: druk op Shift (of E) op het goede moment.' },
+        desc: 'Gaan mee in je rugzak en helpen je vanzelf een handje.' },
+      { key: 'trick', one: 'Trucje', label: 'Trucjes', icon: '🎩', color: '#6a46a8', how: 'Shift of E op het goede moment',
+        desc: 'Bewaar ze voor het goede moment en druk dan op Shift.' },
     ],
     stats: [
       { key: 'power', label: 'Effect', better: 'high' },
-      { key: 'weight', label: 'Lichtheid', better: 'low' },
+      { key: 'weight', label: 'Gewicht', better: 'low' },
     ],
     items: [
       { id: 'geen', name: 'Geen lading', cost: 0, power: 0, weight: 0,
         desc: 'Lekker licht: niks mee.', look: { type: 'none' } },
-      // ---- afwerpen ----
-      { id: 'kokos', kind: 'drop', name: 'Kokosnoten', cost: 75, power: 3, weight: 0.12, count: 3, pay: 0.4, dmg: 150,
-        does: 'Drie noten. Shift: laat er één vallen. 0,4 munt per meter valhoogte (van 50 m = 20 munten). Obstakel: 150 schade.',
-        desc: 'Drie kokosnoten in een netje. Laat ze vallen voor munten (of op een obstakel).', look: { type: 'net', fruit: 'coconut' } },
-      { id: 'pinda', kind: 'drop', name: 'Zak pinda\'s', cost: 400, power: 5, weight: 0.1, count: 6, pay: 0.5, dmg: 80,
-        does: 'Zes zakjes. Shift: laat er één vallen. 0,5 munt per meter valhoogte. Obstakel: 80 schade.',
-        desc: 'Zes zakjes pinda\'s. Klein en licht, dus je kunt er lekker veel laten vallen.', look: { type: 'net', fruit: 'peanut' } },
-      { id: 'meloen', kind: 'drop', name: 'Watermeloenen', cost: 1000, power: 8, weight: 0.24, count: 2, pay: 1.3, dmg: 500,
-        does: 'Twee meloenen. Shift: laat er één vallen. 1,3 munt per meter valhoogte! Obstakel: 500 schade.',
-        desc: 'Twee loodzware watermeloenen. SPLETS! Veel munten en ze slaan obstakels aan gort.', look: { type: 'net', fruit: 'melon' } },
+      // ---- afwerpen (count = aantal, pay = munten per meter valhoogte, dmg = schade op een obstakel) ----
+      { id: 'kokos', kind: 'drop', name: 'Kokosnoten', cost: 75, power: 2, weight: 0.12, count: 3, pay: 0.4, dmg: 150,
+        does: 'Drie noten om te laten vallen.', desc: 'Drie kokosnoten in een netje.', look: { type: 'net', fruit: 'coconut' } },
+      { id: 'pinda', kind: 'drop', name: 'Zak pinda\'s', cost: 400, power: 3, weight: 0.1, count: 6, pay: 0.5, dmg: 80,
+        does: 'Zes kleine zakjes: lekker vaak laten vallen.', desc: 'Klein en licht, dus je kunt er veel laten vallen.', look: { type: 'net', fruit: 'peanut' } },
+      { id: 'ananas', kind: 'drop', name: 'Ananassen', cost: 750, power: 4, weight: 0.14, count: 3, pay: 0.8, dmg: 250,
+        does: 'Drie stekelige ananassen. Meer munten dan noten.', desc: 'Au, die stekels! Obstakels vinden het ook niet leuk.', look: { type: 'net', fruit: 'pineapple' } },
+      { id: 'meloen', kind: 'drop', name: 'Watermeloenen', cost: 1500, power: 6, weight: 0.24, count: 2, pay: 1.3, dmg: 500,
+        does: 'Twee zware meloenen: veel munten en een harde klap.', desc: 'SPLETS! Ze slaan obstakels aan gort.', look: { type: 'net', fruit: 'melon' } },
+      { id: 'ei', kind: 'drop', name: 'Struisvogeleieren', cost: 3000, power: 7, weight: 0.18, count: 4, pay: 1.2, dmg: 350,
+        does: 'Vier reuzeneieren. Veel munten per ei.', desc: 'Geleend van een struisvogel. Niet vertellen.', look: { type: 'net', fruit: 'egg' } },
+      { id: 'pompoen', kind: 'drop', name: 'Reuzenpompoen', cost: 6000, power: 9, weight: 0.3, count: 1, pay: 4, dmg: 1500,
+        does: 'Eén loodzware pompoen. Superveel munten en een enorme klap.', desc: 'De grootste pompoen van de savanne. Mik goed!', look: { type: 'net', fruit: 'pumpkin' } },
       // ---- gelukspakjes ----
-      { id: 'buidel', kind: 'charm', name: 'Muntenbuidel', cost: 200, power: 4, weight: 0.05, effect: 'coins',
-        does: 'Elk muntje dat je in de lucht pakt is 2× zoveel waard.',
-        desc: 'Elk muntje dat je pakt is dubbel zoveel waard.', look: { type: 'purse' } },
-      { id: 'fluit', kind: 'charm', name: 'Vogelfluitje', cost: 500, power: 6, weight: 0.02, effect: 'birds',
-        does: 'Ongeveer 3× zoveel vogelzwermen, en elke zwerm geeft je een zetje.',
-        desc: 'Fluit en de vogels komen: veel meer zwermen die je een zetje geven.', look: { type: 'whistle' } },
-      { id: 'pomp', kind: 'charm', name: 'Ballonpomp', cost: 1000, power: 7, weight: 0.08, effect: 'balloons',
-        does: 'Bijna 2× zoveel ballonnen, en ze duwen je 60% harder omhoog.',
-        desc: 'Meer ballonnen in de lucht, en ze duwen je veel harder omhoog.', look: { type: 'pump' } },
+      { id: 'buidel', kind: 'charm', name: 'Muntenbuidel', cost: 200, power: 3, weight: 0.05, effect: 'coins',
+        does: 'Muntjes zijn dubbel zoveel waard.', desc: 'Een buideltje waar munten in verdubbelen.', look: { type: 'purse' } },
+      { id: 'fluit', kind: 'charm', name: 'Vogelfluitje', cost: 500, power: 4, weight: 0.02, effect: 'birds',
+        does: 'Veel meer vogels die je een zetje geven.', desc: 'Fluit en de vogels komen.', look: { type: 'whistle' } },
+      { id: 'pomp', kind: 'charm', name: 'Ballonpomp', cost: 1000, power: 5, weight: 0.08, effect: 'balloons',
+        does: 'Meer ballonnen, en ze duwen je harder omhoog.', desc: 'Pomp, pomp, pomp… plop!', look: { type: 'pump' } },
+      { id: 'klaver', kind: 'charm', name: 'Klavertje vier', cost: 2000, power: 6, weight: 0.01, effect: 'luck',
+        does: 'Veel meer muntjes in de lucht.', desc: 'Brengt geluk: overal zweven ineens muntjes.', look: { type: 'clover' } },
+      { id: 'kompas', kind: 'charm', name: 'Windkompas', cost: 3500, power: 7, weight: 0.06, effect: 'wind',
+        does: 'De hele vlucht wind in de rug.', desc: 'Wijst altijd de wind de goede kant op.', look: { type: 'compass' } },
+      { id: 'goudveer', kind: 'charm', name: 'Gouden veer', cost: 7500, power: 9, weight: 0.01, effect: 'float',
+        does: 'Leeuwtje valt minder hard: alles zweeft beter.', desc: 'Een veer van een gouden vogel. Je voelt je zo licht als lucht.', look: { type: 'goldfeather' } },
       // ---- trucjes ----
-      { id: 'veer', kind: 'trick', name: 'Springveer', cost: 300, power: 5, weight: 0.1, count: 1, effect: 'jump',
-        does: 'Shift: één keer een grote sprong omhoog, ook vanaf de grond.',
-        desc: 'Boing! Eén keer een grote sprong omhoog. Werkt ook als je al over de grond schuift.', look: { type: 'spring' } },
-      { id: 'windzak', kind: 'trick', name: 'Windzak', cost: 1500, power: 8, weight: 0.06, count: 1, effect: 'gust',
-        does: 'Shift: één keer een flinke windvlaag die je vooruit blaast.',
-        desc: 'Een zak vol opgevangen storm. Open hem en een windvlaag blaast je vooruit.', look: { type: 'windbag' } },
+      { id: 'veer', kind: 'trick', name: 'Springveer', cost: 300, power: 3, weight: 0.1, count: 1, effect: 'jump', jump: 22,
+        does: 'Eén grote sprong omhoog, ook vanaf de grond.', desc: 'Boing!', look: { type: 'spring' } },
+      { id: 'parachute', kind: 'trick', name: 'Parachute', cost: 600, power: 4, weight: 0.08, count: 1, effect: 'chute',
+        does: 'Even heel langzaam vallen.', desc: 'Klapt open en houdt je een paar tellen hoog.', look: { type: 'chute' } },
+      { id: 'windzak', kind: 'trick', name: 'Windzak', cost: 1500, power: 5, weight: 0.06, count: 1, effect: 'gust',
+        does: 'Eén windvlaag die je vooruit blaast.', desc: 'Een zak vol opgevangen storm.', look: { type: 'windbag' } },
+      { id: 'snoep', kind: 'trick', name: 'Turbosnoepje', cost: 2500, power: 6, weight: 0.02, count: 1, effect: 'turbo',
+        does: 'Een paar tellen supersnel.', desc: 'Eén hapje en Leeuwtje schiet ervandoor.', look: { type: 'candy' } },
+      { id: 'dubbelveer', kind: 'trick', name: 'Dubbele veer', cost: 4000, power: 7, weight: 0.14, count: 2, effect: 'jump', jump: 24,
+        does: 'Twee grote sprongen omhoog.', desc: 'Boing… BOING!', look: { type: 'spring', n: 2, color: '#3a7ad9' } },
+      { id: 'superveer', kind: 'trick', name: 'Superveer', cost: 7500, power: 9, weight: 0.16, count: 3, effect: 'jump', jump: 28,
+        does: 'Drie enorme sprongen omhoog.', desc: 'De sterkste veer die er is.', look: { type: 'spring', n: 3, color: '#f5c03b' } },
     ],
   },
 };
+// Totale duw van een raket: kracht × hoe lang een tank meegaat. Bij gelijke prijs is die per soort ongeveer gelijk;
+// het verschil zit in hoe je hem gebruikt (vasthouden, één keer aan, of losse knallen).
+for (const it of KH.catalog.rocket.items) it.push = it.thrust ? Math.round(it.thrust / it.burn) : 0;
 // Bij welke soort (sectie) hoort een item? Items zonder soort (zoals "geen") staan in de eerste.
 KH.sections = (cat) => {
   const c = KH.catalog[cat];
@@ -282,8 +320,19 @@ KH.catalogOrder = ['sled', 'wings', 'rocket', 'payload'];
 // Je kunt er ook gewoon overheen vliegen.
 KH.obstacles = [
   { id: 'baobab', name: 'Reuzenbaobab', x: 300, height: 45, width: 22, hp: 500, bonus: 250 },
+  { id: 'termiet', name: 'Termietenheuvel', x: 650, height: 30, width: 16, hp: 1000, bonus: 500 },
   { id: 'rotsmuur', name: 'Rotsmuur', x: 1200, height: 110, width: 40, hp: 2500, bonus: 1200 },
+  { id: 'palm', name: 'Reuzenpalm', x: 2300, height: 80, width: 14, hp: 4000, bonus: 2000 },
+  { id: 'vuurtoren', name: 'Vuurtoren', x: 3900, height: 160, width: 26, hp: 8000, bonus: 4000 },
 ];
+
+// Omgevingen: hoe verder je vliegt, hoe anders het landschap (vanaf x meter).
+KH.zones = [
+  { key: 'savanne', from: -Infinity, name: 'De savanne' },
+  { key: 'oase', from: 1700, name: 'De oase' },
+  { key: 'zee', from: 3300, name: 'De zee' },
+];
+KH.zoneAt = (x) => { let z = KH.zones[0]; for (const zz of KH.zones) if (x >= zz.from) z = zz; return z; };
 KH.damagePerKmh = 1; // schade per km/u (echte snelheid, niet de getoonde) bij een botsing
 // Snelheid (m/s) → getoonde km/u
 KH.kmh = (v) => v * 3.6 * KH.config.speedShown;
