@@ -14,14 +14,21 @@ van de Leeuwenrots, verdient hij munten en bouwt hij betere spullen.
 3. Na de landing: munten voor afstand, hoogte, topsnelheid, opgepakte muntjes en gesloopte obstakels.
 4. In de winkel upgrades kopen → volgende dag opnieuw.
 
-## Upgrades (versie 1)
-| Categorie | Wat het doet | Niveaus |
-|---|---|---|
-| Schans | Hogere start = meer snelheid | Boomstammen → Rotsschans → Lange rotsglijbaan → Reuzenglijbaan → Olifantenslurf-katapult |
-| Slee | Minder wrijving, meer stuiteren, minder luchtweerstand | Alleen je buik → Schildpadschild → Houten slee → Raceslee → Raketslee |
-| Vleugels | Meer lift, langer zweven | Geen → Grote bladeren → Verenvleugels → Zweefvliegerdoek → Gierenvleugels |
-| Raket | Stuwkracht tijdens de vlucht | Geen → Kokosnootraket → Vuurwerkpakket → Straalmotor → Komeetmotor |
-| Brandstof | Hoe lang de raket brandt | Kleine kalebas → Grote kalebas → Waterzak → Olievat → Reuzentank |
+## Upgrades
+### Meters (stap voor stap, 10 stappen)
+| Meter | Wat het doet |
+|---|---|
+| Schanshoogte | Hogere start = harder naar beneden |
+| Schanslengte | Meer aanloop = extra snelheid |
+| Brandstof | Hoe lang de raket brandt |
+
+### Catalogus (bladeren, kopen en kiezen wat Kibo draagt)
+Elk item heeft eigen voor- en nadelen, dus duurder is niet altijd beter.
+| Soort | Items |
+|---|---|
+| Sleeën | Alleen je buik, Schildpadschild, Boomschors-slee, Houten slee, Stuiterkussen, Raceslee, Raketslee |
+| Vleugels | Geen, Grote bladeren, Palmbladeren, Verenvleugels, Vlindervleugels, Zweefvliegerdoek, Gierenvleugels |
+| Raketten | Geen, Kokosnootraket, Bamboeraket (zuinig), Vuurwerkpakket, Bruisbesraket (sterk maar slurpt), Straalmotor, Komeetmotor |
 
 ## In de lucht
 - 🪙 Muntjes — extra geld

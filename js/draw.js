@@ -24,13 +24,14 @@
 
     // Camera volgt Kibo en zoomt uit bij hoogte en snelheid.
     updateCamera(f, dt, snap = false) {
-      const zoom = 1 / (1 + Math.max(0, f.y - 8) / 45 + f.speed / 90);
+      // Laag en langzaam: flink ingezoomd. Hoog of snel: uitzoomen zodat je iets ziet aankomen.
+      const zoom = 1 / (1 + Math.max(0, f.y - 6) / 22 + f.speed / 40);
       const targetS = C.basePxPerMeter * clamp(zoom, C.minZoom, 1);
       const k = snap ? 1 : 1 - Math.exp(-dt * 2.5);
       this.cam.s = lerp(this.cam.s, targetS, k);
       const s = this.cam.s;
-      const targetX = f.x + (this.W * 0.15) / s;
-      const targetY = Math.max(f.y, (this.H * 0.28) / s);
+      const targetX = f.x + (this.W * 0.12) / s;
+      const targetY = Math.max(f.y + 1.5, (this.H * 0.3) / s);
       const kp = snap ? 1 : 1 - Math.exp(-dt * 8);
       this.cam.x = lerp(this.cam.x, targetX, kp);
       this.cam.y = lerp(this.cam.y, targetY, kp);
@@ -46,7 +47,7 @@
       this.drawClouds();
       this.drawNearHills();
       this.drawGround();
-      this.drawTrees();
+      this.drawTrees(f);
       this.drawSigns();
       this.drawRock(f);
       this.drawRamp(f);
@@ -116,16 +117,16 @@
     drawClouds() {
       const ctx = this.ctx;
       const s = this.cam.s;
-      const spacing = 90;
-      const xMin = this.cam.x - this.W / 2 / s - 60, xMax = this.cam.x + this.W / 2 / s + 60;
+      const spacing = 140;
+      const xMin = this.cam.x - this.W / 2 / s - 100, xMax = this.cam.x + this.W / 2 / s + 100;
       ctx.fillStyle = 'rgba(255,255,255,0.8)';
       for (let i = Math.floor(xMin / spacing); i <= Math.ceil(xMax / spacing); i++) {
         for (let layer = 0; layer < 3; layer++) {
           const r = hash(i * 3 + layer);
           if (r < 0.45) continue;
           const wx = i * spacing + hash(i + layer * 7) * spacing;
-          const wy = 45 + layer * 150 + hash(i * 5 + layer) * 120;
-          const size = (8 + r * 14) * s;
+          const wy = 60 + layer * 180 + hash(i * 5 + layer) * 140;
+          const size = (16 + r * 24) * s;
           const x = this.sx(wx), y = this.sy(wy);
           if (y < -size || y > this.H + size) continue;
           ctx.beginPath();
@@ -154,7 +155,7 @@
       if (s > 3) {
         ctx.strokeStyle = '#9c7d2c';
         ctx.lineWidth = 1.5;
-        const step = 2.5;
+        const step = 1.2;
         const x0 = Math.floor((this.cam.x - this.W / 2 / s) / step);
         const x1 = Math.ceil((this.cam.x + this.W / 2 / s) / step);
         ctx.beginPath();
@@ -169,17 +170,18 @@
       }
     }
 
-    drawTrees() {
+    // Acacia's zijn reuzen: hoger dan het scherm als je ingezoomd bent.
+    drawTrees(f) {
       const ctx = this.ctx;
       const s = this.cam.s;
-      const spacing = 45;
-      const xMin = this.cam.x - this.W / 2 / s - 20, xMax = this.cam.x + this.W / 2 / s + 20;
+      const spacing = 80;
+      const xMin = this.cam.x - this.W / 2 / s - 30, xMax = this.cam.x + this.W / 2 / s + 30;
       for (let i = Math.floor(xMin / spacing); i <= Math.ceil(xMax / spacing); i++) {
         if (hash(i * 13) < 0.45) continue;
         const wx = i * spacing + hash(i * 17) * spacing * 0.6;
-        if (wx > -60 && wx < 10) continue; // niet door de schans heen
-        if (KH.obstacles.some((o) => Math.abs(o.x - wx) < o.width + 6)) continue;
-        const h = 6 + hash(i * 19) * 4;
+        if (wx > f.ramp.startX - 50 && wx < 20) continue; // niet door de schans heen
+        if (KH.obstacles.some((o) => Math.abs(o.x - wx) < o.width + 20)) continue;
+        const h = 20 + hash(i * 19) * 12;
         this.drawAcacia(this.sx(wx), this.sy(0), h * s);
       }
     }
@@ -213,19 +215,21 @@
       const s = this.cam.s;
       const step = s < 2 ? 500 : 100;
       const xMin = this.cam.x - this.W / 2 / s, xMax = this.cam.x + this.W / 2 / s;
-      ctx.font = `bold ${clamp(s * 0.9, 9, 16)}px system-ui, sans-serif`;
+      const u = clamp(s / C.basePxPerMeter, 0.4, 1); // bordgrootte schaalt mee met zoom
+      const fs = Math.round(26 * u);
+      ctx.font = `bold ${fs}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       for (let i = Math.max(1, Math.floor(xMin / step)); i <= Math.ceil(xMax / step); i++) {
         const x = this.sx(i * step), y = this.sy(0);
-        const ph = Math.max(14, 2.2 * s);
+        const ph = 110 * u;
         ctx.fillStyle = '#6b4a2b';
-        ctx.fillRect(x - 1.5, y - ph, 3, ph);
+        ctx.fillRect(x - 4 * u, y - ph, 8 * u, ph);
         const label = `${i * step} m`;
-        const w = ctx.measureText(label).width + 10;
+        const w = ctx.measureText(label).width + 20 * u;
         ctx.fillStyle = '#c99a5b';
-        ctx.fillRect(x - w / 2, y - ph - 16, w, 18);
+        ctx.fillRect(x - w / 2, y - ph - fs * 1.5, w, fs * 1.6);
         ctx.fillStyle = '#3d2814';
-        ctx.fillText(label, x, y - ph - 3);
+        ctx.fillText(label, x, y - ph - fs * 0.35);
       }
     }
 
@@ -255,9 +259,9 @@
       // bordje
       if (s > 4) {
         ctx.fillStyle = '#3d2814';
-        ctx.font = `bold ${clamp(s * 0.8, 10, 18)}px system-ui, sans-serif`;
+        ctx.font = `bold ${clamp(s * 0.8, 10, 34)}px system-ui, sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillText('Leeuwenrots', this.sx(x0 - 12), this.sy(H * 0.45));
+        ctx.fillText('Leeuwenrots', this.sx(x0 - 12), this.sy(Math.min(H * 0.45, 8)));
       }
     }
 
@@ -311,21 +315,22 @@
 
       // Bord ervoor met de benodigde snelheid
       if (!broken) {
-        const bx = this.sx(ob.x - ob.width / 2 - 25);
-        const ph = Math.max(20, 3 * s);
+        const bx = this.sx(ob.x - ob.width / 2 - 30);
+        const u = clamp(s / C.basePxPerMeter, 0.4, 1);
+        const ph = 130 * u, fs = Math.round(24 * u), bh = fs * 3;
         ctx.fillStyle = '#6b4a2b';
-        ctx.fillRect(bx - 2, gy - ph, 4, ph);
-        ctx.font = `bold ${clamp(s, 10, 15)}px system-ui, sans-serif`;
+        ctx.fillRect(bx - 5 * u, gy - ph, 10 * u, ph);
+        ctx.font = `bold ${fs}px system-ui, sans-serif`;
         ctx.textAlign = 'center';
         const t1 = ob.name, t2 = `sloop met ${Math.round(ob.breakSpeed * 3.6)} km/u`;
-        const bw = Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width) + 14;
+        const bw = Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width) + fs;
         ctx.fillStyle = '#e8c27a';
-        ctx.fillRect(bx - bw / 2, gy - ph - 40, bw, 40);
-        ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 2;
-        ctx.strokeRect(bx - bw / 2, gy - ph - 40, bw, 40);
+        ctx.fillRect(bx - bw / 2, gy - ph - bh, bw, bh);
+        ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 3 * u;
+        ctx.strokeRect(bx - bw / 2, gy - ph - bh, bw, bh);
         ctx.fillStyle = '#3d2814';
-        ctx.fillText(t1, bx, gy - ph - 24);
-        ctx.fillText(t2, bx, gy - ph - 8);
+        ctx.fillText(t1, bx, gy - ph - bh + fs * 1.25);
+        ctx.fillText(t2, bx, gy - ph - fs * 0.5);
       }
 
       if (ob.id === 'baobab') {
@@ -399,14 +404,14 @@
         const x = this.sx(p.x), y = this.sy(p.y);
         if (x < -40 || x > this.W + 40 || y < -60 || y > this.H + 40) continue;
         if (p.type === 'coin') {
-          const r = Math.max(4, 0.7 * s);
+          const r = Math.max(4, 1.1 * s);
           const sq = Math.abs(Math.cos(t * 3 + p.x));
           ctx.fillStyle = '#e0a800';
           ctx.beginPath(); ctx.ellipse(x, y, r * (0.3 + 0.7 * sq), r, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#ffd23f';
           ctx.beginPath(); ctx.ellipse(x, y, r * (0.3 + 0.7 * sq) * 0.7, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
         } else if (p.type === 'balloon') {
-          const r = Math.max(7, 1.2 * s);
+          const r = Math.max(7, 1.8 * s);
           const bob = Math.sin(t * 2 + p.x) * r * 0.15;
           ctx.strokeStyle = '#555'; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(x, y + r * 1.2 + bob); ctx.quadraticCurveTo(x + r * 0.3, y + r * 2, x, y + r * 2.8); ctx.stroke();
@@ -415,7 +420,7 @@
           ctx.fillStyle = 'rgba(255,255,255,0.5)';
           ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.4 + bob, r * 0.2, r * 0.35, -0.4, 0, Math.PI * 2); ctx.fill();
         } else if (p.type === 'birds') {
-          const r = Math.max(5, 0.8 * s);
+          const r = Math.max(5, 1.2 * s);
           ctx.strokeStyle = '#2d2d2d'; ctx.lineWidth = Math.max(1.5, r * 0.25); ctx.lineCap = 'round';
           ctx.beginPath();
           for (let k = 0; k < 5; k++) {
@@ -447,16 +452,15 @@
     // ---------- Kibo ----------
     drawKibo(f, save) {
       const ctx = this.ctx;
-      const k = Math.max(this.cam.s / 40, 0.75); // ontwerp-eenheden → pixels (≥ goed zichtbaar)
+      // ontwerp-eenheden → pixels: Kibo is ± 56 eenheden = kiboMeters lang, maar nooit kleiner dan ± 60 px
+      const k = Math.max((this.cam.s * C.kiboMeters) / 56, 1.1);
       ctx.save();
       ctx.translate(this.sx(f.x), this.sy(f.y));
       ctx.rotate(-f.angle);
       ctx.scale(k, k);
       KH.drawKiboFigure(ctx, {
         t: f.time,
-        sled: save.levels.sled,
-        wings: save.levels.wings,
-        rocket: save.levels.rocket,
+        ...f.looks,
         boosting: f.boosting,
         fast: f.speed > 30,
         crashed: f.crashed,

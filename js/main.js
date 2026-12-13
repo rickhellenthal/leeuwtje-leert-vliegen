@@ -16,18 +16,41 @@
     state = 'shop';
     flight = new KH.Flight(save, 'idle');
     renderer.updateCamera(flight, 0, true);
-    KH.ui.renderShop(save, buy);
+    KH.ui.renderShop(save);
     KH.ui.show('shop');
   }
 
-  function buy(key) {
-    const next = KH.upgrades[key].levels[save.levels[key] + 1];
-    if (!next || save.money < next.cost) return;
-    save.money -= next.cost;
-    save.levels[key]++;
+  // Na een aankoop: opslaan en de winkel (en catalogus) opnieuw tekenen.
+  function refresh() {
     KH.storeSave(save);
-    goShop();
+    flight = new KH.Flight(save, 'idle'); // schans in de achtergrond groeit mee
+    renderer.updateCamera(flight, 0, true);
+    KH.ui.renderShop(save);
   }
+
+  KH.ui.setHandlers({
+    buyMeter(key) {
+      const m = KH.meters[key];
+      const lvl = save.meters[key];
+      if (lvl >= m.steps || save.money < m.cost(lvl)) return;
+      save.money -= m.cost(lvl);
+      save.meters[key]++;
+      refresh();
+    },
+    buyItem(cat, id) {
+      const it = KH.item(cat, id);
+      if (save.owned[cat].includes(id) || save.money < it.cost) return;
+      save.money -= it.cost;
+      save.owned[cat].push(id);
+      save.equipped[cat] = id;
+      refresh();
+    },
+    equip(cat, id) {
+      if (!save.owned[cat].includes(id)) return;
+      save.equipped[cat] = id;
+      refresh();
+    },
+  });
 
   function launch() {
     state = 'flight';
@@ -68,6 +91,12 @@
     goShop();
   };
   window.addEventListener('keydown', (e) => {
+    if (KH.ui.catalogOpen) {
+      if (e.code === 'ArrowLeft') KH.ui.turnPage(-1);
+      else if (e.code === 'ArrowRight') KH.ui.turnPage(1);
+      else if (e.code === 'Escape') KH.ui.closeCatalog();
+      return;
+    }
     if (e.code !== 'Enter' && e.code !== 'Space') return;
     if (state === 'title') goShop();
     else if (state === 'shop' && e.code === 'Enter') launch();
@@ -92,6 +121,7 @@
     }
     renderer.updateCamera(flight, dt);
     renderer.render(flight, save, state === 'flight');
+    if (state === 'shop') KH.ui.animate(now / 1000);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

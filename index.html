@@ -36,12 +36,47 @@
       <div class="records">
         🏆 Records: <span id="rec-distance"></span> ver · <span id="rec-height"></span> hoog · <span id="rec-speed"></span>
       </div>
-      <div id="upgrades" class="upgrades"></div>
+      <div class="shop-body">
+        <section class="box">
+          <h3>Schans &amp; brandstof</h3>
+          <div id="meters"></div>
+        </section>
+        <section class="box gear-box">
+          <h3>Uitrusting</h3>
+          <canvas id="kibo-preview" class="kibo-preview"></canvas>
+          <div id="slots"></div>
+          <button id="btn-catalog" class="catalog-btn">📖 Catalogus bekijken</button>
+        </section>
+      </div>
       <div class="milestones">Mijlpalen: <span id="milestones"></span></div>
       <div class="shop-bottom">
         <button id="btn-reset" class="small">Opnieuw beginnen</button>
         <button id="btn-launch" class="big">Lanceer! 🦁</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Catalogus: bladeren door sleeën, vleugels en raketten -->
+  <div id="catalog" class="overlay hidden">
+    <div class="book">
+      <div class="book-tabs" id="cat-tabs"></div>
+      <button class="book-close" id="cat-close" title="Sluiten (Esc)">✕</button>
+      <div class="book-pages">
+        <button class="page-turn" id="cat-prev" title="Vorige (←)">◀</button>
+        <div class="page left-page">
+          <canvas id="cat-preview" class="cat-preview"></canvas>
+          <div class="page-num" id="cat-page"></div>
+        </div>
+        <div class="page right-page">
+          <h2 id="cat-name"></h2>
+          <p id="cat-desc" class="cat-desc"></p>
+          <div id="cat-stats"></div>
+          <div id="cat-status" class="cat-status"></div>
+          <button id="cat-action" class="big"></button>
+        </div>
+        <button class="page-turn" id="cat-next" title="Volgende (→)">▶</button>
+      </div>
+      <div class="book-money">🪙 <span id="cat-money"></span></div>
     </div>
   </div>
 

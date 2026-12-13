@@ -17,6 +17,13 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Eerste balans met gesimuleerde vluchten (baobab haalbaar rond dag 5, rotsmuur met bijna alles op niveau 3–4)
 - [ ] Balans bijstellen na een paar keer zelf spelen
 
+## Versie 1.1
+- [x] Catalogus om door sleeën, vleugels en raketten te bladeren; kopen en kiezen wat Kibo draagt
+- [x] Schans in twee delen: hoogte en lengte, elk apart te upgraden
+- [x] Meters (10 stappen) voor schanshoogte, schanslengte en brandstof
+- [x] Veel verder ingezoomd: acacia's zijn hoger dan het scherm, Kibo is ± 3 m groot
+- [x] Balans opnieuw gesimuleerd (baobab ± dag 5, rotsmuur rond niveau 8 op alles)
+
 ## Versie 2 — ideeën om op te pakken
 - [ ] Bonuswinkel
 - [ ] Medailles
@@ -26,3 +33,4 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 
 ## Logboek
 - **2026-12-13** — Project gestart. Ideeën vastgelegd, eerste speelbare versie gebouwd.
+- **2026-12-13** — Catalogus, schanshoogte/-lengte met meters, alles groter in beeld.

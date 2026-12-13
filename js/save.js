@@ -1,11 +1,19 @@
 // Spelvoortgang: opslaan in de browser (localStorage).
 KH.newSave = function () {
-  const levels = {};
-  for (const key of KH.upgradeOrder) levels[key] = 0;
+  const meters = {};
+  for (const key of KH.meterOrder) meters[key] = 0;
+  const owned = {}, equipped = {};
+  for (const cat of KH.catalogOrder) {
+    const first = KH.catalog[cat].items[0].id;
+    owned[cat] = [first];
+    equipped[cat] = first;
+  }
   return {
     money: 0,
     day: 1,
-    levels,
+    meters,
+    owned,
+    equipped,
     broken: {},          // id van gesloopte obstakels → true
     records: { distance: 0, height: 0, speed: 0 },
     totalCoins: 0,
@@ -21,7 +29,9 @@ KH.loadSave = function () {
     const data = JSON.parse(raw);
     return {
       ...fresh, ...data,
-      levels: { ...fresh.levels, ...data.levels },
+      meters: { ...fresh.meters, ...data.meters },
+      owned: { ...fresh.owned, ...data.owned },
+      equipped: { ...fresh.equipped, ...data.equipped },
       records: { ...fresh.records, ...data.records },
       broken: { ...data.broken },
     };
@@ -39,7 +49,12 @@ KH.storeSave = function (save) {
   }
 };
 
-// Huidige statistieken van een upgrade-categorie.
-KH.stat = function (save, key) {
-  return KH.upgrades[key].levels[save.levels[key]];
-};
+// Helpers
+KH.item = (cat, id) => KH.catalog[cat].items.find((it) => it.id === id) || KH.catalog[cat].items[0];
+KH.gear = (save, cat) => KH.item(cat, save.equipped[cat]);
+KH.meterValue = (save, key) => KH.meters[key].value(save.meters[key]);
+KH.looks = (save) => ({
+  sled: KH.gear(save, 'sled').look,
+  wings: KH.gear(save, 'wings').look,
+  rocket: KH.gear(save, 'rocket').look,
+});

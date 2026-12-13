@@ -8,6 +8,7 @@ Open `index.html` in je browser (dubbelklikken werkt). Er is niets te installere
 - **← / →** (of ↑ / ↓): kantelen
 - **spatie**: raket (zodra je er een hebt gekocht)
 - **Enter**: lanceren vanuit de werkplaats
+- In de catalogus: **← / →** bladeren, **Esc** sluiten
 
 Je voortgang wordt automatisch in de browser opgeslagen.
 Testtip: `index.html?geld=5000` geeft je extra munten.
@@ -15,11 +16,11 @@ Testtip: `index.html?geld=5000` geeft je extra munten.
 ## Bestanden
 | Bestand | Wat erin staat |
 |---|---|
-| `js/config.js` | Alle getallen: upgrades, prijzen, mijlpalen, natuurkunde |
+| `js/config.js` | Alle getallen: meters, catalogus-items, prijzen, mijlpalen, natuurkunde |
 | `js/flight.js` | Eén vlucht: schans, vliegen, landen, oppakken, obstakels |
 | `js/kibo.js` | De tekening van Kibo en zijn spullen |
 | `js/draw.js` | Achtergrond, schans, obstakels, camera en HUD |
-| `js/ui.js` | Winkel- en uitslagscherm |
+| `js/ui.js` | Winkel (meters + uitrusting), catalogus en uitslagscherm |
 | `js/main.js` | Spelverloop en hoofdlus |
 | `js/save.js` | Opslaan en laden |
 

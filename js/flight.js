@@ -5,10 +5,9 @@
   const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
   // De schans is een kwadratische bezier van de top van de Leeuwenrots naar het uiteinde (x=0).
-  function buildRamp(rampStat) {
-    const H = rampStat.height;
-    const a = (rampStat.angle * Math.PI) / 180;
-    const L = H * 1.7 + 10;
+  // H = schanshoogte, L = schanslengte (horizontaal), beide uit de meters.
+  function buildRamp(H, L) {
+    const a = (C.rampAngle * Math.PI) / 180;
     const p0 = { x: -L, y: H };
     const p2 = { x: 0, y: C.rampLip };
     const d = L * 0.5;
@@ -29,11 +28,12 @@
   class Flight {
     constructor(save, phase = 'ramp') {
       this.save = save;
-      this.ramp = buildRamp(KH.stat(save, 'ramp'));
-      this.sled = KH.stat(save, 'sled');
-      this.wings = KH.stat(save, 'wings');
-      this.rocket = KH.stat(save, 'rocket');
-      this.fuelMax = KH.stat(save, 'fuel').seconds;
+      this.ramp = buildRamp(KH.meterValue(save, 'height'), KH.meterValue(save, 'length'));
+      this.sled = KH.gear(save, 'sled');
+      this.wings = KH.gear(save, 'wings');
+      this.rocket = KH.gear(save, 'rocket');
+      this.looks = KH.looks(save);
+      this.fuelMax = KH.meterValue(save, 'fuel');
       this.fuel = this.fuelMax;
       this.phase = phase; // idle | ramp | air | done
       this.rampS = 0;
@@ -66,10 +66,10 @@
 
     stepRamp(dt) {
       const pts = this.ramp.points;
-      // Snelheid uit valhoogte, iets afgeremd door wrijving (slee helpt).
+      // Snelheid uit valhoogte (iets afgeremd door wrijving, slee helpt) plus aanloop over de lengte.
       const eff = 1 - this.sled.friction * 0.12;
       const drop = Math.max(0, this.ramp.height - this.y);
-      const v = Math.sqrt(2 * C.gravity * drop) * eff + 2;
+      const v = Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * this.rampS) + 2;
       this.rampS += v * dt;
       if (this.rampS >= this.ramp.length) {
         const a = this.ramp.angle;
@@ -120,7 +120,7 @@
 
         // Luchtweerstand tegen de bewegingsrichting in
         const sinA = Math.sin(aoa);
-        const cd = this.sled.drag + C.inducedDrag * sinA * sinA * (0.3 + this.wings.lift * 25);
+        const cd = this.sled.drag + this.wings.drag + C.inducedDrag * sinA * sinA * (0.3 + this.wings.lift * 25);
         const drag = cd * speed * speed;
         ax -= (this.vx / speed) * drag;
         ay -= (this.vy / speed) * drag;
@@ -129,7 +129,7 @@
       // Raket
       this.boosting = canControl && input.boost && this.rocket.thrust > 0 && this.fuel > 0;
       if (this.boosting) {
-        this.fuel = Math.max(0, this.fuel - dt);
+        this.fuel = Math.max(0, this.fuel - dt * this.rocket.burn);
         ax += Math.cos(this.angle) * this.rocket.thrust;
         ay += Math.sin(this.angle) * this.rocket.thrust;
         if (Math.random() < 0.7) this.spawnFlame();
@@ -227,7 +227,7 @@
           const cx = x0 + rand(10, 40);
           for (let i = 0; i < n; i++) {
             const t = i / (n - 1) - 0.5;
-            this.pickups.push({ type: 'coin', x: cx + t * 14, y: h + (0.25 - t * t) * 8, taken: false });
+            this.pickups.push({ type: 'coin', x: cx + t * 22, y: h + (0.25 - t * t) * 12, taken: false });
           }
         }
         if (Math.random() < 0.18) this.pickups.push({ type: 'balloon', x: x0 + rand(0, chunk), y: rand(4, maxH), taken: false, hue: Math.floor(rand(0, 360)) });
@@ -241,9 +241,11 @@
     collectPickups() {
       for (const p of this.pickups) {
         if (p.taken) continue;
-        const r = p.type === 'coin' ? 2.2 : 3.2;
-        if (Math.abs(p.x - this.x) > r + 1 || Math.abs(p.y - (this.y + 0.7)) > r + 1) continue;
-        if (Math.hypot(p.x - this.x, p.y - (this.y + 0.7)) > r) continue;
+        // Kibo is ± 3 m lang; zijn midden zit ± 1,2 m boven zijn buik.
+        const r = p.type === 'coin' ? 2.6 : 3.8;
+        const cy = this.y + 1.2;
+        if (Math.abs(p.x - this.x) > r + 1 || Math.abs(p.y - cy) > r + 1) continue;
+        if (Math.hypot(p.x - this.x, p.y - cy) > r) continue;
         p.taken = true;
         if (p.type === 'coin') {
           this.stats.coins++;
@@ -277,10 +279,11 @@
     }
     spawnFlame() {
       const back = this.angle + Math.PI;
-      const ox = Math.cos(this.angle) * -0.9 + Math.cos(this.angle + Math.PI / 2) * 0.6;
-      const oy = Math.sin(this.angle) * -0.9 + Math.sin(this.angle + Math.PI / 2) * 0.6;
+      // achterkant van de raket op Kibo's rug (Kibo is ± 3 m lang)
+      const ox = Math.cos(this.angle) * -1.6 + Math.cos(this.angle + Math.PI / 2) * 1.7;
+      const oy = Math.sin(this.angle) * -1.6 + Math.sin(this.angle + Math.PI / 2) * 1.7;
       this.particles.push({
-        x: this.x + ox, y: this.y + 0.5 + oy,
+        x: this.x + ox, y: this.y + oy,
         vx: this.vx * 0.5 + Math.cos(back + rand(-0.3, 0.3)) * 12,
         vy: this.vy * 0.5 + Math.sin(back + rand(-0.3, 0.3)) * 12,
         life: rand(0.2, 0.45), maxLife: 0.45, size: rand(0.25, 0.5), color: Math.random() < 0.5 ? '#ffb02e' : '#ff5a1f', g: -2,
