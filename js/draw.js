@@ -237,8 +237,9 @@
     }
 
     // ---------- Leeuwenrots en schans ----------
-    // De Leeuwenrots is één groot blok: een hoge toren met de loodrechte wand,
-    // en daarvoor een lager plateau waar het vlakke lengte-deel overheen loopt.
+    // De Leeuwenrots is een savanneberg van rode zandsteen: een hoge toren met een loodrechte wand,
+    // bovenop een pluk droog gras die over de rand hangt. Daarvoor ligt de kom (lengte-deel) die
+    // aan het eind omhoog krult tot een scherpe rand. Over de kom ligt een laag goudgeel gras (drawRamp).
     drawRock(f) {
       const ctx = this.ctx;
       const s = this.cam.s;
@@ -246,37 +247,141 @@
       const top = f.ramp.top, base = f.ramp.base;
       const wx = rp[0].x;                       // x van de loodrechte wand
       const end = rp[rp.length - 1];
-      const outline = [
-        [wx - 22, 0], [wx - 21, top * 0.45], [wx - 17, top * 0.8], [wx - 11, top + 1.2], [wx - 4, top + 1.6], [wx - 0.6, top + 0.6],
-      ];
-      // langs de wand en het plateau, net onder de baan
-      for (let i = 0; i < rp.length; i += 4) outline.push([rp[i].x - (i <= f.ramp.dropEndIndex ? 0.6 : 0), rp[i].y - 0.7]);
-      outline.push([end.x - 0.3, end.y - 0.7], [end.x + 0.4, base * 0.5], [end.x - 0.6, 0]);
+      const tw = 16 + f.ramp.height * 0.12;     // breedte van de toren
+      const L = wx - tw;                        // linkerkant van de toren
+      // linkerflank: onderaan breder, grillig, met een ronde schouder bovenaan
+      const outline = [[L - 7, 0]];
+      for (let k = 1; k <= 8; k++) {
+        const t = k / 9;
+        outline.push([L - 7 * (1 - t) * (1 - t) + (hash(k * 3.7) - 0.5) * 2.2, top * 0.9 * t]);
+      }
+      outline.push([L + tw * 0.06, top * 0.96], [L + tw * 0.2, top + 0.3], [L + tw * 0.45, top + 0.5], [wx - 0.2, top]);
+      // langs de wand en de kom
+      for (let i = 0; i < rp.length; i += 3) outline.push([rp[i].x, rp[i].y]);
+      outline.push([end.x, end.y]);
+      // de rand en de voorkant onder de rand
+      outline.push([end.x - 0.7, end.y - 1.4], [end.x - 1.6, end.y * 0.7], [end.x - 0.6, end.y * 0.4], [end.x - 2.8, 0]);
       const path = () => { ctx.beginPath(); outline.forEach(([x, y], i) => (i ? ctx.lineTo(this.sx(x), this.sy(y)) : ctx.moveTo(this.sx(x), this.sy(y)))); ctx.closePath(); };
-      ctx.fillStyle = '#8c7a66';
+
+      ctx.fillStyle = '#c06d3e';
       path(); ctx.fill();
       ctx.save(); path(); ctx.clip();
-      // lichte kant en wat lagen in de rots
-      ctx.fillStyle = '#a39079';
-      ctx.fillRect(this.sx(wx - 22), this.sy(top + 2), (16) * s, (top + 2) * s);
-      ctx.strokeStyle = 'rgba(60,40,25,0.35)'; ctx.lineWidth = Math.max(1, 0.15 * s);
-      ctx.beginPath();
-      for (let k = 1; k < 6; k++) {
-        const y = (top * k) / 6;
-        ctx.moveTo(this.sx(wx - 22), this.sy(y)); ctx.lineTo(this.sx(wx - 2), this.sy(y + 1.5));
+      const x0 = L - 9, x1 = end.x + 3;
+      // zandsteenlagen: golvende banden
+      ctx.fillStyle = 'rgba(120,48,18,0.14)';
+      const bandH = 2.8;
+      for (let k = 0; k * bandH < top + 2; k += 2) {
+        ctx.beginPath();
+        for (let x = x0; x <= x1; x += 2) ctx.lineTo(this.sx(x), this.sy(k * bandH + Math.sin(x * 0.13 + k) * 0.6));
+        for (let x = x1; x >= x0; x -= 2) ctx.lineTo(this.sx(x), this.sy((k + 1) * bandH + Math.sin(x * 0.11 + k * 2) * 0.6));
+        ctx.closePath(); ctx.fill();
       }
-      ctx.moveTo(this.sx(wx + 3), this.sy(base * 0.5)); ctx.lineTo(this.sx(end.x - 2), this.sy(base * 0.45));
+      // licht langs de wand, schaduw onderaan
+      const lg = ctx.createLinearGradient(this.sx(wx - 6), 0, this.sx(wx), 0);
+      lg.addColorStop(0, 'rgba(255,200,140,0)'); lg.addColorStop(1, 'rgba(255,200,140,0.28)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(this.sx(wx - 6), this.sy(top + 1), 6 * s, (top + 1 - base) * s);
+      const sg = ctx.createLinearGradient(0, this.sy(0), 0, this.sy(Math.min(base, 10)));
+      sg.addColorStop(0, 'rgba(70,25,8,0.35)'); sg.addColorStop(1, 'rgba(70,25,8,0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(this.sx(x0), this.sy(Math.min(base, 10)), (x1 - x0) * s, Math.min(base, 10) * s);
+      // scheurtjes
+      ctx.strokeStyle = 'rgba(60,25,10,0.45)'; ctx.lineWidth = Math.max(1, this.inkW * 0.6); ctx.lineCap = 'round';
+      ctx.beginPath();
+      const crack = (cx, cy, k) => {
+        let x = cx, y = cy;
+        ctx.moveTo(this.sx(x), this.sy(y));
+        for (let j = 0; j < 3; j++) {
+          x += (hash(k * 7 + j) - 0.5) * 1.4; y -= 0.6 + hash(k * 11 + j) * 0.9;
+          ctx.lineTo(this.sx(x), this.sy(y));
+        }
+      };
+      const nTower = 4 + Math.floor(f.ramp.height / 7);
+      for (let k = 0; k < nTower; k++) crack(L + 2 + hash(k * 5.1) * (tw - 4), 3 + hash(k * 9.3) * (top - 6), k);
+      const nBase = 2 + Math.floor((end.x - wx) / 9);
+      for (let k = 0; k < nBase; k++) crack(wx + 3 + hash(k * 4.3 + 50) * (end.x - wx - 6), 2 + hash(k * 6.7 + 50) * (base - 4), k + 50);
       ctx.stroke();
       ctx.restore();
       ctx.strokeStyle = INK; ctx.lineWidth = this.inkW; ctx.lineJoin = 'round';
       path(); ctx.stroke();
+
+      // keien aan de voet
+      for (const [bx, br] of [[L - 6.5, 1.6], [L - 3.8, 1.0], [end.x - 1.2, 1.3], [end.x + 1.0, 0.8]]) {
+        ctx.fillStyle = '#b1603a';
+        ctx.beginPath(); ctx.ellipse(this.sx(bx), this.sy(br * 0.55), br * s, br * 0.65 * s, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = this.inkW; ctx.stroke();
+      }
+
+      // acacia bovenop en de graspluk die over de rand hangt
+      this.drawAcacia(this.sx(L + tw * 0.4), this.sy(top + 0.6), 9 * s);
+      this.drawGrassCap(L + tw * 0.12, wx + 0.5, top);
+
       // bordje
       if (s > 4) {
-        ctx.fillStyle = '#3d2814';
+        ctx.fillStyle = '#4a2612';
         ctx.font = `bold ${clamp(s * 0.8, 10, 34)}px 'Segoe Print', 'Comic Sans MS', cursive`;
         ctx.textAlign = 'center';
-        ctx.fillText('Leeuwenrots', this.sx(wx - 11), this.sy(Math.min(top * 0.45, 8)));
+        ctx.fillText('Leeuwenrots', this.sx(wx - tw * 0.5), this.sy(Math.min(top * 0.45, 8)));
       }
+    }
+
+    // Hoe ver een graspluk op plek x (m) naar beneden hangt: puntige plukken met wisselende lengte.
+    grassDrip(x, cell = 1.7, maxLen = 2.2) {
+      const k0 = Math.floor(x / cell);
+      let d = 0;
+      for (let k = k0 - 1; k <= k0 + 1; k++) {
+        const c = (k + 0.3 + hash(k * 2.3) * 0.4) * cell;
+        const len = (0.25 + hash(k * 5.9 + 1) * 0.75) * maxLen;
+        const w = cell * 0.42;
+        const u = Math.abs(x - c) / w;
+        if (u < 1) d = Math.max(d, len * Math.pow(1 - u, 1.4));
+      }
+      return d;
+    }
+
+    // Dikke pluk droog gras bovenop de toren, met plukken die over de rand hangen.
+    drawGrassCap(xa, xb, top) {
+      const ctx = this.ctx;
+      const s = this.cam.s;
+      const pts = [];
+      const n = Math.max(8, Math.ceil((xb - xa) / 0.35));
+      for (let i = 0; i <= n; i++) {
+        const x = xa + ((xb - xa) * i) / n;
+        pts.push([x, top + 0.8 + (hash(i * 1.7) - 0.5) * 0.25]);
+      }
+      pts.push([xb + 0.2, top + 0.2], [xb, top - 1.6]); // de pluk die over de wand hangt
+      for (let i = n; i >= 0; i--) {
+        const x = xa + ((xb - xa) * i) / n;
+        const edge = Math.min(1, (x - xa) / 2.5);           // links loopt de pluk dun uit
+        pts.push([x, top + 0.8 - edge * (1.3 + this.grassDrip(x + 40, 1.5, 1.8))]);
+      }
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(this.sx(x), this.sy(y)) : ctx.moveTo(this.sx(x), this.sy(y))));
+      ctx.closePath();
+      ctx.fillStyle = '#d9ae48'; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = this.inkW; ctx.lineJoin = 'round'; ctx.stroke();
+      // lichte bovenkant en sprietjes
+      ctx.strokeStyle = '#f2d685'; ctx.lineWidth = Math.max(1.2, 0.25 * s); ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 0; i <= n; i++) { const [x, y] = pts[i]; i ? ctx.lineTo(this.sx(x), this.sy(y - 0.2)) : ctx.moveTo(this.sx(x), this.sy(y - 0.2)); }
+      ctx.stroke();
+      this.grassBlades(pts.slice(0, n + 1).map(([x, y]) => ({ x, y, nx: 0, ny: 1 })));
+    }
+
+    // Sprietjes droog gras langs een rand; elke punt heeft een richting (nx, ny) naar buiten.
+    grassBlades(list) {
+      const ctx = this.ctx;
+      const s = this.cam.s;
+      if (s < 4) return;
+      ctx.strokeStyle = '#a77f27'; ctx.lineWidth = Math.max(1, this.inkW * 0.55); ctx.lineCap = 'round';
+      ctx.beginPath();
+      list.forEach((p, i) => {
+        if (hash(i * 3.1 + p.x) < 0.45) return;
+        const h = 0.25 + hash(i * 7.7) * 0.35, lean = (hash(i * 2.9) - 0.5) * 0.5;
+        const bx = this.sx(p.x), by = this.sy(p.y);
+        ctx.moveTo(bx, by); ctx.lineTo(bx + (p.nx * h + lean * -p.ny * h) * s, by - (p.ny * h + lean * p.nx * h) * s);
+      });
+      ctx.stroke();
     }
 
     // dikte van de inktlijn: groeit iets mee met de zoom
@@ -290,29 +395,48 @@
       ctx.strokeStyle = color; ctx.lineWidth = width; draw(); ctx.stroke();
     }
 
+    // De baan: een laag goudgeel gras en zand over de kom, opgehoopt tegen de voet van de wand,
+    // met plukken die naar beneden hangen. De bovenkant is precies de baan waar Leeuwtje over glijdt.
     drawRamp(f) {
       const ctx = this.ctx;
       const s = this.cam.s;
       const pts = f.ramp.points;
-      // baan: inkt, hout, lichte bovenkant
-      const path = (dy = 0.4) => {
-        ctx.beginPath();
-        pts.forEach((p, i) => (i ? ctx.lineTo(this.sx(p.x), this.sy(p.y - dy)) : ctx.moveTo(this.sx(p.x), this.sy(p.y - dy))));
-      };
-      this.inkLine(() => path(), Math.max(3, 0.9 * s), '#a06a3a');
-      ctx.strokeStyle = '#d29d62';
-      ctx.lineWidth = Math.max(1.2, 0.25 * s);
-      path(0.15); ctx.stroke();
-      // plankjes
+      const i0 = Math.max(0, f.ramp.dropEndIndex - 6);   // 3 m de wand op
+      const sStart = pts[i0].s;
+      const topE = [], botE = [];
+      for (let i = i0; i < pts.length; i++) {
+        const p = pts[i], q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)];
+        const dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy) || 1;
+        const nx = dy / d, ny = -dx / d;                    // naar binnen (de berg in)
+        const toEnd = f.ramp.length - p.s;
+        const t = 1.2 * Math.min(1, (p.s - sStart) / 3.5, 0.15 + toEnd / 2.5); // laag groeit op vanaf de wand, puntig bij de rand
+        const drip = -ny > 0.75 ? this.grassDrip(p.s) * Math.min(1, (p.s - sStart) / 6, toEnd / 4) : 0;
+        topE.push({ x: p.x, y: p.y, nx: -nx, ny: -ny });
+        botE.push([p.x + nx * t, p.y + ny * t - drip]);
+      }
+      ctx.beginPath();
+      topE.forEach((p, i) => (i ? ctx.lineTo(this.sx(p.x), this.sy(p.y)) : ctx.moveTo(this.sx(p.x), this.sy(p.y))));
+      for (let i = botE.length - 1; i >= 0; i--) ctx.lineTo(this.sx(botE[i][0]), this.sy(botE[i][1]));
+      ctx.closePath();
+      ctx.fillStyle = '#d9ae48'; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = this.inkW; ctx.lineJoin = 'round'; ctx.stroke();
+      // lichte bovenkant
+      ctx.strokeStyle = '#f2d685'; ctx.lineWidth = Math.max(1.2, 0.28 * s); ctx.lineCap = 'round';
+      ctx.beginPath();
+      topE.forEach((p, i) => { const x = this.sx(p.x + p.nx * -0.2), y = this.sy(p.y + p.ny * -0.2); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.stroke();
+      // donkere grasstreepjes in de laag
       if (s > 5) {
-        ctx.strokeStyle = 'rgba(42,29,20,0.6)'; ctx.lineWidth = Math.max(1, this.inkW * 0.5);
+        ctx.strokeStyle = 'rgba(150,105,30,0.55)'; ctx.lineWidth = Math.max(1, this.inkW * 0.5);
         ctx.beginPath();
-        for (let i = 4; i < pts.length; i += 5) {
-          const p = pts[i];
-          ctx.moveTo(this.sx(p.x), this.sy(p.y - 0.85)); ctx.lineTo(this.sx(p.x), this.sy(p.y + 0.05));
+        for (let i = 6; i < topE.length; i += 7) {
+          const p = topE[i];
+          const x = p.x - p.nx * 0.6, y = p.y - p.ny * 0.6;
+          ctx.moveTo(this.sx(x), this.sy(y)); ctx.lineTo(this.sx(x + 0.35), this.sy(y + 0.25));
         }
         ctx.stroke();
       }
+      this.grassBlades(topE.filter((_, i) => i % 3 === 0));
     }
 
     // ---------- obstakels ----------

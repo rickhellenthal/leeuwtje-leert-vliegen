@@ -6,15 +6,14 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-  // Schans als één groot rotsblok: het HOOGTE-deel gaat loodrecht langs de wand naar beneden,
-  // dan een korte scherpe bocht, dan het LENGTE-deel vlak over de bovenkant van het blok,
-  // met aan het eind een klein schansje omhoog. H = schanshoogte, L = schanslengte (uit de meters).
+  // Schans als één grote savanneberg: het HOOGTE-deel gaat loodrecht langs de wand naar beneden,
+  // dan een korte scherpe bocht, dan het LENGTE-deel als kom die aan het eind omhoog krult
+  // tot een scherpe rand. H = schanshoogte, L = schanslengte (uit de meters).
   function buildRamp(H, L) {
     const a = (C.rampAngle * Math.PI) / 180;   // afzethoek van het schansje aan het eind
     const r = C.rampKneeRadius;                // straal van de bocht onderaan de wand
     const base = C.rampBase;                   // hoogte van de bovenkant van het blok
-    const rk = C.rampKickRadius;               // straal van het schansje aan het eind
-    const run = L * C.rampRunShare;            // lengte van het vlakke stuk
+    const run = L * C.rampRunShare;            // lengte van de kom
     const step = 0.5;
     const points = [];
     let length = 0;
@@ -35,15 +34,17 @@
       add(r - r * Math.cos(th), base + r - r * Math.sin(th));
     }
     const kneeIndex = points.length - 1;
-    // 3) lengte-deel: vlak
-    const nRun = Math.max(1, Math.ceil(run / step));
-    for (let i = 1; i <= nRun; i++) add(r + (run * i) / nRun, base);
-    // 4) schansje: bocht omhoog tot de afzethoek
-    const kx = r + run;
-    const nKick = Math.max(4, Math.ceil((rk * a) / (step * 0.5)));
-    for (let i = 1; i <= nKick; i++) {
-      const th = (a * i) / nKick;
-      add(kx + rk * Math.sin(th), base + rk - rk * Math.cos(th));
+    // 3) lengte-deel: een kom die eerst vlak ligt en aan het eind steeds steiler omhoog krult
+    //    tot de afzethoek (zoals een rodelbaan). De hoek groeit als u^rampCurl.
+    const ds = step * 0.5;
+    const nRun = Math.max(8, Math.ceil(run / ds));
+    let x = r, y = base;
+    for (let i = 1; i <= nRun; i++) {
+      const u = (i - 0.5) / nRun;
+      const th = a * Math.pow(u, C.rampCurl);
+      x += Math.cos(th) * (run / nRun);
+      y += Math.sin(th) * (run / nRun);
+      add(x, y);
     }
     // schuif alles zo dat het afzetpunt op x = 0 ligt
     const endX = points[points.length - 1].x;

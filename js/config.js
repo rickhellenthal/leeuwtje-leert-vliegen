@@ -18,9 +18,9 @@ KH.config = {
   inducedDrag: 0.02,     // extra weerstand als je schuin tegen de wind in hangt
   rampBase: 12,          // hoogte van de bovenkant van het schansblok (m)
   rampKneeRadius: 5,     // straal van de bocht onderaan de wand (m): kort en scherp
-  rampKickRadius: 14,    // straal van het schansje aan het eind (m)
+  rampCurl: 1.8,         // hoe laat de kom omhoog krult (1 = gelijkmatig, hoger = vlakker en dan steil aan het eind)
   rampRunShare: 0.6,     // het vlakke lengte-deel is zo'n deel van de schanslengte
-  rampAngle: 18,         // hoek (graden) van het lengte-deel = waarmee je van de schans af schiet
+  rampAngle: 28,         // hoek (graden) van de rand aan het eind = waarmee je van de schans af schiet
   rampRunAccel: 4,       // extra versnelling over de schanslengte (Leeuwtje zet zich af)
   body: { bounce: 0.25, friction: 0.5, drag: 0.0022 }, // Leeuwtje zelf, zonder slee (na de schans)
   stopSpeed: 0.6,        // onder deze snelheid op de grond is de vlucht klaar
