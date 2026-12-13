@@ -47,10 +47,16 @@
       if (!el) return;
       clearTimeout(hintTimer);
       const title = el.dataset.hintTitle || '';
-      if ($('hint-title').textContent === title && $('hint-text').textContent === el.dataset.hint && paper.classList.contains('show')) return;
+      const itemName = el.dataset.hintItemName || '';
+      if ($('hint-title').textContent === title && $('hint-text').textContent === el.dataset.hint &&
+          $('hint-item-name').textContent === itemName && paper.classList.contains('show')) return;
       const wasShown = paper.classList.contains('show');
       $('hint-title').textContent = title;
       $('hint-text').textContent = el.dataset.hint;
+      // apart gekleurd vakje met het uitgeruste item (naam + beschrijving)
+      $('hint-item-name').textContent = itemName;
+      $('hint-item-text').textContent = el.dataset.hintItem || '';
+      $('hint-item').style.display = itemName ? '' : 'none';
       // hoogte soepel laten meegroeien/krimpen met de tekst
       const cs = getComputedStyle(paper);
       const h = $('hint-inner').offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
@@ -134,7 +140,7 @@
   KH.ui = {
     show(name) {
       for (const id of ['title', 'shop', 'results']) $(id).classList.toggle('hidden', id !== name);
-      if (name !== 'shop') this.closeCatalog();
+      if (name !== 'shop') { this.closeCatalog(); if (boardState.open) this.closeBoard(); }
     },
     hideAll() { this.show(null); },
 
@@ -167,8 +173,10 @@
         }
         const c = KH.catalog[cat];
         const it = KH.gear(save, cat);
-        box.dataset.hintTitle = `${c.label}: ${it.name}`;
-        box.dataset.hint = `${CAT_HINT[cat]} ${it.desc} Klik om de catalogus te openen.`;
+        box.dataset.hintTitle = c.label;
+        box.dataset.hint = `${CAT_HINT[cat]} Klik om de catalogus te openen.`;
+        box.dataset.hintItemName = it.name;
+        box.dataset.hintItem = it.desc;
         box.innerHTML = `<canvas class="item-pic slot-pic" data-cat="${cat}" data-id="${it.id}"></canvas>
           <div class="slot-body"><span class="slot-cat">${c.label}</span><b>${it.name}</b>${statBars(cat, it)}</div>`;
         box.onclick = () => this.openCatalog(cat);
@@ -383,6 +391,13 @@
         foot.appendChild(btn);
       }
       body.appendChild(foot);
+      if (!owned && save.money < it.cost) {
+        // schuin rood stempel over de hele kaart
+        const stamp = document.createElement('span');
+        stamp.className = 'too-much-stamp';
+        stamp.textContent = 'Te duur';
+        card.appendChild(stamp);
+      }
       card.title = it.desc;
       card.appendChild(body);
       return card;

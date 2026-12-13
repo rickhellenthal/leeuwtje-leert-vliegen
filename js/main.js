@@ -117,6 +117,12 @@
     goShop();
   };
   window.addEventListener('keydown', (e) => {
+    // Spatie in de werkplaats = altijd "Klaar?": meteen vliegen (ook met de catalogus of mijlpalen open)
+    if (state === 'shop' && e.code === 'Space' && !e.repeat) {
+      e.preventDefault();
+      launch(); // sluit ook de catalogus en de mijlpalen
+      return;
+    }
     if (KH.ui.boardOpen) {
       if (e.code === 'Escape') KH.ui.closeBoard();
       return;

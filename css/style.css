@@ -541,3 +541,25 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
   position: absolute; top: -8px; right: -6px; font-style: normal; font-size: 22px; font-weight: bold;
   color: #2d7a1a; transform: rotate(8deg); text-shadow: 0 1px 0 #fbf7ec;
 }
+
+/* "Te duur": schuin, groot en rood over de kaart heen, een beetje doorzichtig */
+.item-card { position: relative; }
+.too-much-stamp {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-14deg);
+  pointer-events: none; white-space: nowrap; z-index: 2;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-weight: bold;
+  font-size: 46px; letter-spacing: 1px; color: rgba(205, 36, 24, 0.55);
+  text-shadow: 0 0 1px rgba(205, 36, 24, 0.4);
+}
+.item-card.too-expensive .item-foot button { visibility: hidden; }
+
+/* uitlegbriefje: vakje met info over het uitgeruste item, eigen kleurtje (geel plakbriefje) */
+.hint-item {
+  margin: 10px 0 2px; padding: 8px 12px 10px;
+  background: #fff1a8; border: 2px solid #3e3328;
+  border-radius: 225px 10px 205px 10px / 10px 205px 10px 225px;
+  transform: rotate(-0.8deg); box-shadow: 0 2px 0 rgba(62,51,40,0.15);
+}
+.hint-item b { display: block; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 17px; }
+.hint-item b::before { content: '✎ '; color: #8a6418; }
+.hint-item p { margin: 2px 0 0; font-size: 14.5px; line-height: 1.4; }
