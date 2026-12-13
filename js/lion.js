@@ -245,8 +245,20 @@
     ellipse(ctx, x - 2, y - 1, 1, 0.8); ellipse(ctx, x + 7, y - 1.5, 1, 0.8);
   }
 
-  // o: { t, sled, wings, rocket, skin (looks), boosting, fast, crashed }
+  // Gedeelde onderdelen, zodat elk leeuwontwerp dezelfde spullen kan dragen.
+  KH.lionParts = { ellipse, drawSled, drawWings, drawRocket, goggles };
+
+  // Ontwerpen van Leeuwtje: kies er één met KH.config.lionDesign (of ?leeuw=naam in de adresbalk).
+  KH.lionDesigns = KH.lionDesigns || {};
+
+  // o: { t, sled, wings, rocket (looks), boosting, fast, crashed }
   KH.drawLionFigure = function (ctx, o) {
+    const design = KH.lionDesigns[KH.config.lionDesign] || KH.lionDesigns.klassiek;
+    design.draw(ctx, o);
+  };
+
+  // Ontwerp 1: het huidige Leeuwtje
+  KH.lionDesigns.klassiek = { name: 'Klassiek', desc: 'Het huidige Leeuwtje: rond lijf, kleine manenkrans, vliegbril en sjaal.', draw(ctx, o) {
     const t = o.t || 0;
     const sk = o.skin || DEFAULT_SKIN;
     drawWings(ctx, o.wings, t, true);
@@ -316,7 +328,7 @@
 
     drawHat(ctx, sk, hx, hy);
     drawWings(ctx, o.wings, t, false);
-  };
+  } };
 
   // Tekent Leeuwtje met zijn middelpunt op de huidige oorsprong (draaipunt in het midden).
   KH.drawLionCentered = function (ctx, o) {
@@ -363,7 +375,7 @@
     else if (cat === 'wings') {
       box = look.type === 'sail' ? [-13, -50, 96, 46] : [-26, -40, 92, 74];
       draw = () => drawWings(ctx, look, t, false);
-    } else { box = [2, -22, 100, 60]; draw = () => KH.drawLionFigure(ctx, { t, skin: look }); }
+    } else { box = [2, -22, 100, 60]; draw = () => KH.drawLionFigure(ctx, { t }); }
     const k = Math.min(w / box[2], h / box[3]) * 0.85;
     ctx.save();
     ctx.translate(w / 2, h / 2);

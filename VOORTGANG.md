@@ -46,3 +46,11 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - **2026-12-13** — Project gestart. Ideeën vastgelegd, eerste speelbare versie gebouwd.
 - **2026-12-13** — Catalogus, schanshoogte/-lengte met meters, alles groter in beeld.
 - **2026-12-13** — Leeuwtje, schadebalken, zweefgevoel, meters met meerdere stappen, snelheids- en hoogtemeter.
+
+## Versie 1.3
+- [x] Uiterlijk-categorie weer weg; in plaats daarvan 4 leeuwontwerpen om te vergelijken (`ontwerpen.html`, kies met `lionDesign` in `js/config.js` of `?leeuw=naam`)
+- [x] Catalogus: 4 items per opengeslagen boek, geen tabbladen; open een soort via de uitrusting, "Terug" om te sluiten
+- [x] Natuurkunde zwaarder en sneller (zwaartekracht 13, spel loopt 1,2× zo snel)
+- [x] Stroomlijn → Snelheid, Zuinig → Zuinigheid
+- [x] Minder informatie: geen schadepunten, geen uitrusting-preview, geen uitleg bij de meters
+- [x] Compacte meters met rekensom rechtsboven; betaalbare vakjes groen, de rest rood

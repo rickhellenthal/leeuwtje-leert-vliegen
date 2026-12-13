@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leeuwtje — ontwerpen vergelijken</title>
+  <style>
+    body { margin: 0; font-family: system-ui, 'Segoe UI', sans-serif; background: linear-gradient(#7fc3ea, #fbe3b0); color: #3d2814; }
+    h1 { text-align: center; color: #d7362b; margin: 22px 0 4px; }
+    .intro { text-align: center; margin: 0 0 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; padding: 0 18px 30px; }
+    .card { background: #fff4dc; border: 4px solid #7a5230; border-radius: 18px; padding: 14px 16px; box-shadow: 0 8px 0 #5a3a1e; }
+    .card h2 { margin: 0; }
+    .card p { margin: 4px 0 10px; font-size: 14px; }
+    .row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+    canvas { width: 100%; height: 200px; background: radial-gradient(#fffdf6, #f3e6c8); border-radius: 12px; display: block; }
+    .row canvas { height: 120px; }
+    .big { height: 220px; }
+    .caption { font-size: 12px; text-align: center; color: #8a6a3a; }
+    a.try { display: inline-block; margin-top: 10px; padding: 8px 16px; background: #f5c03b; color: #3d2814; border: 3px solid #7a5230; border-radius: 10px; font-weight: bold; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <h1>Leeuwtje — ontwerpen vergelijken</h1>
+  <p class="intro">Groot, klein in beeld (zoals tijdens een hoge vlucht) en met spullen. Kies er een en zet hem in <code>js/config.js</code> bij <code>lionDesign</code>.</p>
+  <div class="grid" id="grid"></div>
+
+  <script>window.KH = {};</script>
+  <script src="js/config.js"></script>
+  <script src="js/lion.js"></script>
+  <script src="js/lion-designs.js"></script>
+  <script>
+    const gear = (sled, wings, rocket) => ({
+      sled: KH.item('sled', sled).look, wings: KH.item('wings', wings).look, rocket: KH.item('rocket', rocket).look,
+    });
+    KH.item = (cat, id) => KH.catalog[cat].items.find((it) => it.id === id);
+    const scenes = [
+      { looks: gear('buik', 'geen', 'geen'), boosting: false, crashed: false, scale: 1, cls: 'big', label: '' },
+      { looks: gear('buik', 'geen', 'geen'), boosting: false, crashed: false, scale: 0.35, label: 'klein in beeld' },
+      { looks: gear('race', 'doek', 'vuurwerk'), boosting: true, crashed: false, scale: 0.8, label: 'met spullen' },
+      { looks: gear('schildpad', 'veren', 'kokosnoot'), boosting: false, crashed: true, scale: 0.8, label: 'na een botsing' },
+    ];
+    const items = [];
+    for (const [key, d] of Object.entries(KH.lionDesigns)) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<h2>${d.name}</h2><p>${d.desc}</p>`;
+      const big = document.createElement('canvas'); big.className = 'big'; card.appendChild(big);
+      items.push({ canvas: big, design: key, scene: scenes[0] });
+      const row = document.createElement('div'); row.className = 'row';
+      for (const sc of scenes.slice(1)) {
+        const wrap = document.createElement('div');
+        const cv = document.createElement('canvas'); wrap.appendChild(cv);
+        wrap.insertAdjacentHTML('beforeend', `<div class="caption">${sc.label}</div>`);
+        row.appendChild(wrap);
+        items.push({ canvas: cv, design: key, scene: sc });
+      }
+      card.appendChild(row);
+      card.insertAdjacentHTML('beforeend', `<a class="try" href="index.html?leeuw=${key}">Probeer in het spel ▶</a>`);
+      document.getElementById('grid').appendChild(card);
+    }
+
+    function frame(now) {
+      const t = now / 1000;
+      for (const { canvas, design, scene } of items) {
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        KH.config.lionDesign = design;
+        const k = Math.min(w / 150, h / 95) * scene.scale;
+        ctx.save();
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate(scene.crashed ? 0.5 : -0.12);
+        ctx.scale(k, k);
+        KH.drawLionCentered(ctx, { t, ...scene.looks, boosting: scene.boosting, crashed: scene.crashed });
+        ctx.restore();
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

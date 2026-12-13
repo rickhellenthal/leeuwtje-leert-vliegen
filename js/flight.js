@@ -217,7 +217,7 @@
             this.vx = -Math.abs(this.vx) * 0.15;
             this.vy = Math.max(this.vy, 0) * 0.3;
             this.crashed = true;
-            this.messages.push({ text: `Boem! −${dmg} schade · nog ${left - dmg} over`, life: 4, big: true });
+            this.messages.push({ text: `Boem! De ${ob.name} heeft schade`, life: 4, big: true });
             this.spawnDebris(ob, 12);
             this.spawnDust(20, front);
           }

@@ -83,7 +83,7 @@
         save.timesBroken[ob.id] = (save.timesBroken[ob.id] || 0) + 1;
       } else if (flight.stats.damage[ob.id]) {
         save.damage[ob.id] = (save.damage[ob.id] || 0) + flight.stats.damage[ob.id];
-        newRecords.push(`${ob.name}: nog ${ob.hp - save.damage[ob.id]} over — de schade blijft staan!`);
+        newRecords.push(`De ${ob.name} heeft schade — die blijft staan!`);
       }
     }
     save.money += res.total;
@@ -123,7 +123,7 @@
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (state === 'flight') {
-      acc += dt;
+      acc += dt * C.timeScale;
       while (acc >= C.physicsStep) {
         flight.step(C.physicsStep, KH.input);
         acc -= C.physicsStep;

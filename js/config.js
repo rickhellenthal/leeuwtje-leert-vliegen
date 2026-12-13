@@ -2,11 +2,15 @@
 window.KH = window.KH || {};
 
 KH.config = {
-  gravity: 9.8,          // m/s²
+  gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
+  timeScale: 1.2,        // het spel loopt iets sneller dan de klok
   physicsStep: 1 / 120,  // vaste tijdstap voor de natuurkunde
   basePxPerMeter: 42,    // inzoomniveau als Leeuwtje laag en langzaam vliegt (≈ 20 m schermhoogte)
   minZoom: 0.05,
   lionMeters: 3,         // hoe lang Leeuwtje getekend wordt (m)
+  // Welk ontwerp van Leeuwtje: klassiek | knuffel | avonturier | pluizig (zie ontwerpen.html).
+  // Proberen zonder iets aan te passen: index.html?leeuw=knuffel
+  lionDesign: new URLSearchParams(location.search).get('leeuw') || 'klassiek',
   lionRadius: 0.95,      // afstand van Leeuwtjes middelpunt tot zijn buik (m)
   rotateSpeed: 2.6,      // rad/s bij indrukken van de pijltjes
   weathervane: 0.15,     // hoe sterk Leeuwtje vanzelf met de wind mee draait (laag = je houdt je hoek vast)
@@ -53,7 +57,7 @@ KH.catalog = {
     stats: [
       { key: 'bounce', label: 'Stuiteren', better: 'high' },
       { key: 'friction', label: 'Glijden', better: 'low' },
-      { key: 'drag', label: 'Stroomlijn', better: 'low' },
+      { key: 'drag', label: 'Snelheid', better: 'low' },
     ],
     items: [
       { id: 'buik', name: 'Alleen je buik', cost: 0, bounce: 0.12, friction: 0.9, drag: 0.0025,
@@ -76,7 +80,7 @@ KH.catalog = {
     label: 'Vliegers', icon: '🪁',
     stats: [
       { key: 'lift', label: 'Zweven', better: 'high' },
-      { key: 'drag', label: 'Stroomlijn', better: 'low' },
+      { key: 'drag', label: 'Snelheid', better: 'low' },
     ],
     items: [
       { id: 'geen', name: 'Geen vlieger', cost: 0, lift: 0.006, drag: 0,
@@ -99,7 +103,7 @@ KH.catalog = {
     label: 'Raketten', icon: '🚀',
     stats: [
       { key: 'thrust', label: 'Kracht', better: 'high' },
-      { key: 'burn', label: 'Zuinig', better: 'low' },
+      { key: 'burn', label: 'Zuinigheid', better: 'low' },
     ],
     items: [
       { id: 'geen', name: 'Geen raket', cost: 0, thrust: 0, burn: 1,
@@ -118,32 +122,8 @@ KH.catalog = {
         desc: 'Zo snel als een vallende ster.', look: { type: 'tube', color: '#3a4fb8', tip: '#ffd23f', len: 34 } },
     ],
   },
-  skin: {
-    label: 'Uiterlijk', icon: '🦁',
-    stats: [],
-    items: [
-      { id: 'klassiek', name: 'Vliegbril & sjaal', cost: 0,
-        desc: 'Leeuwtje zoals hij begon: vliegbril op zijn kop en een rood sjaaltje.',
-        look: { fur: '#e8a94a', furDark: '#c98a32', cream: '#f6dca6', mane: '#b9652a', scarf: '#d7362b', hat: 'goggles' } },
-      { id: 'piloot', name: 'Pilotenmuts', cost: 150,
-        desc: 'Een leren muts met oorflappen, net een echte piloot uit vroeger tijd.',
-        look: { fur: '#dd9a3e', furDark: '#b9792a', cream: '#f3d39c', mane: '#8c4a1c', scarf: '#f2efe6', hat: 'cap' } },
-      { id: 'sneeuw', name: 'Wit leeuwtje', cost: 300,
-        desc: 'Een zeldzaam wit leeuwtje met een blauwe sjaal.',
-        look: { fur: '#f1e8d8', furDark: '#d6c8ae', cream: '#fffaf0', mane: '#d8c29a', scarf: '#3a7ad9', hat: 'goggles' } },
-      { id: 'bloem', name: 'Bloemetje', cost: 450,
-        desc: 'Met een grote bloem achter het oor. Vliegen kan ook vrolijk.',
-        look: { fur: '#efb655', furDark: '#cf9338', cream: '#fae3b4', mane: '#d9772f', scarf: '#f08bb0', hat: 'flower' } },
-      { id: 'nacht', name: 'Nachtleeuwtje', cost: 700,
-        desc: 'Donkere vacht, een zwarte manen en een groene sjaal.',
-        look: { fur: '#b07a3c', furDark: '#8a5c2a', cream: '#e3c79a', mane: '#3a2210', scarf: '#3f9a4a', hat: 'goggles' } },
-      { id: 'helm', name: 'Raceheld', cost: 1200,
-        desc: 'Met een glimmende racehelm. Voor als het echt hard gaat.',
-        look: { fur: '#e8a94a', furDark: '#c98a32', cream: '#f6dca6', mane: '#b9652a', scarf: '#f5c03b', hat: 'helmet' } },
-    ],
-  },
 };
-KH.catalogOrder = ['sled', 'wings', 'rocket', 'skin'];
+KH.catalogOrder = ['sled', 'wings', 'rocket'];
 
 // Obstakels: x-positie (m), hoogte (m), breedte (m), levenspunten en bonus.
 // Elke botsing doet schade (meer snelheid = meer schade); de schade blijft over de dagen heen staan.

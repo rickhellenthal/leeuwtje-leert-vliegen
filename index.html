@@ -31,25 +31,18 @@
     <div class="panel shop-panel">
       <div class="shop-top">
         <h2>Dag <span id="shop-day">1</span> — Leeuwtjes werkplaats</h2>
-        <div class="money">🪙 <span id="shop-money">0</span></div>
+        <!-- Rekensom: verschijnt als je een meter aanwijst -->
+        <div class="money-sum">
+          <div class="money">🪙 <span id="shop-money">0</span></div>
+          <div class="sum-cost" id="sum-cost"></div>
+          <div class="sum-rest" id="sum-rest"></div>
+        </div>
       </div>
       <div class="records">
         🏆 Records: <span id="rec-distance"></span> ver · <span id="rec-height"></span> hoog · <span id="rec-speed"></span>
       </div>
-      <div class="shop-body">
-        <section class="box">
-          <h3>Schans &amp; brandstof</h3>
-          <div id="meters"></div>
-          <div class="meter-info" id="meter-info">Wijs een vakje aan om te zien wat het kost. Klik om tot daar te kopen.</div>
-        </section>
-        <section class="box gear-box">
-          <h3>Uitrusting</h3>
-          <canvas id="lion-preview" class="lion-preview"></canvas>
-          <div id="slots"></div>
-          <button id="btn-catalog" class="catalog-btn">📖 Catalogus bekijken</button>
-        </section>
-      </div>
-      <div class="milestones" id="milestones"></div>
+      <div id="meters" class="meters"></div>
+      <div id="slots" class="slots"></div>
       <div class="shop-bottom">
         <button id="btn-reset" class="small">Opnieuw beginnen</button>
         <button id="btn-launch" class="big">Lanceer! 🦁</button>
@@ -57,19 +50,18 @@
     </div>
   </div>
 
-  <!-- Catalogus: bladeren, twee items per opengeslagen pagina -->
+  <!-- Catalogus: één soort tegelijk, vier items per opengeslagen boek -->
   <div id="catalog" class="overlay hidden">
     <div class="book">
-      <div class="book-tabs" id="cat-tabs"></div>
+      <h2 class="book-title" id="cat-title"></h2>
       <div class="book-money">🪙 <span id="cat-money"></span></div>
-      <button class="book-close" id="cat-close" title="Sluiten (Esc)">✕</button>
+      <button class="book-close" id="cat-close" title="Terug (Esc)">Terug</button>
       <div class="book-pages">
         <button class="page-turn" id="cat-prev" title="Vorige (←)">◀</button>
         <div class="page left-page" id="cat-left"></div>
         <div class="page right-page" id="cat-right"></div>
         <button class="page-turn" id="cat-next" title="Volgende (→)">▶</button>
       </div>
-      <div class="page-num" id="cat-page"></div>
     </div>
   </div>
 
@@ -90,6 +82,7 @@
   <script src="js/input.js"></script>
   <script src="js/flight.js"></script>
   <script src="js/lion.js"></script>
+  <script src="js/lion-designs.js"></script>
   <script src="js/draw.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>

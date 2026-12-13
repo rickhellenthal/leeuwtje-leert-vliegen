@@ -327,9 +327,6 @@
         const frac = hp / ob.hp;
         ctx.fillStyle = frac > 0.5 ? '#7cc443' : frac > 0.25 ? '#f5c03b' : '#e0482f';
         ctx.fillRect(x - bw / 2, by, bw * frac, bh);
-        ctx.font = `bold ${Math.round(bh * 0.75)}px system-ui, sans-serif`;
-        ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-        ctx.fillText(`${ob.name}: ${hp} / ${ob.hp}`, x, by - 8 * u);
       }
 
       if (ob.id === 'baobab') {
@@ -608,14 +605,10 @@
       // Volgend obstakel
       const next = KH.obstacles.find((o) => !f.isBroken(o) && o.x > f.x);
       if (next && next.x - f.x < 400 && f.phase === 'air') {
-        const hp = f.obstacleHp(next);
-        const dmg = Math.round(f.speed * 3.6 * KH.damagePerKmh);
-        const enough = dmg >= hp;
         ctx.textAlign = 'center';
         ctx.font = 'bold 18px system-ui, sans-serif';
-        ctx.fillStyle = enough ? '#bfffb0' : '#ffd0c0';
-        const over = f.height > next.height ? ' (je vliegt erover)' : ` — nu ${dmg} schade, nog ${hp} over`;
-        const text = `${next.name} over ${Math.floor(next.x - f.x)} m${over}`;
+        ctx.fillStyle = '#fff6d0';
+        const text = `${next.name} over ${Math.floor(next.x - f.x)} m`;
         // In een smal venster onder het HUD-paneel, anders bovenaan in het midden.
         const narrow = this.W / 2 - ctx.measureText(text).width / 2 < 270;
         ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.45)';
