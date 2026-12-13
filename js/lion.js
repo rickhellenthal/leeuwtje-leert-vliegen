@@ -246,7 +246,7 @@
   }
 
   // Gedeelde onderdelen, zodat elk leeuwontwerp dezelfde spullen kan dragen.
-  KH.lionParts = { ellipse, drawSled, drawWings, drawRocket, goggles };
+  KH.lionParts = { ellipse, drawSled, drawWings, drawRocket, rocketShape, goggles }; // gear-ink.js vervangt sleeën, vliegers en raketten
 
   // Ontwerpen van Leeuwtje: kies er één met KH.config.lionDesign (of ?leeuw=naam in de adresbalk).
   KH.lionDesigns = KH.lionDesigns || {};
@@ -370,11 +370,11 @@
       return;
     }
     let box, draw;
-    if (cat === 'sled') { box = [2, 2, 70, 24]; draw = () => drawSled(ctx, look); }
-    else if (cat === 'rocket') { box = [-10, 0, 70, 30]; draw = () => rocketShape(ctx, look, true, t); }
+    if (cat === 'sled') { box = [2, 2, 70, 24]; draw = () => KH.lionParts.drawSled(ctx, look); }
+    else if (cat === 'rocket') { box = [-10, 0, 70, 30]; draw = () => KH.lionParts.rocketShape(ctx, look, true, t); }
     else if (cat === 'wings') {
       box = look.type === 'sail' ? [-13, -50, 96, 46] : [-26, -40, 92, 74];
-      draw = () => drawWings(ctx, look, t, false);
+      draw = () => KH.lionParts.drawWings(ctx, look, t, false);
     } else { box = [2, -22, 100, 60]; draw = () => KH.drawLionFigure(ctx, { t }); }
     const k = Math.min(w / box[2], h / box[3]) * 0.85;
     ctx.save();
