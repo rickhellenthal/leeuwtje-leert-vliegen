@@ -91,101 +91,101 @@
     if (look.fin) shape(ctx, S, flat([sharp([-23, -1.5]), sharp([-32, -10]), sharp([-27, -10]), sharp([-16, -1.5])]), look.fin);
   }
 
-  // ---------- vliegers (op de rug, naar achteren) ----------
+  // ---------- vliegers: een stijve vleugel op stokjes boven Leeuwtjes rug (zijaanzicht) ----------
+  // look: { type: 'glider', skin, len, color, dark, c1, c2, light, tail }
+  // Achter het lijf (back = true) komen de stokjes, vóór het lijf de vleugel zelf.
+  const GLIDE_Y = -47;      // hoogte van de vleugel boven de buik
+  const MOUNT = [[-16, -20], [-3, -21]]; // waar de stokjes op de rug staan
+  function wingShape(look) {
+    const L = look.len, front = 8, back = front - L;
+    const th = 4 + L * 0.055, camber = L * 0.05;
+    const up = [], low = [];
+    const n = 16;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      const x = front - u * L;
+      const c = GLIDE_Y - camber * Math.sin(Math.PI * u);
+      const f = 2.3 * Math.sqrt(u) * (1 - u) + (u === 0 ? 0 : 0.02);
+      up.push([x, c - th * f]);
+      low.push([x, c + th * 0.55 * f]);
+    }
+    return { pts: flat([sharp(up[0]), ...up.slice(1, -1), sharp(up[n]), ...low.slice(1, -1).reverse()]), up, low, front, back, th };
+  }
+  function clipTo(ctx, pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.clip(); }
+
   function drawWings(ctx, look, t, back) {
     if (!look || look.type === 'none') return;
-    if (look.type === 'sail' && back) return;
-    const S = pen(look.type.length * 11 + (back ? 5 : 0), t);
-    const flap = look.type === 'sail' ? 0 : Math.sin(t * 6) * 0.08;
+    const S = pen((look.skin || 'x').length * 11 + look.len, t);
+    const W = wingShape(look);
+    const sway = Math.sin(t * 3) * 0.6; // vleugel deint heel licht mee
     ctx.save();
-    if (look.type === 'sail') ctx.translate(0, -30);
-    else {
-      ctx.translate(-2, -24);
-      ctx.rotate(-0.35 + flap + (back ? -0.25 : 0));
+    ctx.translate(0, sway);
+    if (back) {
+      // stokjes van de rug naar de vleugel (en een staartje bij de grote vliegers)
+      const frame = look.frame || '#7a5a3a';
+      for (const [mx, my] of MOUNT) inkStroke(ctx, [[mx, my - sway], [mx + 3, GLIDE_Y + 1]], 1.4, frame);
+      ctx.restore();
+      return;
     }
-    if (back) ctx.filter = 'brightness(0.78)'; // achterste vleugel iets donkerder
-
-    switch (look.type) {
-      case 'leaf': {
-        const leaf = [sharp([0, 0]), ...quad([0, 0], [-18, -26], [-44, -18], 10), sharp([-44, -18]), ...quad([-44, -18], [-24, -4], [0, 0], 10)];
-        const pts = flat(leaf);
-        shape(ctx, S, pts, look.color);
-        shade(ctx, S, pts, -12);
-        line(ctx, S, [[0, 0], ...quad([0, 0], [-20, -14], [-40, -17], 6)], 1);
-        for (const f of [0.3, 0.5, 0.7]) {
-          const x = -40 * f, y = -15 * f - 1;
-          line(ctx, S, [[x, y], [x - 6, y - 6]], 0.7); line(ctx, S, [[x, y], [x - 6, y + 3]], 0.7);
-        }
-        // touwtje
-        line(ctx, S, [[0, 0], [4, 6]], 0.8);
-        break;
-      }
-      case 'palm': {
-        // eerst de blaadjes, dan de steel erover
-        for (let i = 1; i < 10; i++) {
-          const f = i / 10;
-          const px = -52 * f, py = -22 * Math.sin(f * Math.PI * 0.8) - 4 * f;
-          for (const [dx, dy] of [[-6, -9], [-7, 5]]) {
-            const tip = [px + dx, py + dy];
-            const nx = -dy * 0.14, ny = dx * 0.14;
-            shape(ctx, S, flat([sharp([px, py]), [px + dx * 0.5 + nx, py + dy * 0.5 + ny], sharp(tip), [px + dx * 0.5 - nx, py + dy * 0.5 - ny]]), look.color, { lw: 0.8 });
-          }
-        }
-        inkStroke(ctx, [[0, 0], ...quad([0, 0], [-24, -22], [-52, -18], 10)], 1.6, look.dark);
-        break;
-      }
-      case 'feather': {
-        const pts = [sharp([0, 0]), ...quad([0, 0], [-10, -30], [-48, -26], 10)];
-        let prev = [-48, -26];
-        for (let i = 0; i < 5; i++) {
-          const end = [-40 + i * 9, -16 + i * 3.5];
-          pts.push(...quad(prev, [-44 + i * 8, -14 + i * 2], end, 4), sharp(end));
-          prev = end;
-        }
-        const p = flat(pts);
-        shape(ctx, S, p, look.color);
-        shade(ctx, S, p, -14);
-        // schacht en veertjes
-        line(ctx, S, [[0, 0], ...quad([0, 0], [-14, -20], [-42, -23], 6)], 0.9);
-        for (let i = 0; i < 5; i++) line(ctx, S, [[-12 - i * 6, -13 - i * 1.6], [-16 - i * 6, -6 - i * 1.2]], 0.6);
-        break;
-      }
-      case 'butterfly': {
-        const top = flat([sharp([0, 0]), ...bez([0, 0], [-10, -50], [-50, -46], [-40, -18], 14)]);
-        const low = flat([sharp([0, 0]), ...bez([0, 0], [-20, -3], [-36, 4], [-27, 13], 10), ...bez([-27, 13], [-18, 18], [-6, 8], [0, 0], 8)]);
-        shape(ctx, S, low, look.c2);
-        shape(ctx, S, top, look.c2);
-        shape(ctx, S, flat([sharp([-3, -3]), ...bez([-3, -3], [-11, -42], [-42, -40], [-35, -19], 12)]), look.c1, { ink: false });
-        shape(ctx, S, flat([sharp([-3, 1]), ...bez([-3, 1], [-18, -1], [-31, 5], [-24, 10], 8), ...bez([-24, 10], [-16, 13], [-7, 7], [-3, 1], 6)]), look.c1, { ink: false });
-        line(ctx, S, [[-4, -6], [-22, -26]], 0.7); line(ctx, S, [[-6, -4], [-30, -20]], 0.7); // adertjes
-        for (const [x, y, r] of [[-30, -32, 2.4], [-22, -38, 2], [-37, -24, 1.8]]) shape(ctx, S, ellipsePts(x, y, r, r, 0, 8), '#fff', { lw: 0.8 });
-        break;
-      }
-      case 'sail': {
-        // stokjes naar Leeuwtjes rug
-        inkStroke(ctx, [[0, 8], [-6, -14]], 1.2, '#7a5a3a');
-        inkStroke(ctx, [[0, 8], [10, -14]], 1.2, '#7a5a3a');
-        const sail = flat([sharp([30, -12]), ...quad([30, -12], [-8, -40], [-56, -24], 14), sharp([-56, -24]), ...quad([-56, -24], [-14, -22], [30, -12], 12)]);
-        ctx.save();
-        ctx.beginPath(); sail.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.clip();
-        for (let i = 0; i < 9; i++) { ctx.fillStyle = i % 2 ? look.c2 : look.c1; ctx.fillRect(-56 + i * 10, -45, 10, 40); }
-        ctx.restore();
-        shade(ctx, S, sail, -20);
-        shape(ctx, S, sail, null);
-        line(ctx, S, [[-56, -24], [30, -12]], 1); // dwarsstok
-        break;
-      }
-      case 'big': {
-        const pts = [sharp([0, 0]), ...quad([0, 0], [-16, -34], [-50, -30], 10)];
-        for (let i = 0; i < 6; i++) pts.push(sharp([-62 + i * 6, -22 + i * 2.5]), sharp([-48 + i * 7, -22 + i * 3.5]));
-        const p = flat(pts);
-        shape(ctx, S, p, look.color);
-        shade(ctx, S, p, -18);
-        shape(ctx, S, flat([sharp([0, 0]), ...quad([0, 0], [-8, -18], [-22, -22], 6), ...quad([-22, -22], [-14, -8], [0, 0], 6)]), look.light);
-        for (let i = 0; i < 4; i++) line(ctx, S, [[-26 - i * 7, -25 + i], [-34 - i * 6, -19 + i * 2]], 0.7);
-        break;
-      }
+    if (look.tail) {
+      // staartboom met een klein staartvlak achter de vleugel
+      const tx = W.back - 10;
+      inkStroke(ctx, [[W.back + 8, GLIDE_Y + 1], [tx, GLIDE_Y - 1]], 1.3, look.frame || '#7a5a3a');
+      shape(ctx, S, flat([sharp([tx + 5, GLIDE_Y - 1]), sharp([tx - 2, GLIDE_Y - 10]), sharp([tx - 6, GLIDE_Y - 9]), sharp([tx - 3, GLIDE_Y])]), look.dark);
     }
+    const pts = W.pts;
+    shape(ctx, S, pts, look.color);
+    ctx.save();
+    clipTo(ctx, pts);
+    const L = look.len;
+    switch (look.skin) {
+      case 'leaf': // groot blad over een stokje: nerf in het midden, zijnerven schuin
+        line(ctx, S, W.up.map(([x], i) => [x, (W.up[i][1] + W.low[i][1]) / 2]), 0.9);
+        for (let x = W.front - 8; x > W.back + 4; x -= 7) line(ctx, S, [[x, GLIDE_Y - 3], [x - 5, GLIDE_Y - 8]], 0.6);
+        break;
+      case 'palm': // palmbladeren: veel schuine strepen
+        ctx.strokeStyle = look.dark; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let x = W.front; x > W.back - 10; x -= 3) { ctx.moveTo(x, GLIDE_Y + 4); ctx.lineTo(x - 6, GLIDE_Y - 10); }
+        ctx.stroke();
+        break;
+      case 'feather': // witte veren: rijen schubbetjes
+        ctx.strokeStyle = look.dark; ctx.lineWidth = 0.7;
+        for (let r = 0; r < 2; r++) {
+          ctx.beginPath();
+          for (let x = W.front - 4 - r * 3; x > W.back; x -= 6) { ctx.moveTo(x, GLIDE_Y - 2 + r * 3); ctx.arc(x - 3, GLIDE_Y - 2 + r * 3, 3, 0, Math.PI); }
+          ctx.stroke();
+        }
+        break;
+      case 'butterfly': // oranje met een zwarte rand en witte stippen
+        ctx.fillStyle = look.c2;
+        ctx.beginPath(); ctx.rect(W.back - 2, GLIDE_Y - 20, 14, 30); ctx.fill();
+        ctx.beginPath(); ctx.rect(W.back - 2, GLIDE_Y + 0.8, L + 4, 6); ctx.fill();
+        ctx.strokeStyle = look.c2; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = W.front - 10; x > W.back + 14; x -= 9) { ctx.moveTo(x, GLIDE_Y + 1); ctx.lineTo(x - 6, GLIDE_Y - 6); }
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        for (let x = W.back + 3; x < W.back + 12; x += 4.5) { ctx.beginPath(); ctx.arc(x, GLIDE_Y - 2, 1.2, 0, Math.PI * 2); ctx.fill(); }
+        break;
+      case 'stripes': // gestreept zeildoek
+        for (let i = 0, x = W.back - 4; x < W.front + 4; i++, x += 9) { ctx.fillStyle = i % 2 ? look.c2 : look.c1; ctx.fillRect(x, GLIDE_Y - 20, 9, 30); }
+        break;
+      case 'vulture': // bruine gierenveren met een lichte voorrand
+        ctx.fillStyle = look.light;
+        ctx.beginPath(); ctx.rect(W.front - 14, GLIDE_Y - 20, 20, 30); ctx.fill();
+        ctx.strokeStyle = look.dark; ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        for (let x = W.front - 16; x > W.back; x -= 6) { ctx.moveTo(x, GLIDE_Y + 3); ctx.lineTo(x - 7, GLIDE_Y - 5); }
+        ctx.stroke();
+        break;
+    }
+    ctx.restore();
+    shade(ctx, S, pts, GLIDE_Y + 0.5);
+    shine(ctx, S, W.up.slice(2, 10).map(([x, y]) => [x, y + 1.2]).concat(W.up.slice(2, 10).reverse().map(([x, y]) => [x, y + 2.2])));
+    shape(ctx, S, pts, null); // inktrand nog een keer over het patroon
+    // klemmetjes waar de stokjes de vleugel vasthouden
+    for (const [mx] of MOUNT) shape(ctx, S, rrect(mx + 1.5, GLIDE_Y - 0.5, 3.5, 2.6, 0.8), look.frame || '#7a5a3a', { lw: 0.9 });
     ctx.restore();
   }
   // sharp()-paren en losse punten tot één lijst

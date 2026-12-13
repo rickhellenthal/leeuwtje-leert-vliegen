@@ -373,8 +373,10 @@
     if (cat === 'sled') { box = [2, 2, 70, 24]; draw = () => KH.lionParts.drawSled(ctx, look); }
     else if (cat === 'rocket') { box = [-10, 0, 70, 30]; draw = () => KH.lionParts.rocketShape(ctx, look, true, t); }
     else if (cat === 'wings') {
-      box = look.type === 'sail' ? [-13, -50, 96, 46] : [-26, -40, 92, 74];
-      draw = () => KH.lionParts.drawWings(ctx, look, t, false);
+      // vlieger: alleen de vleugel (met staartje), passend in het plaatje
+      const span = (look.len || 60) + (look.tail ? 16 : 0);
+      box = [8 - span / 2, -50, span + 10, 30];
+      draw = () => KH.lionParts.drawWings(ctx, look, 0, false);
     } else { box = [2, -22, 100, 60]; draw = () => KH.drawLionFigure(ctx, { t }); }
     const k = Math.min(w / box[2], h / box[3]) * 0.85;
     ctx.save();
