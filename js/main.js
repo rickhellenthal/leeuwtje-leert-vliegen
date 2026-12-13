@@ -86,6 +86,19 @@
         newRecords.push(`De ${ob.name} heeft schade — die blijft staan!`);
       }
     }
+    r.duration = Math.max(r.duration || 0, res.duration);
+    // Mijlpalen: elk gehaald doel levert eenmalig munten op
+    const value = { distance: res.distance, height: res.height, speed: res.kmh, duration: res.duration };
+    for (const m of KH.milestones) {
+      m.goals.forEach((goal, i) => {
+        const id = `${m.key}-${i}`;
+        if (save.milestones[id] || value[m.key] < goal) return;
+        save.milestones[id] = save.day;
+        const reward = KH.milestoneReward(i);
+        res.lines.push({ label: `🏅 Mijlpaal: ${goal} ${m.unit} ${m.verb}!`, amount: reward });
+        res.total += reward;
+      });
+    }
     save.money += res.total;
     save.totalCoins += flight.stats.coins;
     KH.ui.renderResults(res, save, newRecords);
@@ -104,6 +117,10 @@
     goShop();
   };
   window.addEventListener('keydown', (e) => {
+    if (KH.ui.boardOpen) {
+      if (e.code === 'Escape') KH.ui.closeBoard();
+      return;
+    }
     if (KH.ui.catalogOpen) {
       if (e.code === 'ArrowLeft') KH.ui.turnPage(-1);
       else if (e.code === 'ArrowRight') KH.ui.turnPage(1);

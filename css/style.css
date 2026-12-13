@@ -421,3 +421,57 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .hint-paper.show { transform: translate(-50%, 22px) rotate(-1deg); }
 .menu-zone { top: 10%; bottom: 10%; }
 .booklet .page.flip-sheet { position: absolute; flex: none; }
+
+/* uitlegbriefje: komt van linksonder, hoogte groeit soepel mee */
+.hint-paper {
+  left: 28px; bottom: 28px; width: min(460px, 42vw); overflow: hidden;
+  padding: 16px 24px 22px 64px;
+  transform: translateX(calc(-100% - 60px)) rotate(-6deg);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.1), height 0.28s ease;
+}
+.hint-paper.show { transform: translateX(0) rotate(-1.5deg); }
+.hint-inner { display: block; }
+
+/* ---------- mijlpalen: klembord op tafel ---------- */
+#board { background: rgba(10,6,2,0.5); }
+#board.thrown { animation: dim-table 0.35s ease-out both; }
+#board.thrown .clipboard { animation: throw-book 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+#board.closing { animation: undim-table 0.36s ease-in both; }
+#board.closing .clipboard { animation: toss-book 0.36s cubic-bezier(0.5, 0, 0.8, 0.4) both; }
+.clipboard {
+  position: relative; width: min(820px, calc(100vw - 80px)); max-height: 94vh;
+  background: linear-gradient(160deg, #a88a5a, #8a6c40); border-radius: 18px; padding: 46px 26px 26px;
+  box-shadow: 0 3px 0 #6a522e, 0 22px 50px rgba(0,0,0,0.5);
+}
+.clip {
+  position: absolute; top: -18px; left: 50%; transform: translateX(-50%); width: 190px; height: 58px; z-index: 2;
+  background: linear-gradient(180deg, #e9ebee, #a9adb3 60%, #8a8e94); border-radius: 10px 10px 6px 6px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.35), inset 0 2px 0 rgba(255,255,255,0.7);
+}
+.clip::after { content: ''; position: absolute; left: 50%; top: 10px; width: 46px; height: 14px; transform: translateX(-50%); border-radius: 8px; background: #6e7278; box-shadow: inset 0 2px 3px rgba(0,0,0,0.5); }
+.board-paper { padding: 26px 26px 26px 66px; max-height: calc(94vh - 80px); overflow: auto; }
+.board-paper h2 { font-size: 42px; text-align: center; margin: 0; }
+.board-sub { text-align: center; margin: 0 0 14px; color: #6a5a48; font-size: 14px; }
+.board-grid { display: grid; grid-template-columns: 120px repeat(7, minmax(0, 1fr)); gap: 8px; align-items: center; }
+.ms-label { display: flex; align-items: center; gap: 6px; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 15px; color: #2e261e; }
+.ms-label .ms-icon { width: 28px; height: 28px; flex: none; }
+.ms-tile {
+  position: relative; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border: 2.2px solid #3e3328; border-radius: 255px 10px 225px 10px / 10px 225px 10px 255px;
+  background: rgba(62,51,40,0.06); color: rgba(46,38,30,0.45); transform: rotate(var(--tilt, 0deg));
+  transition: background 0.12s;
+}
+.ms-tile:hover { background: rgba(140,200,225,0.35); }
+.ms-tile .ms-icon { width: 52%; height: 52%; }
+.ms-tile b { font-size: 12.5px; color: #2e261e; white-space: nowrap; }
+.ms-tile small { font-size: 10.5px; white-space: nowrap; color: #8a6418; }
+.ms-tile.done { background: rgba(124,196,67,0.3); color: #2e261e; }
+.ms-tile.done small { color: #2d6a1a; font-weight: bold; }
+.board-close, .board-close:hover:not(:disabled), .board-close:active:not(:disabled) {
+  position: absolute; top: 30px; right: -22px; padding: 12px 22px 16px; font-size: 24px; font-weight: bold;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; color: #3a2414;
+  background: #f5a142; border: 0; border-radius: 2px; transform: rotate(5deg); box-shadow: 0 6px 12px rgba(0,0,0,0.35); z-index: 3;
+}
+.board-close:hover:not(:disabled) { background: #ffb459; transform: rotate(3deg) translateY(-3px); }
+#menu-paper .menu-item:not(.launch):not(.minor) { font-size: 26px; }
+.hint-paper { bottom: 10px; width: min(420px, 40vw); }

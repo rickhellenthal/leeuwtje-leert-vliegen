@@ -53,12 +53,13 @@
     <div class="menu-zone">
       <nav class="menu-paper paper" id="menu-paper">
         <button id="btn-launch" class="menu-item launch" data-hint-title="Klaar?" data-hint="Klik om Leeuwtje van de schans te laten springen!">Klaar?</button>
+        <button id="btn-milestones" class="menu-item" data-hint-title="Mijlpalen" data-hint="Bekijk welke doelen je al hebt gehaald. Elke mijlpaal levert eenmalig munten op.">Mijlpalen</button>
         <button id="btn-reset" class="menu-item minor" data-hint-title="Opnieuw beginnen" data-hint="Begin helemaal opnieuw op dag 1. Je munten, upgrades en spullen ben je dan kwijt.">Opnieuw beginnen</button>
       </nav>
     </div>
 
     <!-- Uitlegpapiertje: schuift van onderen in beeld bij wat je aanwijst -->
-    <div class="hint-paper paper" id="hint-paper"><b id="hint-title"></b><p id="hint-text"></p></div>
+    <div class="hint-paper paper" id="hint-paper"><div class="hint-inner" id="hint-inner"><b id="hint-title"></b><p id="hint-text"></p></div></div>
   </div>
 
   <!-- Catalogus: één soort tegelijk, vier items per opengeslagen boek -->
@@ -74,6 +75,19 @@
         <span class="staple top"></span><span class="staple bottom"></span>
         <button class="page-turn" id="cat-next" title="Volgende (→)">▶</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Mijlpalen: een klembord op tafel -->
+  <div id="board" class="overlay hidden">
+    <div class="clipboard">
+      <div class="clip"></div>
+      <div class="board-paper paper">
+        <h2 class="hand">Mijlpalen</h2>
+        <p class="board-sub" id="board-sub"></p>
+        <div id="board-grid" class="board-grid"></div>
+      </div>
+      <button class="board-close" id="board-close" title="Terug (Esc)">Terug</button>
     </div>
   </div>
 

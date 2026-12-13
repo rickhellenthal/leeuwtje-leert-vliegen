@@ -45,7 +45,7 @@
       this.crashed = false;
       this.time = 0;
       this.groundTime = 0;
-      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {} };
+      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {}, airTime: 0 };
       this.pickups = [];
       this.generatedTo = 30;
       this.particles = [];
@@ -100,6 +100,7 @@
     }
 
     stepAir(dt, input) {
+      if (this.height > 0.3) this.stats.airTime += dt; // vluchtduur: alleen echt in de lucht
       const g = C.gravity;
       let speed = this.speed;
       const phi = Math.atan2(this.vy, this.vx);
@@ -341,7 +342,8 @@
         lines.push({ label: `${ob.name} gesloopt!`, amount: ob.bonus });
       }
       const total = lines.reduce((t, l) => t + l.amount, 0);
-      return { lines, total, distance, height, kmh, crashed: this.crashed };
+      const duration = Math.floor(s.airTime);
+      return { lines, total, distance, height, kmh, duration, crashed: this.crashed };
     }
   }
 

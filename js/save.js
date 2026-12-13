@@ -16,7 +16,8 @@ KH.newSave = function () {
     equipped,
     damage: {},          // id van obstakel → opgelopen schade (blijft over dagen heen staan)
     timesBroken: {},     // id van obstakel → hoe vaak gesloopt
-    records: { distance: 0, height: 0, speed: 0 },
+    records: { distance: 0, height: 0, speed: 0, duration: 0 },
+    milestones: {},      // 'afstand-2' → dag waarop behaald
     totalCoins: 0,
   };
 };
@@ -36,6 +37,7 @@ KH.loadSave = function () {
       records: { ...fresh.records, ...data.records },
       damage: { ...data.damage },
       timesBroken: { ...data.timesBroken },
+      milestones: { ...data.milestones },
     };
   } catch (e) {
     console.warn('Opslag kon niet geladen worden', e);

@@ -46,8 +46,19 @@
       const el = e.target.closest('[data-hint]');
       if (!el) return;
       clearTimeout(hintTimer);
-      $('hint-title').textContent = el.dataset.hintTitle || '';
+      const title = el.dataset.hintTitle || '';
+      if ($('hint-title').textContent === title && $('hint-text').textContent === el.dataset.hint && paper.classList.contains('show')) return;
+      const wasShown = paper.classList.contains('show');
+      $('hint-title').textContent = title;
       $('hint-text').textContent = el.dataset.hint;
+      // hoogte soepel laten meegroeien/krimpen met de tekst
+      const cs = getComputedStyle(paper);
+      const h = $('hint-inner').offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      if (!wasShown) { paper.style.transition = 'none'; paper.style.height = h + 'px'; void paper.offsetHeight; paper.style.transition = ''; }
+      else {
+        paper.style.height = h + 'px';
+        $('hint-inner').animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+      }
       paper.classList.add('show');
     });
     shop.addEventListener('mouseout', (e) => {
@@ -95,6 +106,7 @@
     let done = false;
     const cleanup = () => { if (done) return; done = true; cover.remove(); lift.remove(); land.remove(); flip = null; };
     a1.onfinish = () => {
+      if (done) return; // vangnet heeft al opgeruimd
       lift.style.visibility = 'hidden';
       land.style.visibility = 'visible';
       const a2 = land.animate([
@@ -102,12 +114,22 @@
         { transform: 'rotateY(0deg)', filter: 'brightness(1)' },
       ], { duration: half, easing: 'ease-out', fill: 'forwards' });
       a2.onfinish = cleanup;
-      flip.anim = a2;
+      if (flip) flip.anim = a2;
     };
     // vangnet: ook als de animatie-signalen niet komen (bijv. verborgen tabblad), altijd opruimen
     const safety = setTimeout(cleanup, half * 2 + 200);
     flip = { anim: a1, finish: () => { clearTimeout(safety); cleanup(); } };
   }
+
+  // Getekende icoontjes voor de mijlpalen (eigen ontwerp, inktlijnen)
+  const MS_ICON = {
+    distance: '<path d="M3 34h34"/><path d="M5 32 Q17 2 30 27" stroke-dasharray="3 3"/><path d="M31 34V16l7 3.5-7 3.5"/>',
+    height: '<path d="M2 35 L14 15 L21 24 L26 18 L38 35Z"/><path d="M31 13V2M27 6l4-4 4 4"/>',
+    speed: '<path d="M5 30 A15 15 0 1 1 35 30"/><path d="M20 30 L29 16"/><circle cx="20" cy="30" r="2.2"/><path d="M9 21l2 1M20 15v2M31 21l-2 1"/>',
+    duration: '<circle cx="20" cy="23" r="13"/><path d="M20 23V14M20 23l6 4M16 5h8M20 5v5"/>',
+  };
+  const msIcon = (key) => `<svg viewBox="0 0 40 40" class="ms-icon" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${MS_ICON[key]}</svg>`;
+  const boardState = { open: false };
 
   KH.ui = {
     show(name) {
@@ -214,6 +236,57 @@
       }
     },
 
+    // ---------- mijlpalen: klembord ----------
+    get boardOpen() { return boardState.open; },
+    openBoard() {
+      boardState.open = true;
+      $('hint-paper').classList.remove('show');
+      this.renderBoard();
+      const el = $('board');
+      clearTimeout(this._boardTimer);
+      el.classList.remove('hidden', 'thrown', 'closing');
+      void el.offsetWidth;
+      el.classList.add('thrown');
+    },
+    closeBoard() {
+      boardState.open = false;
+      const el = $('board');
+      el.classList.remove('thrown');
+      el.classList.add('closing');
+      clearTimeout(this._boardTimer);
+      this._boardTimer = setTimeout(() => {
+        if (boardState.open) return;
+        el.classList.remove('closing');
+        el.classList.add('hidden');
+      }, 380);
+    },
+    renderBoard() {
+      const save = currentSave;
+      const grid = $('board-grid');
+      grid.innerHTML = '';
+      let done = 0, total = 0;
+      for (const m of KH.milestones) {
+        const label = document.createElement('div');
+        label.className = 'ms-label';
+        label.innerHTML = `${msIcon(m.key)}<span>${m.label}</span>`;
+        grid.appendChild(label);
+        m.goals.forEach((goal, i) => {
+          total++;
+          const got = save.milestones[`${m.key}-${i}`];
+          if (got) done++;
+          const tile = document.createElement('div');
+          tile.className = 'ms-tile' + (got ? ' done' : '');
+          tile.style.setProperty('--tilt', `${((i * 7 + m.goals.length) % 5 - 2) * 0.6}deg`);
+          tile.title = got
+            ? `Gehaald op dag ${got}: ${goal} ${m.unit} ${m.verb}`
+            : `Vlieg in één vlucht ${goal} ${m.unit} ${m.verb} voor 🪙 ${fmt(KH.milestoneReward(i))}`;
+          tile.innerHTML = `${msIcon(m.key)}<b>${fmt(goal)} ${m.unit}</b><small>${got ? '✔ gehaald' : '🪙 ' + fmt(KH.milestoneReward(i))}</small>`;
+          grid.appendChild(tile);
+        });
+      }
+      $('board-sub').textContent = `${done} van de ${total} gehaald · Haal een doel in één vlucht en krijg er munten voor.`;
+    },
+
     // ---------- catalogus: één soort, vier items per opengeslagen boek ----------
     openCatalog(cat) {
       catalogState.open = true;
@@ -247,7 +320,9 @@
     turnPage(dir) {
       const pages = Math.ceil(KH.catalog[catalogState.cat].items.length / 4);
       if (pages < 2) return;
-      catalogState.page = (catalogState.page + dir + pages) % pages;
+      const next = catalogState.page + dir;
+      if (next < 0 || next >= pages) return; // niet rondlopen: eerste en laatste pagina blijven duidelijk
+      catalogState.page = next;
       pageFlip(dir, () => this.renderCatalog());
     },
 
@@ -258,8 +333,8 @@
       const pages = Math.ceil(c.items.length / 4);
       $('cat-title').textContent = c.label;
       $('cat-money').textContent = fmt(save.money);
-      $('cat-prev').style.visibility = pages > 1 ? 'visible' : 'hidden';
-      $('cat-next').style.visibility = pages > 1 ? 'visible' : 'hidden';
+      $('cat-prev').style.visibility = page > 0 ? 'visible' : 'hidden';
+      $('cat-next').style.visibility = page < pages - 1 ? 'visible' : 'hidden';
       const items = c.items.slice(page * 4, page * 4 + 4);
       for (const [el, pair] of [[$('cat-left'), items.slice(0, 2)], [$('cat-right'), items.slice(2, 4)]]) {
         el.innerHTML = '';
@@ -337,6 +412,9 @@
   };
 
   $('cat-close').onclick = () => KH.ui.closeCatalog();
+  $('btn-milestones').onclick = () => KH.ui.openBoard();
+  $('board-close').onclick = () => KH.ui.closeBoard();
+  $('board').addEventListener('click', (e) => { if (e.target.id === 'board') KH.ui.closeBoard(); });
   setupHints();
   $('cat-prev').onclick = () => KH.ui.turnPage(-1);
   $('cat-next').onclick = () => KH.ui.turnPage(1);

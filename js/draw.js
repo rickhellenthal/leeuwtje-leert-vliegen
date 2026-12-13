@@ -4,6 +4,8 @@
   const hash = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
+  // Inktlijnen (zoals Leeuwtje): voor de schans en de muntjes
+  const INK = '#2a1d14';
 
   class Renderer {
     constructor(canvas) {
@@ -265,43 +267,58 @@
       }
     }
 
+    // dikte van de inktlijn: groeit iets mee met de zoom
+    get inkW() { return clamp(this.cam.s * 0.07, 1.6, 3.2); }
+
+    // Lijn met inktrand: eerst dik in inkt, dan smaller in de kleur
+    inkLine(draw, width, color) {
+      const ctx = this.ctx;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = INK; ctx.lineWidth = width + this.inkW * 2; draw(); ctx.stroke();
+      ctx.strokeStyle = color; ctx.lineWidth = width; draw(); ctx.stroke();
+    }
+
     drawRamp(f) {
       const ctx = this.ctx;
       const s = this.cam.s;
       const pts = f.ramp.points;
-      // steunpalen
-      ctx.strokeStyle = '#6b4a2b';
-      ctx.lineWidth = Math.max(1.5, 0.35 * s);
+      // steunpalen met inktrand
+      this.inkLine(() => {
+        ctx.beginPath();
+        for (let i = 10; i < pts.length; i += 14) {
+          const p = pts[i];
+          if (p.y < 0.5) continue;
+          ctx.moveTo(this.sx(p.x), this.sy(p.y));
+          ctx.lineTo(this.sx(p.x), this.sy(0));
+        }
+      }, Math.max(2, 0.35 * s), '#7a5232');
+      // dwarsbalkjes tussen de palen
+      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, this.inkW * 0.7);
       ctx.beginPath();
-      for (let i = 10; i < pts.length; i += 14) {
-        const p = pts[i];
-        if (p.y < 0.5) continue;
-        ctx.moveTo(this.sx(p.x), this.sy(p.y));
-        ctx.lineTo(this.sx(p.x), this.sy(0));
+      for (let i = 10; i + 14 < pts.length; i += 14) {
+        const p = pts[i], q = pts[i + 14];
+        if (p.y < 2 || q.y < 2) continue;
+        ctx.moveTo(this.sx(p.x), this.sy(p.y * 0.35)); ctx.lineTo(this.sx(q.x), this.sy(q.y * 0.7));
       }
       ctx.stroke();
-      // baan
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      const path = () => {
+      // baan: inkt, hout, lichte bovenkant
+      const path = (dy = 0.4) => {
         ctx.beginPath();
-        pts.forEach((p, i) => (i ? ctx.lineTo(this.sx(p.x), this.sy(p.y - 0.4)) : ctx.moveTo(this.sx(p.x), this.sy(p.y - 0.4))));
+        pts.forEach((p, i) => (i ? ctx.lineTo(this.sx(p.x), this.sy(p.y - dy)) : ctx.moveTo(this.sx(p.x), this.sy(p.y - dy))));
       };
-      ctx.strokeStyle = '#7a5230';
-      ctx.lineWidth = Math.max(3, 0.9 * s);
-      path(); ctx.stroke();
-      ctx.strokeStyle = '#b07c48';
-      ctx.lineWidth = Math.max(1.5, 0.35 * s);
-      path(); ctx.stroke();
-      // boomstamringen
+      this.inkLine(() => path(), Math.max(3, 0.9 * s), '#a06a3a');
+      ctx.strokeStyle = '#d29d62';
+      ctx.lineWidth = Math.max(1.2, 0.25 * s);
+      path(0.15); ctx.stroke();
+      // plankjes
       if (s > 5) {
-        ctx.fillStyle = '#5e3d20';
-        for (let i = 4; i < pts.length; i += 8) {
+        ctx.strokeStyle = 'rgba(42,29,20,0.6)'; ctx.lineWidth = Math.max(1, this.inkW * 0.5);
+        ctx.beginPath();
+        for (let i = 4; i < pts.length; i += 5) {
           const p = pts[i];
-          ctx.beginPath();
-          ctx.arc(this.sx(p.x), this.sy(p.y - 0.4), 0.12 * s, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.moveTo(this.sx(p.x), this.sy(p.y - 0.85)); ctx.lineTo(this.sx(p.x), this.sy(p.y + 0.05));
         }
+        ctx.stroke();
       }
     }
 
@@ -404,6 +421,7 @@
           const sq = Math.abs(Math.cos(t * 3 + p.x));
           ctx.fillStyle = '#e0a800';
           ctx.beginPath(); ctx.ellipse(x, y, r * (0.3 + 0.7 * sq), r, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.4, this.inkW * 0.8); ctx.stroke();
           ctx.fillStyle = '#ffd23f';
           ctx.beginPath(); ctx.ellipse(x, y, r * (0.3 + 0.7 * sq) * 0.7, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
         } else if (p.type === 'balloon') {
