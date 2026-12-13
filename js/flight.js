@@ -59,12 +59,24 @@
       this.sled = KH.gear(save, 'sled');
       this.wings = KH.gear(save, 'wings');
       this.rocket = KH.gear(save, 'rocket');
+      this.payload = KH.gear(save, 'payload');
       this.looks = KH.looks(save);
       // Zwarte-Markt-upgrades (permanent)
-      const B = (id) => KH.bonusLevel(save, id);
+      const B = (id) => KH.bonusPct(save, id); // 0 / 0,05 / 0,10 / 0,15
       this.bonus = { geluk: B('geluk'), vacht: B('vacht'), stroomlijn: B('stroomlijn'), tank: B('tank'), magneet: B('magneet'), kop: B('kop') };
-      this.fuelMax = KH.meterValue(save, 'fuel') + 1.5 * this.bonus.tank;
+      this.fuelMax = KH.meterValue(save, 'fuel') * (1 + this.bonus.tank);
       this.fuel = this.fuelMax;
+      // Raketsoort: hold (vasthouden) | toggle (aan/uit) | oneshot (één keer aan, tot leeg) | shots (vier knallen)
+      this.rocketKind = this.rocket.kind || 'hold';
+      this.rocketOn = false;          // toggle en oneshot: brandt hij?
+      this.shotsLeft = this.rocket.shots || 0;
+      this.shotFuel = 0;              // knallers: brandstof van de knal die nu brandt
+      // Lading: hoeveel stuks er nog over zijn (afwerpen en trucjes)
+      this.payloadLeft = this.payload.count || 0;
+      this.drops = [];                // vallende lading
+      // Toetsen pas tellen als ze eerst losgelaten zijn (je start de vlucht ook met spatie)
+      this.boostHeld = true;
+      this.payloadHeld = true;
       this.phase = phase; // idle | ramp | air | done
       this.rampS = 0;
       this.placeOnRamp(0);
@@ -74,7 +86,7 @@
       this.crashed = false;
       this.time = 0;
       this.groundTime = 0;
-      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {}, airTime: 0 };
+      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0 };
       this.pickups = [];
       this.generatedTo = 30;
       this.particles = [];
@@ -84,6 +96,14 @@
 
     get speed() { return Math.hypot(this.vx, this.vy); }
     get height() { return Math.max(0, this.y - R); } // hoogte van de buik boven de grond
+    // Gewicht van de lading: Leeuwtje wordt zwaarder, dus lift, weerstand en raket werken minder hard.
+    // Afgeworpen lading maakt hem weer lichter.
+    get mass() {
+      const p = this.payload;
+      if (!p.weight) return 1;
+      const share = p.kind === 'drop' ? this.payloadLeft / p.count : 1;
+      return 1 + p.weight * share;
+    }
 
     // Zet Leeuwtje op de schans op afstand s; zijn middelpunt ligt R boven de baan (loodrecht).
     placeOnRamp(s) {
@@ -104,6 +124,7 @@
       if (this.phase === 'ramp') this.stepRamp(dt);
       else if (this.phase === 'air') this.stepAir(dt, input);
       this.stepParticles(dt);
+      this.stepDrops(dt);
       this.stepLooseSled(dt);
       this.shake = Math.max(0, this.shake - dt * 3);
       for (const m of this.messages) m.life -= dt;
@@ -117,7 +138,7 @@
       // snelheid uit de diepste val tot nu toe: omhoog over het lengte-deel kost geen snelheid
       this.rampMinY = Math.min(this.rampMinY ?? this.ramp.top, this.rampY);
       const drop = Math.max(0, this.ramp.top - this.rampMinY);
-      const v = (Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * this.rampS) + 1) * (this.sled.boost || 1) * (1 + 0.05 * this.bonus.vacht);
+      const v = (Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * this.rampS) + 1) * (this.sled.boost || 1) * (1 + this.bonus.vacht);
       // Op de schans schuift Leeuwtje zichtbaar wat sneller op dan zijn echte snelheid (vlotter gevoel);
       // dat extraatje loopt af naar 0 bij de rand, zodat de overgang naar de vlucht soepel is.
       const visual = 1 + C.rampVisualBoost * (1 - this.rampS / this.ramp.length);
@@ -165,26 +186,31 @@
         let cl;
         if (abs < C.stallAngle) cl = Math.sin(2 * aoa);
         else cl = Math.sign(aoa) * Math.sin(2 * C.stallAngle) * Math.max(0, 1 - (abs - C.stallAngle) / 0.7);
-        const lift = this.wings.lift * speed * speed * cl;
+        const m = this.mass;
+        const lift = (this.wings.lift * speed * speed * cl) / m;
         ax += (-this.vy / speed) * lift;
         ay += (this.vx / speed) * lift;
 
         // Luchtweerstand tegen de bewegingsrichting in
         const sinA = Math.sin(aoa);
-        const cd = (C.body.drag + this.wings.drag + C.inducedDrag * sinA * sinA * (0.3 + this.wings.lift * 25)) * (1 - 0.1 * this.bonus.stroomlijn);
-        const drag = cd * speed * speed;
+        const cd = (C.body.drag + this.wings.drag + C.inducedDrag * sinA * sinA * (0.3 + this.wings.lift * 25)) * (1 - this.bonus.stroomlijn);
+        const drag = (cd * speed * speed) / m;
         ax -= (this.vx / speed) * drag;
         ay -= (this.vy / speed) * drag;
       }
 
       // Raket
-      this.boosting = canControl && input.boost && this.rocket.thrust > 0 && this.fuel > 0;
+      this.stepRocket(dt, input, canControl);
       if (this.boosting) {
-        this.fuel = Math.max(0, this.fuel - dt * this.rocket.burn);
-        ax += Math.cos(this.angle) * this.rocket.thrust;
-        ay += Math.sin(this.angle) * this.rocket.thrust;
-        if (Math.random() < 0.7) this.spawnFlame();
+        const th = this.rocket.thrust / this.mass;
+        ax += Math.cos(this.angle) * th;
+        ay += Math.sin(this.angle) * th;
+        if (Math.random() < (this.rocketKind === 'shots' ? 1 : 0.7)) this.spawnFlame();
       }
+      // Lading gebruiken (Shift of E)
+      const payPress = input.payload && !this.payloadHeld;
+      this.payloadHeld = input.payload;
+      if (payPress && canControl) this.usePayload();
 
       const prevX = this.x;
       this.vx += ax * dt;
@@ -227,6 +253,115 @@
       }
     }
 
+    // Raket bedienen met spatie, per soort anders. Zet this.boosting en verbruikt brandstof.
+    stepRocket(dt, input, canControl) {
+      const rk = this.rocket;
+      const press = input.boost && !this.boostHeld;
+      this.boostHeld = input.boost;
+      this.boosting = false;
+      if (!(rk.thrust > 0) || !canControl) { this.rocketOn = false; return; }
+      switch (this.rocketKind) {
+        case 'toggle':
+          if (press && this.fuel > 0) {
+            this.rocketOn = !this.rocketOn;
+            this.messages.push({ text: this.rocketOn ? 'Aan!' : 'Uit', life: 0.7 });
+          }
+          this.boosting = this.rocketOn && this.fuel > 0;
+          break;
+        case 'oneshot':
+          if (press && !this.rocketOn && this.fuel > 0) {
+            this.rocketOn = true;
+            this.messages.push({ text: 'Daar gaat-ie!', life: 1 });
+          }
+          this.boosting = this.rocketOn && this.fuel > 0;
+          break;
+        case 'shots': {
+          const per = this.fuelMax / rk.shots;
+          if (press && this.shotFuel <= 0 && this.shotsLeft > 0) {
+            this.shotsLeft--;
+            this.stats.shotsUsed++;
+            this.shotFuel = per;
+            this.shake = Math.max(this.shake, 0.45);
+            this.messages.push({ text: 'PANG!', life: 0.6, big: true });
+          }
+          this.boosting = this.shotFuel > 0;
+          if (this.boosting) this.shotFuel = Math.max(0, this.shotFuel - dt * rk.burn);
+          this.fuel = this.shotsLeft * per + this.shotFuel;
+          return;
+        }
+        default:
+          this.boosting = input.boost && this.fuel > 0;
+      }
+      if (this.boosting) this.fuel = Math.max(0, this.fuel - dt * rk.burn);
+      if (this.fuel <= 0) this.rocketOn = false;
+    }
+
+    // ---- lading ----
+    usePayload() {
+      const p = this.payload;
+      if (this.payloadLeft <= 0) return;
+      if (p.kind === 'drop') {
+        this.payloadLeft--;
+        this.drops.push({ x: this.x - 0.6, y: this.y - 0.9, vx: this.vx * 0.9, vy: Math.min(this.vy, 0) - 1, fromH: this.height, spin: rand(-6, 6), angle: 0 });
+      } else if (p.kind === 'trick') {
+        this.payloadLeft--;
+        if (p.effect === 'jump') {
+          this.vy = Math.max(this.vy, 0) + 22;
+          this.onGround = false;
+          this.y = Math.max(this.y, R + 0.05);
+          this.spawnDust(10);
+          this.messages.push({ text: 'Boing!', life: 1.2, big: true });
+        } else if (p.effect === 'gust') {
+          const sp = this.speed || 1;
+          const dirX = this.speed > 1 ? this.vx / sp : 1, dirY = this.speed > 1 ? this.vy / sp : 0;
+          this.vx += dirX * 22; this.vy += dirY * 22 + 4;
+          for (let i = 0; i < 18; i++) this.particles.push({ x: this.x - 3 + rand(-1, 1), y: this.y + rand(-2, 2), vx: this.vx + rand(4, 14), vy: rand(-2, 2), life: rand(0.3, 0.7), maxLife: 0.7, size: rand(0.15, 0.3), color: '#ffffff', g: 0 });
+          this.messages.push({ text: 'Wiiiieeesj!', life: 1.2, big: true });
+        }
+      }
+    }
+
+    // Vallende lading: raakt de grond (munten, meer bij hogere val) of een obstakel (schade)
+    stepDrops(dt) {
+      if (!this.drops.length) return;
+      const p = this.payload;
+      for (const d of this.drops) {
+        d.vy -= C.gravity * dt;
+        d.vx *= 1 - 0.05 * dt;
+        const prevX = d.x;
+        d.x += d.vx * dt; d.y += d.vy * dt;
+        d.angle += d.spin * dt;
+        for (const ob of KH.obstacles) {
+          if (d.done || this.isBroken(ob)) continue;
+          const front = ob.x - ob.width / 2, back = ob.x + ob.width / 2;
+          if (d.y < ob.height && ((prevX < front && d.x >= front) || (d.x >= front && d.x <= back))) {
+            d.done = true;
+            this.stats.payloadHits++;
+            const dmg = Math.round(p.dmg * (1 + this.bonus.kop));
+            const left = this.obstacleHp(ob);
+            this.stats.damage[ob.id] = (this.stats.damage[ob.id] || 0) + Math.min(dmg, left);
+            this.shake = Math.max(this.shake, 0.6);
+            this.spawnSplat(d, 16);
+            if (dmg >= left) {
+              this.stats.broken.push(ob.id);
+              this.spawnDebris(ob);
+              this.messages.push({ text: `Voltreffer! ${ob.name} gesloopt! +${ob.bonus}`, life: 3, big: true });
+            } else {
+              this.messages.push({ text: `Voltreffer! −${dmg}`, life: 1.6, big: true });
+            }
+          }
+        }
+        if (!d.done && d.y <= 0.3) {
+          d.done = true;
+          const coins = Math.floor(d.fromH * p.pay);
+          this.stats.payloadCoins += coins;
+          this.spawnSplat(d, 10);
+          if (coins > 0) this.messages.push({ text: `Plof! +${coins}`, life: 1.2 });
+        }
+      }
+      this.drops = this.drops.filter((d) => !d.done);
+    }
+
     trackStats() {
       const s = this.stats;
       s.maxX = Math.max(s.maxX, this.x);
@@ -247,7 +382,7 @@
         // Botsen alleen als Leeuwtje lager is dan de top: anders vlieg je er gewoon overheen.
         if (prevX < front && this.x >= front && this.height < ob.height) {
           const kmh = this.speed * 3.6;
-          const dmg = Math.round(kmh * KH.damagePerKmh * (1 + 0.5 * this.bonus.kop));
+          const dmg = Math.round(kmh * KH.damagePerKmh * (1 + this.bonus.kop));
           const left = this.obstacleHp(ob);
           this.stats.damage[ob.id] = (this.stats.damage[ob.id] || 0) + Math.min(dmg, left);
           this.shake = 1;
@@ -285,8 +420,9 @@
             this.pickups.push({ type: 'coin', x: cx + t * 22, y: h + (0.25 - t * t) * 12, taken: false });
           }
         }
-        if (Math.random() < 0.18) this.pickups.push({ type: 'balloon', x: x0 + rand(0, chunk), y: rand(4, maxH), taken: false, hue: Math.floor(rand(0, 360)) });
-        if (x0 > 80 && Math.random() < 0.12) this.pickups.push({ type: 'birds', x: x0 + rand(0, chunk), y: rand(6, maxH), taken: false });
+        const fx = this.payload.effect;
+        if (Math.random() < (fx === 'balloons' ? 0.32 : 0.18)) this.pickups.push({ type: 'balloon', x: x0 + rand(0, chunk), y: rand(4, maxH), taken: false, hue: Math.floor(rand(0, 360)) });
+        if (x0 > 80 && Math.random() < (fx === 'birds' ? 0.34 : 0.12)) this.pickups.push({ type: 'birds', x: x0 + rand(0, chunk), y: rand(6, maxH), taken: false });
         this.generatedTo += chunk;
       }
       if (this.pickups.length > 400) this.pickups = this.pickups.filter((p) => p.x > this.x - 200);
@@ -295,7 +431,7 @@
     collectPickups() {
       for (const p of this.pickups) {
         if (p.taken) continue;
-        const r = (p.type === 'coin' ? 2.6 : 3.8) * (1 + 0.5 * this.bonus.magneet);
+        const r = (p.type === 'coin' ? 2.6 : 3.8) * (1 + this.bonus.magneet);
         if (Math.abs(p.x - this.x) > r + 1 || Math.abs(p.y - this.y) > r + 1) continue;
         if (Math.hypot(p.x - this.x, p.y - this.y) > r) continue;
         p.taken = true;
@@ -304,7 +440,7 @@
           this.spawnSparkle(p.x, p.y, '#ffd23f', 6);
         } else if (p.type === 'balloon') {
           this.stats.balloons++;
-          this.vy = Math.max(this.vy, 0) + 16;
+          this.vy = Math.max(this.vy, 0) + (this.payload.effect === 'balloons' ? 26 : 16);
           this.spawnSparkle(p.x, p.y, `hsl(${p.hue},80%,60%)`, 12);
           this.messages.push({ text: 'Plop! Omhoog!', life: 1.2 });
         } else if (p.type === 'birds') {
@@ -356,6 +492,13 @@
         life: rand(0.2, 0.45), maxLife: 0.45, size: rand(0.25, 0.5), color: Math.random() < 0.5 ? '#ffb02e' : '#ff5a1f', g: -2,
       });
     }
+    spawnSplat(d, n) {
+      const col = { coconut: ['#7a4e2a', '#f4efe2'], melon: ['#e0482f', '#3f8a3a'], peanut: ['#d8b071', '#a07a40'] }[this.looks.payload.fruit] || ['#888', '#aaa'];
+      for (let i = 0; i < n; i++) {
+        const a = rand(0.2, Math.PI - 0.2), v = rand(3, 9);
+        this.particles.push({ x: d.x, y: Math.max(0.3, d.y), vx: Math.cos(a) * v + d.vx * 0.2, vy: Math.sin(a) * v, life: rand(0.5, 1), maxLife: 1, size: rand(0.2, 0.45), color: col[i % 2], g: 12, ground: true, square: true });
+      }
+    }
     spawnDust(n, atX = this.x) {
       for (let i = 0; i < n; i++) {
         this.particles.push({
@@ -394,15 +537,16 @@
         { label: 'Hoogte', value: height, unit: 'm', key: 'height', amount: Math.floor(height * P.height) },
         { label: 'Vluchtduur', value: Math.floor(s.airTime), unit: 's', key: 'duration', amount: 0 },
         { label: 'Topsnelheid', value: kmh, unit: 'km/u', key: 'speed', amount: Math.floor(kmh * P.speed) },
-        { label: 'Muntjes', value: s.coins, unit: '', key: 'coins', amount: s.coins * C.coinValue },
+        { label: 'Muntjes', value: s.coins, unit: '', key: 'coins', amount: s.coins * C.coinValue * (this.payload.effect === 'coins' ? 2 : 1) },
       ];
+      if (s.payloadCoins > 0) lines.push({ label: 'Afgeworpen lading', amount: s.payloadCoins });
       for (const id of s.broken) {
         const ob = KH.obstacles.find((o) => o.id === id);
         lines.push({ label: `${ob.name} gesloopt!`, amount: ob.bonus });
       }
       if (this.bonus.geluk) {
         const base = lines.reduce((t, l) => t + l.amount, 0);
-        const pct = KH.bonusShop.find((b) => b.id === 'geluk').pct * this.bonus.geluk;
+        const pct = Math.round(this.bonus.geluk * 100);
         lines.push({ label: `🐾 Gouden pootje +${pct}%`, amount: Math.floor((base * pct) / 100) });
       }
       const total = lines.reduce((t, l) => t + l.amount, 0);

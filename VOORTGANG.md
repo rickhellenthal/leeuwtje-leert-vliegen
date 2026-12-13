@@ -54,3 +54,22 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Stroomlijn → Snelheid, Zuinig → Zuinigheid
 - [x] Minder informatie: geen schadepunten, geen uitrusting-preview, geen uitleg bij de meters
 - [x] Compacte meters met rekensom rechtsboven; betaalbare vakjes groen, de rest rood
+
+## Versie 1.4
+- [x] Vliegers in twee soorten: **Zwevers** (veel lift, lang en hoog in de lucht) en **Snelvliegers** (weinig lift, gestroomlijnd, top met een raket). Snelvliegers zijn slank en spits getekend, met vaartstreepjes.
+- [x] Raketten in vier soorten: **Doorbranders** (spatie vasthouden), **Aan-uitraketten** (tik = aan/uit), **Eenmalers** (één tik, brandt tot leeg), **Knallers** (vier korte, harde knallen)
+- [x] Nieuwe raketten: Fluitketel, Stoomtrommel, Knalerwten, Donderbussen; Vuurwerkpakket en Bruisbesraket zijn nu eenmalers
+- [x] Vierde vak in de werkplaats: **Lading** (Shift of E). Afwerpen (kokosnoten, pinda's, watermeloenen: munten voor de valhoogte, schade aan obstakels), Gelukspakjes (muntenbuidel, vogelfluitje, ballonpomp), Trucjes (springveer, windzak). Lading weegt: Leeuwtje wordt trager bij lift, weerstand en raket.
+- [x] Catalogus per soort: elke soort heeft eigen bladzijden met uitleg, gekleurde tabjes bovenop het boekje om te springen, een labeltje met de soort op elke kaart en in de werkplaats; "geen …" is een knopje bovenaan
+- [x] HUD: soort raket met aan/uit-stand, vier vakjes voor knallers, en hoeveel lading er nog is
+- [x] Medailles: Voltreffer (raak een obstakel met lading) en Knaller (alle vier de knallen)
+- [x] Catalogus: alle kaarten even hoog; de uitleg van een soort staat (zonder rand) op de plek linksboven, alleen op de eerste bladzijde van die soort
+- [x] Economie: eerste sprong ± 30 munten (zonder mijlpalen). Prijzen lopen op zoals in Learn to Fly 2 (schanslengte daar 10 → 8.500): elke meterstap ± 1,85× duurder, 10 → ± 8.700. Mijlpalen 10 → 400, obstakelbonus 250 / 1.200, itemprijzen omlaag
+- [x] Zwarte Markt: elke upgrade bouwt op als 5% → 10% → 15% (alle zes, drie niveaus), met "nu / volgende" op het kaartje
+- [x] Favicon (leeuwenkopje met vliegbril) en getekende icoontjes op het menubriefje
+- [x] Catalogus: de uitleg van een soort is de hele linkerbladzijde (alleen op het eerste boek); soortlabel en "geen …"-knopje uit de kop
+- [x] Klik op een uitgerust item (of "Afdoen") om het af te doen; klik op een item dat je hebt om het uit te rusten
+- [x] Aan-uitraketten zijn doorbranders geworden; nu 6 doorbranders, 6 eenmalers (Vuurpijl, Limonaderaket, Vulkaanraket, Zonnevlam erbij) en 6 knallers (Klappertjes, Popcornknallers, Kanonskogels, Bliksembussen; 4–6 knallen)
+- [x] Vliegers: 10 zwevers en 10 snelvliegers; binnen een soort is elke volgende op alle balkjes minstens zo goed (ook bij raketten)
+- [x] Lading: elke kaart zegt in gewone woorden wat hij doet en hoe zwaar hij is (zweven, remmen en versnellen X% minder); uitleg over gewicht op de uitlegbladzijde. Afwerp-munten aangepast aan de nieuwe economie
+- [x] Alle prijzen mooi rond (1 / 1,5 / 2 / 2,5 / 3 / 3,5 / 4 / 5 / 6 / 7,5 × 10ⁿ)

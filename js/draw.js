@@ -62,6 +62,7 @@
       this.drawPickups(f);
       this.drawParticles(f);
       this.drawLooseSled(f);
+      this.drawDrops(f);
       this.drawLion(f);
       this.ox = 0; this.oy = 0; // HUD trilt niet mee
       if (showHud) { this.drawHud(f); this.drawGauges(f); }
@@ -628,6 +629,21 @@
       ctx.restore();
     }
 
+    // Vallende lading (zelfde schaal als Leeuwtje)
+    drawDrops(f) {
+      if (!f.drops || !f.drops.length) return;
+      const ctx = this.ctx;
+      const k = Math.max((this.cam.s * C.lionMeters) / 56, 1.1) * 1.4; // iets groter dan echt, anders zie je ze amper
+      for (const d of f.drops) {
+        ctx.save();
+        ctx.translate(this.sx(d.x), this.sy(d.y));
+        ctx.rotate(-d.angle);
+        ctx.scale(k, k);
+        KH.lionParts.fruitShape(ctx, f.looks.payload.fruit);
+        ctx.restore();
+      }
+    }
+
     drawLion(f) {
       const ctx = this.ctx;
       // ontwerp-eenheden → pixels: Leeuwtje is ± 56 eenheden = lionMeters lang, maar nooit kleiner dan ± 60 px
@@ -639,6 +655,8 @@
       KH.drawLionCentered(ctx, {
         t: f.time,
         ...f.looks,
+        payload: f.phase === 'air' ? f.looks.payload : null, // op de schans zit de slee in de weg
+        payloadLeft: f.payload.count ? f.payloadLeft : undefined,
         boosting: f.boosting,
         fast: f.speed > 30,
         crashed: f.crashed,
@@ -739,19 +757,46 @@
     drawHud(f) {
       const ctx = this.ctx;
       const pad = 16;
-      // Alleen de brandstof (als je een raket hebt); afstand en muntjes zie je pas op de uitslag.
+      // Alleen de brandstof (als je een raket hebt) en de lading; afstand en muntjes zie je pas op de uitslag.
+      let hudY = pad;
       if (f.rocket.thrust > 0) {
+        const sec = KH.sectionOf('rocket', f.rocket);
         ctx.fillStyle = 'rgba(40,25,10,0.55)';
-        ctx.beginPath(); ctx.roundRect(pad, pad, 230, 40, 12); ctx.fill();
-        const y = pad + 13;
-        ctx.font = 'bold 17px system-ui, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#fff';
-        ctx.fillText('🔥', pad + 12, y + 12);
-        ctx.fillStyle = 'rgba(255,255,255,0.25)';
-        ctx.fillRect(pad + 40, y, 178, 14);
-        ctx.fillStyle = f.fuel > 0 ? '#ff8a1f' : '#888';
-        ctx.fillRect(pad + 40, y, 178 * (f.fuel / f.fuelMax), 14);
+        ctx.beginPath(); ctx.roundRect(pad, hudY, 230, 52, 12); ctx.fill();
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#ffe6b0';
+        const state = f.rocketKind === 'toggle' ? (f.rocketOn && f.fuel > 0 ? ' · AAN' : ' · uit')
+          : f.rocketKind === 'oneshot' ? (f.rocketOn ? (f.fuel > 0 ? ' · brandt!' : ' · op') : ' · klaar') : '';
+        ctx.fillText(`${sec.icon} ${sec.label}${state}`, pad + 12, hudY + 17);
+        const y = hudY + 26;
+        if (f.rocketKind === 'shots') {
+          // vier vakjes: vol, (brandend) of leeg
+          const n = f.rocket.shots, w = (190 - (n - 1) * 6) / n;
+          for (let i = 0; i < n; i++) {
+            const x = pad + 14 + i * (w + 6);
+            ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x, y, w, 14);
+            const full = i < f.shotsLeft ? 1 : i === f.shotsLeft && f.shotFuel > 0 ? f.shotFuel / (f.fuelMax / n) : 0;
+            ctx.fillStyle = '#c084ff'; ctx.fillRect(x, y, w * full, 14);
+          }
+        } else {
+          ctx.fillStyle = 'rgba(255,255,255,0.25)';
+          ctx.fillRect(pad + 14, y, 202, 14);
+          ctx.fillStyle = f.fuel > 0 ? (f.boosting ? '#ffb02e' : '#ff8a1f') : '#888';
+          ctx.fillRect(pad + 14, y, 202 * (f.fuel / f.fuelMax), 14);
+        }
+        hudY += 60;
+      }
+      const pl = f.payload;
+      if (pl.kind === 'drop' || pl.kind === 'trick') {
+        const sec = KH.sectionOf('payload', pl);
+        ctx.fillStyle = 'rgba(40,25,10,0.55)';
+        ctx.beginPath(); ctx.roundRect(pad, hudY, 230, 30, 12); ctx.fill();
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = f.payloadLeft > 0 ? '#fff' : '#aaa';
+        ctx.fillText(`${sec.icon} ${pl.name}: ${f.payloadLeft}× (Shift)`, pad + 12, hudY + 15);
+        ctx.textBaseline = 'alphabetic';
       }
 
       // Volgend obstakel
@@ -790,7 +835,9 @@
         ctx.font = '16px system-ui, sans-serif';
         ctx.fillStyle = '#fff';
         ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.4)';
-        const tip = f.rocket.thrust > 0 ? '← → kantelen   ·   spatie = raket' : '← → kantelen (neus iets omhoog = zweven)';
+        const how = { hold: 'spatie vasthouden = raket', toggle: 'spatie = raket aan/uit', oneshot: 'spatie = raket aansteken (eenmalig)', shots: 'spatie = knal (4×)' }[f.rocketKind];
+        let tip = f.rocket.thrust > 0 ? `← → kantelen   ·   ${how}` : '← → kantelen (neus iets omhoog = zweven)';
+        if (f.payload.kind === 'drop' || f.payload.kind === 'trick') tip += '   ·   Shift = lading';
         ctx.strokeText(tip, this.W / 2, this.H - 30);
         ctx.fillText(tip, this.W / 2, this.H - 30);
         ctx.globalAlpha = 1;

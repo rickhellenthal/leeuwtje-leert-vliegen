@@ -4,6 +4,7 @@ KH.input = {
   get noseUp() { return this.keys.has('ArrowLeft') || this.keys.has('ArrowUp') || this.keys.has('KeyA') || this.keys.has('KeyW'); },
   get noseDown() { return this.keys.has('ArrowRight') || this.keys.has('ArrowDown') || this.keys.has('KeyD') || this.keys.has('KeyS'); },
   get boost() { return this.keys.has('Space'); },
+  get payload() { return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.keys.has('KeyE'); },
 };
 
 window.addEventListener('keydown', (e) => {

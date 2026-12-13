@@ -35,9 +35,47 @@
   // Uitleg per soort uitrusting (voor het uitlegpapiertje)
   const CAT_HINT = {
     sled: 'Hiermee glijdt Leeuwtje de schans af. Een betere slee gaat sneller. Zodra je van de schans af bent, vliegt de slee weg.',
-    wings: 'Hiermee zweeft Leeuwtje. Zweven houdt je langer in de lucht; snelheid betekent minder luchtweerstand.',
-    rocket: 'Houd spatie ingedrukt voor je raket. Kracht is hoe hard hij duwt, zuinigheid hoe lang je brandstof meegaat.',
+    wings: 'Hiermee zweeft Leeuwtje. Zwevers houden je lang in de lucht; snelvliegers snijden door de lucht en houden je vaart.',
+    rocket: 'Je raket bedien je met spatie. Er zijn vier soorten: doorbranders, aan-uitraketten, eenmalers en knallers.',
+    payload: 'Iets om mee te nemen. Afwerpen en trucjes gebruik je met Shift (of E); gelukspakjes werken vanzelf. Lading weegt wel wat.',
   };
+
+  // Een catalogus loopt per soort (sectie): elke soort begint op een eigen opengeslagen boek.
+  // spreads = [{ sec, cells (max 4: de uitleg van de soort of een item) }]
+  // Op het eerste boek van een soort staat de uitleg op de plek linksboven; daarna alleen items.
+  function spreadsOf(cat) {
+    const c = KH.catalog[cat];
+    const out = [];
+    for (const sec of KH.sections(cat)) {
+      // "geen …" staat bij soorten niet als kaart, maar als knopje bovenaan (zie renderCatalog)
+      const items = c.items.filter((it) => KH.sectionOf(cat, it).key === sec.key && !(c.sections && it.look.type === 'none'));
+      // de uitleg neemt de hele linkerbladzijde (twee plekken); null = plek die de uitleg al vult
+      const cells = c.sections ? ['desc', null, ...items] : items;
+      const parts = Math.ceil(cells.length / 4);
+      for (let i = 0; i < cells.length; i += 4) out.push({ sec, cells: cells.slice(i, i + 4), part: i / 4, parts });
+    }
+    return out;
+  }
+  // Lading in gewone woorden: wat doet hij, en hoeveel trager maakt het gewicht je?
+  function payloadWeight(it) {
+    const pct = Math.round((1 - 1 / (1 + it.weight)) * 100);
+    const label = it.weight <= 0.03 ? 'Heel licht' : it.weight <= 0.08 ? 'Licht' : it.weight <= 0.15 ? 'Middelzwaar' : 'Zwaar';
+    return { pct, label };
+  }
+  function payloadInfo(it) {
+    if (it.look.type === 'none') return '';
+    const w = payloadWeight(it);
+    const lighter = it.kind === 'drop' ? ' Elke worp maakt je lichter.' : '';
+    return `<p class="pl-info">🎯 ${it.does}</p><p class="pl-info pl-weight">⚖️ <b>${w.label}</b>: je zweeft, remt en versnelt ${w.pct}% minder.${lighter}</p>`;
+  }
+  KH.payloadWeight = payloadWeight;
+
+  // gekleurd labeltje met de soort (alleen bij categorieën met soorten)
+  function kindBadge(cat, it) {
+    if (!KH.catalog[cat].sections || it.look.type === 'none') return '';
+    const sec = KH.sectionOf(cat, it);
+    return `<span class="kind-badge" style="--kc:${sec.color}" title="${sec.how || sec.desc}">${sec.icon} ${sec.one || sec.label}</span>`;
+  }
 
   // Uitlegpapiertje: schuift van onderen in beeld bij alles met data-hint
   let hintTimer = null;
@@ -199,27 +237,21 @@
       this.renderMeters(save);
 
       // Uitrusting: 2×2 vakken met plaatje, naam en stats; klik om de catalogus te openen.
-      // Het vierde vak is (nog) leeg.
       const slots = $('slots');
       slots.innerHTML = '';
-      for (const cat of [...KH.catalogOrder, null]) {
+      for (const cat of KH.catalogOrder) {
         const box = document.createElement('div');
         box.className = 'slot';
-        if (!cat) {
-          box.classList.add('empty');
-          box.dataset.hintTitle = 'Nog leeg';
-          box.dataset.hint = 'Hier is nog plek. Misschien bedenkt Leeuwtje hier later nog iets voor.';
-          slots.appendChild(box);
-          continue;
-        }
         const c = KH.catalog[cat];
         const it = KH.gear(save, cat);
+        const sec = KH.sectionOf(cat, it);
         box.dataset.hintTitle = c.label;
         box.dataset.hint = `${CAT_HINT[cat]} Klik om de catalogus te openen.`;
-        box.dataset.hintItemName = it.name;
-        box.dataset.hintItem = it.desc;
+        box.dataset.hintItemName = it.name + (c.sections && it.look.type !== 'none' ? ` · ${sec.label}` : '');
+        box.dataset.hintItem = it.desc + (sec.how && it.look.type !== 'none' ? ` (${sec.how}.)` : '')
+          + (cat === 'payload' && it.look.type !== 'none' ? ` ${it.does} Gewicht: ${payloadWeight(it).label.toLowerCase()}, je zweeft, remt en versnelt ${payloadWeight(it).pct}% minder.` : '');
         box.innerHTML = `<canvas class="item-pic slot-pic" data-cat="${cat}" data-id="${it.id}"></canvas>
-          <div class="slot-body"><span class="slot-cat">${c.label}</span><b>${it.name}</b>${statBars(cat, it)}</div>`;
+          <div class="slot-body"><span class="slot-cat">${c.label}</span><b>${it.name}</b>${kindBadge(cat, it)}${cat === 'payload' ? payloadInfo(it) : statBars(cat, it)}</div>`;
         box.onclick = () => this.openCatalog(cat);
         slots.appendChild(box);
       }
@@ -422,14 +454,15 @@
         let pips = '';
         for (let k = 0; k < max; k++) pips += `<i class="${k < lvl ? 'on' : ''}"></i>`;
         el.innerHTML = `<span class="market-icon">${b.icon}</span><b>${b.name}</b><p>${b.desc}</p>
-          <div class="market-pips" title="${b.per} per niveau">${pips}</div>`;
+          <div class="market-pips" title="${KH.bonusSteps.slice(1).map((p) => b.sign + p + '%').join(' → ')} ${b.what}">${pips}</div>
+          <small class="market-now">${lvl ? `Nu ${b.sign}${KH.bonusSteps[lvl]}% ${b.what}` : 'Nog niet gekocht'}${lvl < max ? ` · volgende: ${b.sign}${KH.bonusSteps[lvl + 1]}%` : ''}</small>`;
         const btn = document.createElement('button');
         btn.className = 'market-buy';
         if (lvl >= max) { btn.textContent = 'Uitverkocht'; btn.disabled = true; }
         else {
           btn.textContent = `🌙 ${cost}`;
           btn.disabled = (save.moon || 0) < cost;
-          btn.title = btn.disabled ? 'Niet genoeg maanmunten' : `Kopen: ${b.per}`;
+          btn.title = btn.disabled ? 'Niet genoeg maanmunten' : `Kopen: ${b.sign}${KH.bonusSteps[lvl + 1]}% ${b.what}`;
           btn.onclick = () => {
             if (!handlers.buyBonus(b.id)) return;
             $('market-quote').textContent = ['Hehehe. Goede keus.', 'Niks tegen niemand zeggen, hè?', 'Pak aan. En je hebt mij nooit gezien.'][lvl % 3];
@@ -444,9 +477,8 @@
     openCatalog(cat) {
       catalogState.open = true;
       catalogState.cat = cat;
-      const items = KH.catalog[cat].items;
-      const idx = Math.max(0, items.findIndex((it) => it.id === currentSave.equipped[cat]));
-      catalogState.page = Math.floor(idx / 4);
+      const eq = currentSave.equipped[cat];
+      catalogState.page = Math.max(0, spreadsOf(cat).findIndex((sp) => sp.cells.some((it) => it && it.id === eq)));
       // het boekje wordt op tafel gegooid (animatie opnieuw starten)
       $('hint-paper').classList.remove('show');
       const el = $('catalog');
@@ -471,10 +503,18 @@
     },
     get catalogOpen() { return catalogState.open; },
     turnPage(dir) {
-      const pages = Math.ceil(KH.catalog[catalogState.cat].items.length / 4);
+      const pages = spreadsOf(catalogState.cat).length;
       if (pages < 2) return;
       const next = catalogState.page + dir;
       if (next < 0 || next >= pages) return; // niet rondlopen: eerste en laatste pagina blijven duidelijk
+      catalogState.page = next;
+      pageFlip(dir, () => this.renderCatalog());
+    },
+    // Naar de eerste bladzijde van een soort springen (tabjes bovenaan het boekje)
+    goSection(key) {
+      const next = spreadsOf(catalogState.cat).findIndex((sp) => sp.sec.key === key);
+      if (next < 0 || next === catalogState.page) return;
+      const dir = next > catalogState.page ? 1 : -1;
       catalogState.page = next;
       pageFlip(dir, () => this.renderCatalog());
     },
@@ -483,18 +523,45 @@
       const save = currentSave;
       const { cat, page } = catalogState;
       const c = KH.catalog[cat];
-      const pages = Math.ceil(c.items.length / 4);
+      const spreads = spreadsOf(cat);
+      const sp = spreads[page] || spreads[0];
+      const sec = sp.sec;
+      const pages = spreads.length;
       $('cat-prev').style.visibility = page > 0 ? 'visible' : 'hidden';
       $('cat-next').style.visibility = page < pages - 1 ? 'visible' : 'hidden';
-      const items = c.items.slice(page * 4, page * 4 + 4);
-      [[$('cat-left'), items.slice(0, 2)], [$('cat-right'), items.slice(2, 4)]].forEach(([el, pair], side) => {
+      // tabjes per soort bovenop het boekje
+      const tabs = $('cat-tabs');
+      tabs.innerHTML = '';
+      if (c.sections) {
+        for (const s2 of c.sections) {
+          const b = document.createElement('button');
+          b.className = 'cat-tab' + (s2.key === sec.key ? ' active' : '');
+          b.style.setProperty('--kc', s2.color);
+          b.textContent = `${s2.icon} ${s2.label}`;
+          b.title = s2.desc;
+          b.onclick = () => this.goSection(s2.key);
+          tabs.appendChild(b);
+        }
+      }
+      const cells = sp.cells;
+      [[$('cat-left'), cells.slice(0, 2)], [$('cat-right'), cells.slice(2, 4)]].forEach(([el, pair], side) => {
         el.innerHTML = '';
+        el.style.setProperty('--kc', sec.color || '#3e3328');
         // titel van de catalogus bovenaan elke bladzijde, met paginanummer
         const head = document.createElement('div');
         head.className = 'page-head';
-        head.innerHTML = `<span>${side === 0 ? c.label : ''}</span><small>blz. ${page * 2 + side + 1}</small>`; // titel alleen links
+        const title = side === 0 ? c.label : '';
+        head.innerHTML = `<span>${title}</span><small>blz. ${page * 2 + side + 1}</small>`; // titel alleen links
         el.appendChild(head);
-        for (const it of pair) el.appendChild(this.itemCard(cat, it));
+        for (const cell of pair) {
+          if (cell === null) continue;
+          if (cell !== 'desc') { el.appendChild(this.itemCard(cat, cell)); continue; }
+          // uitleg van de soort, zonder rand, op de plek van het eerste item
+          const d = document.createElement('div');
+          d.className = 'sec-desc';
+          d.innerHTML = `<b class="sec-desc-title">${sec.icon} ${sec.label}</b><p>${sec.desc}</p>${sec.how ? `<p class="sec-how">${sec.how}</p>` : ''}${c.note ? `<p class="sec-note">${c.note}</p>` : ''}`;
+          el.appendChild(d);
+        }
       });
     },
 
@@ -516,13 +583,20 @@
 
       const body = document.createElement('div');
       body.className = 'item-body';
-      body.innerHTML = `<h3>${it.name}</h3>`;
-      body.innerHTML += statBars(cat, it);
+      body.innerHTML = `<h3>${it.name}</h3>${kindBadge(cat, it)}`;
+      // lading: in gewone woorden wat hij doet en hoe zwaar hij is (in plaats van balkjes)
+      body.innerHTML += cat === 'payload' ? payloadInfo(it) : statBars(cat, it);
       const foot = document.createElement('div');
       foot.className = 'item-foot';
       const btn = document.createElement('button');
+      const base = c.items[0].id; // "geen …" / "alleen je buik": dat draag je als je iets afdoet
       if (equipped) {
         foot.innerHTML = '<span class="cat-status">✔ Uitgerust</span>';
+        if (it.id !== base) {
+          btn.textContent = 'Afdoen';
+          btn.onclick = () => handlers.equip(cat, base);
+          foot.appendChild(btn);
+        }
       } else if (owned) {
         foot.innerHTML = '<span class="cat-status">In bezit</span>';
         btn.textContent = 'Uitrusten';
@@ -543,7 +617,16 @@
         stamp.textContent = 'Te duur';
         card.appendChild(stamp);
       }
-      card.title = it.desc;
+      card.title = it.desc + (owned && it.id !== base ? (equipped ? ' (klik om af te doen)' : ' (klik om uit te rusten)') : '');
+      // Klik op de kaart zelf: uitrusten, of nog eens klikken om weer af te doen
+      if (owned) {
+        card.classList.add('clickable');
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          if (equipped) { if (it.id !== base) handlers.equip(cat, base); }
+          else handlers.equip(cat, it.id);
+        });
+      }
       card.appendChild(body);
       return card;
     },

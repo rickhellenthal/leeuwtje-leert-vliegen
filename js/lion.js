@@ -255,6 +255,8 @@
   KH.drawLionFigure = function (ctx, o) {
     const design = KH.lionDesigns[KH.config.lionDesign] || KH.lionDesigns.klassiek;
     design.draw(ctx, o);
+    // lading hangt onder de buik (alleen als hij meegegeven is: in de lucht)
+    if (o.payload && KH.lionParts.drawPayload) KH.lionParts.drawPayload(ctx, o.payload, o.t || 0, o.payloadLeft);
   };
 
   // Ontwerp 1: het huidige Leeuwtje
@@ -372,6 +374,7 @@
     let box, draw;
     if (cat === 'sled') { box = [2, 2, 70, 24]; draw = () => KH.lionParts.drawSled(ctx, look); }
     else if (cat === 'rocket') { box = [-10, 0, 70, 30]; draw = () => KH.lionParts.rocketShape(ctx, look, true, t); }
+    else if (cat === 'payload') { box = [0, -2, 36, 30]; draw = () => KH.lionParts.payloadShape(ctx, look, t); }
     else if (cat === 'wings') {
       // vlieger: alleen de vleugel (met staartje), passend in het plaatje
       const span = (look.len || 60) + (look.tail ? 16 : 0);

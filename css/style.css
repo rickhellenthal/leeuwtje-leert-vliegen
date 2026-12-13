@@ -871,3 +871,57 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .market-close:hover:not(:disabled) { background: #2b1838; }
 /* menu-knopje naar de markt: donker en geheimzinnig */
 #menu-paper .menu-item.market { color: #4a2a62; font-style: italic; }
+
+/* ---------- soorten (secties) in de catalogus ---------- */
+/* tabjes die bovenuit het boekje steken: één per soort */
+.book { position: relative; }
+.cat-tabs { position: absolute; top: -34px; left: 26px; display: flex; gap: 6px; z-index: 5; }
+.cat-tabs:empty { display: none; }
+.cat-tab, .cat-tab:hover:not(:disabled), .cat-tab:active:not(:disabled) {
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 15px; font-weight: bold;
+  padding: 6px 14px 14px; border: 0; border-radius: 8px 8px 0 0; color: #fff;
+  background: var(--kc); opacity: 0.6; box-shadow: 0 -2px 6px rgba(0,0,0,0.25); transform: translateY(8px);
+  transition: transform 0.12s, opacity 0.12s;
+}
+.cat-tab:hover:not(:disabled) { opacity: 0.85; transform: translateY(3px); }
+.cat-tab.active, .cat-tab.active:hover:not(:disabled) { opacity: 1; transform: translateY(0); }
+/* gekleurde rand langs de bladzijde in de kleur van de soort */
+.booklet .page { border-top: 6px solid var(--kc, transparent); }
+.page-head .sec-name {
+  font-style: normal; font-size: 17px; margin-left: 8px; padding: 1px 10px; border-radius: 12px;
+  color: #fff; background: var(--kc); vertical-align: middle;
+}
+.sec-desc { grid-row: 2 / span 2; padding: 10px 22px; display: flex; flex-direction: column; justify-content: center; gap: 14px; color: #3a2e22; }
+.sec-desc p { margin: 0; font-size: 18px; line-height: 1.55; }
+.sec-desc-title { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 34px; color: var(--kc); }
+.sec-desc .sec-how { font-weight: bold; color: var(--kc); }
+/* labeltje met de soort op een kaart en in de werkplaats */
+.kind-badge {
+  display: inline-block; align-self: flex-start; font-size: 11.5px; font-weight: bold; line-height: 1.5;
+  padding: 0 8px; margin: 1px 0 3px; border-radius: 10px; color: #fff; background: var(--kc); white-space: nowrap;
+}
+/* "zonder" knopje in de kop van de rechterbladzijde (geen raket / geen vlieger / geen lading) */
+.page-head .none-btn, .page-head .none-btn:hover:not(:disabled), .page-head .none-btn:active:not(:disabled) {
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 13px; padding: 1px 10px;
+  background: transparent; color: #4a3a2c; border: 1.5px dashed #6b5a48; border-radius: 10px; box-shadow: none; transform: none;
+}
+.page-head .none-btn:hover:not(:disabled) { background: rgba(140,200,225,0.45); }
+.page-head .none-btn.on { border-style: solid; background: rgba(124,196,67,0.2); cursor: default; }
+/* getekende icoontjes op het menubriefje */
+.menu-icon {
+  width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 0.35em;
+  fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+}
+#menu-paper .menu-item.market .menu-icon { fill: currentColor; fill-opacity: 0.15; }
+.market-now { grid-column: 1 / 3; font-size: 12.5px; opacity: 0.85; padding-right: 90px; }
+/* kop van de bladzijde: alles op één regel, ook in een smal venster */
+.page-head span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.page-head small { white-space: nowrap; }
+.page-head .sec-name { font-size: 15px; }
+/* kaarten die je kunt aanklikken (uitrusten / afdoen) */
+.item-card.clickable { cursor: pointer; }
+/* lading: wat hij doet en hoe zwaar hij is */
+.pl-info { margin: 1px 0; font-size: 12.5px; line-height: 1.3; color: #3a2e22; }
+.pl-weight { color: #6a4a2a; }
+.slot-body .pl-info { font-size: 11.5px; }
+.sec-desc .sec-note { font-size: 15px; padding: 8px 10px; border-left: 4px solid var(--kc); background: rgba(122,90,42,0.08); }

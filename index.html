@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Leeuwtje leert vliegen</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -19,7 +20,7 @@
       </p>
       <h2 class="hand slots-title">Kies je spel</h2>
       <div class="save-slots" id="save-slots"></div>
-      <p class="help"><b>← →</b> kantelen (neus iets omhoog = zweven) · <b>spatie</b> raket</p>
+      <p class="help"><b>← →</b> kantelen (neus iets omhoog = zweven) · <b>spatie</b> raket · <b>Shift</b> lading</p>
     </div>
   <div class="postit hand">Een spelletje speciaal voor Finn!</div>
   </div>
@@ -51,10 +52,10 @@
     <div class="menu-zone">
       <nav class="menu-paper paper" id="menu-paper">
         <button id="btn-launch" class="menu-item launch">Klaar?</button>
-        <button id="btn-milestones" class="menu-item">Mijlpalen</button>
-        <button id="btn-medals" class="menu-item">Medailles</button>
-        <button id="btn-market" class="menu-item market">Zwarte markt</button>
-        <button id="btn-menu" class="menu-item minor">Naar het hoofdmenu</button>
+        <button id="btn-milestones" class="menu-item"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 35 Q20 27 36 35"/><path d="M14 32V5"/><path d="M14 6 L31 11 L14 17"/></svg>Mijlpalen</button>
+        <button id="btn-medals" class="menu-item"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 3 L17 16 M28 3 L23 16"/><circle cx="20" cy="26" r="10"/><path d="M20 20.5 l1.8 3.6 4 .6 -2.9 2.8 .7 4 -3.6 -1.9 -3.6 1.9 .7 -4 -2.9 -2.8 4 -.6z"/></svg>Medailles</button>
+        <button id="btn-market" class="menu-item market"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M24 4 A15 15 0 1 0 36 26 A12 12 0 1 1 24 4Z"/><path d="M31 6 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1z"/></svg>Zwarte markt</button>
+        <button id="btn-menu" class="menu-item minor"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 19 L20 6 L35 19"/><path d="M9 16V34H31V16"/><path d="M17 34V25H23V34"/></svg>Naar het hoofdmenu</button>
       </nav>
     </div>
 
@@ -66,6 +67,7 @@
   <div id="catalog" class="overlay hidden">
     <div class="book booklet">
       <button class="book-close" id="cat-close" title="Terug (Esc)">Terug</button>
+      <div class="cat-tabs" id="cat-tabs"></div>
       <div class="book-pages">
         <button class="page-turn" id="cat-prev" title="Vorige (← of A)">◀</button>
         <div class="page left-page" id="cat-left"></div>

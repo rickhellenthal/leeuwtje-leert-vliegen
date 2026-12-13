@@ -75,4 +75,5 @@ KH.looks = (save) => ({
   sled: KH.gear(save, 'sled').look,
   wings: KH.gear(save, 'wings').look,
   rocket: KH.gear(save, 'rocket').look,
+  payload: KH.gear(save, 'payload').look,
 });
