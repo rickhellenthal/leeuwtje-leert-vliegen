@@ -127,3 +127,6 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .sum-rest { border: 0; padding: 0; }
 .money-sum.active .sum-cost { border-bottom-color: #3d2814; }
 .sum-cost, .sum-rest { height: 28px; min-height: 0; line-height: 28px; box-sizing: content-box; overflow: hidden; }
+/* rekensom faadt in (en weer uit) */
+.sum-cost, .sum-rest { opacity: 0; transform: translateY(-4px); transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease; }
+.money-sum.active .sum-cost, .money-sum.active .sum-rest { opacity: 1; transform: none; }

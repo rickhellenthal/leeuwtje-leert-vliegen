@@ -59,8 +59,7 @@
       $('sum-cost').parentElement.classList.add('active');
     },
     clearSum() {
-      $('sum-cost').textContent = '';
-      $('sum-rest').textContent = '';
+      // De tekst blijft staan zodat hij rustig kan uitfaden
       $('sum-cost').parentElement.classList.remove('active');
     },
 
