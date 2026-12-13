@@ -280,14 +280,6 @@
       }
     },
 
-    // Opslaan-knop: laat zien of alles is opgeslagen
-    setSaveState(saved, flash) {
-      const b = $('btn-save');
-      b.textContent = saved ? 'Opgeslagen ✔' : 'Opslaan';
-      b.classList.toggle('saved', saved);
-      if (flash) b.animate([{ transform: 'scale(1.12) rotate(-2deg)' }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
-    },
-
     // ---------- mijlpalen: klembord ----------
     get boardOpen() { return boardState.open; },
     openBoard() {
@@ -457,20 +449,107 @@
     },
 
     // ---------- uitslag ----------
+    // Uitslag: rij voor rij optellen (waarde + balkje, dan de munten), daarna pas het totaal.
     renderResults(res, save, newRecords) {
       $('res-day').textContent = save.day;
       $('res-title').textContent = res.crashed ? 'Au! Leeuwtje botste…' : pickCheer(res.distance);
       const lines = $('res-lines');
       lines.innerHTML = '';
+      $('res-ms-lines').innerHTML = '';
+      const steps = [];
+      const hasMs = res.lines.some((l) => l.milestone);
+      $('res-milestones').style.display = hasMs ? '' : 'none';
       for (const l of res.lines) {
         const row = document.createElement('div');
-        row.className = 'res-line';
-        row.innerHTML = `<span>${l.label}</span><span>+🪙 ${fmt(l.amount)}</span>`;
-        lines.appendChild(row);
+        row.className = 'res-line' + (l.key ? ' bar-' + l.key : '');
+        const hasValue = l.value !== undefined;
+        // balkje: hoe dicht je bij je record zit
+        const rec = l.key === 'coins' ? Math.max(l.value, 10) : Math.max(1, save.records[l.key] || 0, l.value);
+        row.innerHTML = hasValue
+          ? `<span class="res-label">${l.label}</span><span class="res-bar"><i></i><b class="res-val">0</b></span><span class="res-coins">🪙 0</span>`
+          : `<span class="res-label res-wide">${l.label}</span><span class="res-coins">🪙 0</span>`;
+        (l.milestone ? $('res-ms-lines') : lines).appendChild(row);
+        steps.push({ row, value: l.value || 0, unit: l.unit || '', fill: hasValue ? Math.min(1, l.value / rec) : 0, amount: l.amount, hasValue });
       }
-      $('res-total').textContent = '🪙 ' + fmt(res.total);
-      $('res-records').innerHTML = newRecords.map((r) => `<div class="record">🏆 ${r}</div>`).join('');
+      $('res-total').textContent = '🪙 0';
+      $('res-total-row').classList.remove('shown');
+      // nieuwe records op een eigen papiertje rechts; andere meldingen (schade) onder het totaal
+      const recs = newRecords.filter((r) => r.startsWith('Nieuw record: ')).map((r) => r.replace('Nieuw record: ', ''));
+      const notes = newRecords.filter((r) => !r.startsWith('Nieuw record: '));
+      $('res-record-list').innerHTML = recs.map((r) => `<div class="record">🏆 ${r[0].toUpperCase() + r.slice(1)}</div>`).join('');
+      $('res-records').classList.toggle('has', recs.length > 0);
+      $('res-records').classList.remove('shown');
+      $('res-notes').innerHTML = notes.map((r) => `<div class="record">${r}</div>`).join('');
+      $('res-notes').classList.remove('shown');
+      $('btn-continue').classList.remove('shown');
+      this.playResults(steps, res.total);
     },
+    playResults(steps, total) {
+      cancelAnimationFrame(this._resRaf);
+      const ROW = 650, GAP = 120;
+      const t0 = performance.now() + 250;
+      const end = t0 + steps.length * (ROW + GAP);
+      const ease = (x) => 1 - Math.pow(1 - x, 3);
+      const set = (st, k) => {
+        if (st.hasValue) {
+          st.row.querySelector('.res-val').textContent = `${fmt(Math.round(st.value * k))} ${st.unit}`.trim();
+          st.row.querySelector('.res-bar i').style.width = `${st.fill * k * 100}%`;
+        }
+        st.row.querySelector('.res-coins').textContent = `🪙 ${fmt(Math.round(st.amount * k))}`;
+      };
+      const tick = (now) => {
+        steps.forEach((st, i) => {
+          const start = t0 + i * (ROW + GAP);
+          if (now < start) return;
+          st.row.classList.add('shown');
+          set(st, ease(Math.min(1, (now - start) / ROW)));
+        });
+        if (now >= end) {
+          this.finishResults(total);
+          return;
+        }
+        this._resRaf = requestAnimationFrame(tick);
+      };
+      this._resSteps = steps;
+      this._resDone = false;
+      this._resRaf = requestAnimationFrame(tick);
+      // vangnet als het tabblad op de achtergrond staat
+      clearTimeout(this._resTimer);
+      this._resTimer = setTimeout(() => this.finishResults(total), end - performance.now() + 400);
+      this._resTotal = total;
+    },
+    // Alles meteen laten zien (ook als je tussendoor op een toets drukt)
+    finishResults(total = this._resTotal) {
+      if (this._resDone) return;
+      this._resDone = true;
+      cancelAnimationFrame(this._resRaf);
+      clearTimeout(this._resTimer);
+      for (const st of this._resSteps || []) {
+        st.row.classList.add('shown');
+        if (st.hasValue) {
+          st.row.querySelector('.res-val').textContent = `${fmt(st.value)} ${st.unit}`.trim();
+          st.row.querySelector('.res-bar i').style.width = `${st.fill * 100}%`;
+        }
+        st.row.querySelector('.res-coins').textContent = `🪙 ${fmt(st.amount)}`;
+      }
+      const row = $('res-total-row');
+      row.classList.add('shown');
+      // het totaal telt nog even snel op: de verrassing
+      const el = $('res-total');
+      const t0 = performance.now();
+      const run = (now) => {
+        const k = Math.min(1, (now - t0) / 700);
+        el.textContent = `🪙 ${fmt(Math.round(total * (1 - Math.pow(1 - k, 3))))}`;
+        if (k < 1) this._resRaf = requestAnimationFrame(run);
+        else row.animate([{ transform: 'scale(1.12) rotate(-1deg)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+      };
+      this._resRaf = requestAnimationFrame(run);
+      setTimeout(() => { el.textContent = `🪙 ${fmt(total)}`; }, 900);
+      $('res-records').classList.add('shown');
+      $('res-notes').classList.add('shown');
+      $('btn-continue').classList.add('shown');
+    },
+    get resultsDone() { return this._resDone !== false; },
   };
 
   $('cat-close').onclick = () => KH.ui.closeCatalog();

@@ -237,34 +237,45 @@
     }
 
     // ---------- Leeuwenrots en schans ----------
+    // De Leeuwenrots is één groot blok: een hoge toren met de loodrechte wand,
+    // en daarvoor een lager plateau waar het vlakke lengte-deel overheen loopt.
     drawRock(f) {
       const ctx = this.ctx;
       const s = this.cam.s;
-      const top = f.ramp.points[0];
-      const x0 = top.x, H = f.ramp.height;
-      const pts = [
-        [x0 - 30, 0], [x0 - 26, H * 0.5], [x0 - 18, H * 0.85], [x0 - 8, H + 1.5],
-        [x0 + 2, H + 1], [x0 + 4, H * 0.7], [x0 + 8, H * 0.3], [x0 + 12, 0],
+      const rp = f.ramp.points;
+      const top = f.ramp.top, base = f.ramp.base;
+      const wx = rp[0].x;                       // x van de loodrechte wand
+      const end = rp[rp.length - 1];
+      const outline = [
+        [wx - 22, 0], [wx - 21, top * 0.45], [wx - 17, top * 0.8], [wx - 11, top + 1.2], [wx - 4, top + 1.6], [wx - 0.6, top + 0.6],
       ];
+      // langs de wand en het plateau, net onder de baan
+      for (let i = 0; i < rp.length; i += 4) outline.push([rp[i].x - (i <= f.ramp.dropEndIndex ? 0.6 : 0), rp[i].y - 0.7]);
+      outline.push([end.x - 0.3, end.y - 0.7], [end.x + 0.4, base * 0.5], [end.x - 0.6, 0]);
+      const path = () => { ctx.beginPath(); outline.forEach(([x, y], i) => (i ? ctx.lineTo(this.sx(x), this.sy(y)) : ctx.moveTo(this.sx(x), this.sy(y)))); ctx.closePath(); };
       ctx.fillStyle = '#8c7a66';
-      ctx.beginPath();
-      pts.forEach(([x, y], i) => (i ? ctx.lineTo(this.sx(x), this.sy(y)) : ctx.moveTo(this.sx(x), this.sy(y))));
-      ctx.closePath();
-      ctx.fill();
+      path(); ctx.fill();
+      ctx.save(); path(); ctx.clip();
+      // lichte kant en wat lagen in de rots
       ctx.fillStyle = '#a39079';
+      ctx.fillRect(this.sx(wx - 22), this.sy(top + 2), (16) * s, (top + 2) * s);
+      ctx.strokeStyle = 'rgba(60,40,25,0.35)'; ctx.lineWidth = Math.max(1, 0.15 * s);
       ctx.beginPath();
-      ctx.moveTo(this.sx(x0 - 18), this.sy(H * 0.85));
-      ctx.lineTo(this.sx(x0 - 8), this.sy(H + 1.5));
-      ctx.lineTo(this.sx(x0 + 2), this.sy(H + 1));
-      ctx.lineTo(this.sx(x0 - 6), this.sy(H * 0.6));
-      ctx.closePath();
-      ctx.fill();
+      for (let k = 1; k < 6; k++) {
+        const y = (top * k) / 6;
+        ctx.moveTo(this.sx(wx - 22), this.sy(y)); ctx.lineTo(this.sx(wx - 2), this.sy(y + 1.5));
+      }
+      ctx.moveTo(this.sx(wx + 3), this.sy(base * 0.5)); ctx.lineTo(this.sx(end.x - 2), this.sy(base * 0.45));
+      ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle = INK; ctx.lineWidth = this.inkW; ctx.lineJoin = 'round';
+      path(); ctx.stroke();
       // bordje
       if (s > 4) {
         ctx.fillStyle = '#3d2814';
-        ctx.font = `bold ${clamp(s * 0.8, 10, 34)}px system-ui, sans-serif`;
+        ctx.font = `bold ${clamp(s * 0.8, 10, 34)}px 'Segoe Print', 'Comic Sans MS', cursive`;
         ctx.textAlign = 'center';
-        ctx.fillText('Leeuwenrots', this.sx(x0 - 12), this.sy(Math.min(H * 0.45, 8)));
+        ctx.fillText('Leeuwenrots', this.sx(wx - 11), this.sy(Math.min(top * 0.45, 8)));
       }
     }
 
@@ -283,25 +294,6 @@
       const ctx = this.ctx;
       const s = this.cam.s;
       const pts = f.ramp.points;
-      // steunpalen met inktrand
-      this.inkLine(() => {
-        ctx.beginPath();
-        for (let i = 10; i < pts.length; i += 14) {
-          const p = pts[i];
-          if (p.y < 0.5) continue;
-          ctx.moveTo(this.sx(p.x), this.sy(p.y));
-          ctx.lineTo(this.sx(p.x), this.sy(0));
-        }
-      }, Math.max(2, 0.35 * s), '#7a5232');
-      // dwarsbalkjes tussen de palen
-      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, this.inkW * 0.7);
-      ctx.beginPath();
-      for (let i = 10; i + 14 < pts.length; i += 14) {
-        const p = pts[i], q = pts[i + 14];
-        if (p.y < 2 || q.y < 2) continue;
-        ctx.moveTo(this.sx(p.x), this.sy(p.y * 0.35)); ctx.lineTo(this.sx(q.x), this.sy(q.y * 0.7));
-      }
-      ctx.stroke();
       // baan: inkt, hout, lichte bovenkant
       const path = (dy = 0.4) => {
         ctx.beginPath();

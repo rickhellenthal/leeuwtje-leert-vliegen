@@ -5,8 +5,8 @@
   // Het gekozen spel (opslagplek) en of er iets is veranderd sinds de laatste keer opslaan
   let slot = null;
   let save = KH.newSave(); // tot je een spel kiest: alleen voor de schans op de achtergrond
-  let unsaved = false;
-  const markUnsaved = () => { unsaved = true; KH.ui.setSaveState(false); };
+  // Automatisch opslaan na elke aankoop en elke vlucht
+  const autoSave = () => { if (slot) KH.storeSave(save, slot); };
 
   // Testhulp: index.html?geld=5000 geeft extra munten aan het gekozen spel.
   const bonus = Number(new URLSearchParams(location.search).get('geld'));
@@ -15,19 +15,12 @@
     slot = n;
     save = KH.loadSave(n);
     if (bonus > 0) save.money += bonus;
-    if (!KH.slotExists(n)) KH.storeSave(save, n); // nieuw spel: meteen een plekje reserveren
-    unsaved = bonus > 0;
-    KH.ui.setSaveState(!unsaved);
+    autoSave(); // nieuw spel: meteen een plekje reserveren
     goShop();
   }
-  function saveGame() {
-    if (!slot) return;
-    if (KH.storeSave(save, slot)) { unsaved = false; KH.ui.setSaveState(true, true); }
-  }
   function goMenu() {
-    if (unsaved && !confirm('Je hebt nog niet opgeslagen. Toch naar het hoofdmenu? Wat je sinds het opslaan deed, ben je dan kwijt.')) return;
+    autoSave();
     slot = null;
-    unsaved = false;
     showTitle();
   }
   function showTitle() {
@@ -35,8 +28,6 @@
     KH.ui.renderSlots(openSlot);
     KH.ui.show('title');
   }
-  // Niet per ongeluk het tabblad sluiten met een niet-opgeslagen spel
-  window.addEventListener('beforeunload', (e) => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
 
   let state = 'title';
   let flight = new KH.Flight(save, 'idle');
@@ -52,7 +43,7 @@
 
   // Na een aankoop: opslaan en de winkel (en catalogus) opnieuw tekenen.
   function refresh() {
-    markUnsaved();
+    autoSave();
     flight = new KH.Flight(save, 'idle'); // schans in de achtergrond groeit mee
     renderer.updateCamera(flight, 0, true);
     KH.ui.renderShop(save);
@@ -116,7 +107,7 @@
         newRecords.push(`De ${ob.name} heeft schade — die blijft staan!`);
       }
     }
-    r.duration = Math.max(r.duration || 0, res.duration);
+    check('duration', res.duration, `vluchtduur ${res.duration} s`);
     // Mijlpalen: elk gehaald doel levert eenmalig munten op
     const value = { distance: res.distance, height: res.height, speed: res.kmh, duration: res.duration };
     for (const m of KH.milestones) {
@@ -125,7 +116,7 @@
         if (save.milestones[id] || value[m.key] < goal) return;
         save.milestones[id] = save.day;
         const reward = KH.milestoneReward(i);
-        res.lines.push({ label: `🏅 Mijlpaal: ${goal} ${m.unit} ${m.verb}!`, amount: reward });
+        res.lines.push({ label: `${goal} ${m.unit} ${m.verb}`, amount: reward, milestone: true });
         res.total += reward;
       });
     }
@@ -133,13 +124,12 @@
     save.totalCoins += flight.stats.coins;
     KH.ui.renderResults(res, save, newRecords);
     save.day++;
-    markUnsaved();
+    autoSave();
     KH.ui.show('results');
   }
 
   document.getElementById('btn-launch').onclick = launch;
   document.getElementById('btn-continue').onclick = goShop;
-  document.getElementById('btn-save').onclick = saveGame;
   document.getElementById('btn-menu').onclick = goMenu;
   window.addEventListener('keydown', (e) => {
     // Spatie in de werkplaats = altijd "Klaar?": meteen vliegen (ook met de catalogus of mijlpalen open)
@@ -158,36 +148,53 @@
       else if (e.code === 'Escape') KH.ui.closeCatalog();
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS' && slot) { e.preventDefault(); saveGame(); return; }
     if (e.code !== 'Enter' && e.code !== 'Space') return;
     if (state === 'shop' && e.code === 'Enter') launch();
-    else if (state === 'results') goShop();
+    else if (state === 'results') {
+      // eerst de optel-animatie afmaken, de volgende toets gaat pas naar de werkplaats
+      if (!KH.ui.resultsDone) KH.ui.finishResults();
+      else goShop();
+    }
   });
 
   // Hoofdlus: vaste natuurkundestap, tekenen zo vaak als de browser wil.
   let last = performance.now();
   let acc = 0;
+  let prev = null; // stand van Leeuwtje bij de vorige natuurkundestap
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (state === 'flight') {
       acc += dt * C.timeScale;
       while (acc >= C.physicsStep) {
+        prev = { x: flight.x, y: flight.y, angle: flight.angle };
         flight.step(C.physicsStep, KH.input);
         acc -= C.physicsStep;
       }
       if (flight.phase === 'done') finishFlight();
     } else {
       flight.time += dt;
+      prev = null;
+    }
+    // Vloeiend beeld: teken Leeuwtje tussen de vorige en de huidige natuurkundestap in.
+    // (Anders schuift hij per beeldje afwisselend 2 en 3 stapjes op en lijkt hij te schokken.)
+    const real = { x: flight.x, y: flight.y, angle: flight.angle };
+    if (prev && state === 'flight') {
+      const a = acc / C.physicsStep;
+      const da = Math.atan2(Math.sin(real.angle - prev.angle), Math.cos(real.angle - prev.angle));
+      flight.x = prev.x + (real.x - prev.x) * a;
+      flight.y = prev.y + (real.y - prev.y) * a;
+      flight.angle = prev.angle + da * a;
     }
     renderer.updateCamera(flight, dt);
     renderer.render(flight, save, state === 'flight');
+    flight.x = real.x; flight.y = real.y; flight.angle = real.angle;
     if (state === 'shop') KH.ui.animate(now / 1000);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
   // Handig om in de console mee te testen.
-  KH.debug = { get save() { return save; }, get flight() { return flight; }, get slot() { return slot; }, launch, goShop, openSlot, goMenu };
+  KH.debug = { get save() { return save; }, get flight() { return flight; }, get slot() { return slot; }, renderer, launch, goShop, openSlot, goMenu };
   showTitle();
 })();

@@ -51,7 +51,6 @@
       <nav class="menu-paper paper" id="menu-paper">
         <button id="btn-launch" class="menu-item launch">Klaar?</button>
         <button id="btn-milestones" class="menu-item">Mijlpalen</button>
-        <button id="btn-save" class="menu-item">Opslaan</button>
         <button id="btn-menu" class="menu-item minor">Naar het hoofdmenu</button>
       </nav>
     </div>
@@ -89,14 +88,15 @@
 
   <!-- Uitslag -->
   <div id="results" class="overlay hidden">
-    <div class="panel results-panel">
-      <div class="res-day">Dag <span id="res-day"></span></div>
-      <h2 id="res-title"></h2>
-      <div id="res-lines"></div>
-      <div class="res-total-row"><span>Totaal</span><span id="res-total"></span></div>
-      <div id="res-records"></div>
-      <button id="btn-continue" class="big">Naar de werkplaats</button>
+    <div class="results-panel paper">
+      <div class="res-head"><h2 class="hand">Dag <span id="res-day"></span></h2><span class="res-title hand" id="res-title"></span></div>
+      <div id="res-lines" class="res-lines"></div>
+      <div class="res-milestones" id="res-milestones"><div class="res-ms-title hand">🏅 Mijlpalen gehaald!</div><div id="res-ms-lines" class="res-lines"></div></div>
+      <div class="res-total-row" id="res-total-row"><span>Vandaag verdiend</span><span id="res-total"></span></div>
+      <div id="res-notes"></div>
+      <button id="btn-continue" class="res-continue">Naar de werkplaats</button>
     </div>
+    <div class="records-paper paper" id="res-records"><h3 class="hand">Nieuwe records!</h3><div id="res-record-list"></div></div>
   </div>
 
   <script src="js/config.js"></script>

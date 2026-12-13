@@ -16,8 +16,11 @@ KH.config = {
   weathervane: 0.15,     // hoe sterk Leeuwtje vanzelf met de wind mee draait (laag = je houdt je hoek vast)
   stallAngle: 0.42,      // rad: boven deze invalshoek neemt de lift af (overtrekken)
   inducedDrag: 0.02,     // extra weerstand als je schuin tegen de wind in hangt
-  rampLip: 2,            // hoogte van het uiteinde van de schans (m)
-  rampAngle: 24,         // hoek (graden) waarmee je van de schans af schiet
+  rampBase: 12,          // hoogte van de bovenkant van het schansblok (m)
+  rampKneeRadius: 5,     // straal van de bocht onderaan de wand (m): kort en scherp
+  rampKickRadius: 14,    // straal van het schansje aan het eind (m)
+  rampRunShare: 0.6,     // het vlakke lengte-deel is zo'n deel van de schanslengte
+  rampAngle: 18,         // hoek (graden) van het lengte-deel = waarmee je van de schans af schiet
   rampRunAccel: 4,       // extra versnelling over de schanslengte (Leeuwtje zet zich af)
   body: { bounce: 0.25, friction: 0.5, drag: 0.0022 }, // Leeuwtje zelf, zonder slee (na de schans)
   stopSpeed: 0.6,        // onder deze snelheid op de grond is de vlucht klaar

@@ -6,24 +6,49 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-  // H = schanshoogte, L = schanslengte (horizontaal), beide uit de meters.
+  // Schans als één groot rotsblok: het HOOGTE-deel gaat loodrecht langs de wand naar beneden,
+  // dan een korte scherpe bocht, dan het LENGTE-deel vlak over de bovenkant van het blok,
+  // met aan het eind een klein schansje omhoog. H = schanshoogte, L = schanslengte (uit de meters).
   function buildRamp(H, L) {
-    const a = (C.rampAngle * Math.PI) / 180;
-    const p0 = { x: -L, y: H };
-    const p2 = { x: 0, y: C.rampLip };
-    const d = L * 0.5;
-    const p1 = { x: p2.x - d * Math.cos(a), y: p2.y - d * Math.sin(a) };
+    const a = (C.rampAngle * Math.PI) / 180;   // afzethoek van het schansje aan het eind
+    const r = C.rampKneeRadius;                // straal van de bocht onderaan de wand
+    const base = C.rampBase;                   // hoogte van de bovenkant van het blok
+    const rk = C.rampKickRadius;               // straal van het schansje aan het eind
+    const run = L * C.rampRunShare;            // lengte van het vlakke stuk
+    const step = 0.5;
     const points = [];
     let length = 0;
-    const N = 240;
-    for (let i = 0; i <= N; i++) {
-      const t = i / N, u = 1 - t;
-      const x = u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x;
-      const y = u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y;
-      if (i > 0) length += Math.hypot(x - points[i - 1].x, y - points[i - 1].y);
+    const add = (x, y) => {
+      const p = points[points.length - 1];
+      if (p) length += Math.hypot(x - p.x, y - p.y);
       points.push({ x, y, s: length });
+    };
+    const top = base + r + H;                  // de wand is H hoog boven de bocht
+    // 1) hoogte-deel: recht naar beneden
+    const nDrop = Math.max(1, Math.ceil(H / step));
+    for (let i = 0; i <= nDrop; i++) add(0, top - (H * i) / nDrop);
+    const dropEndIndex = points.length - 1;
+    // 2) bocht van recht omlaag naar vlak (kwartcirkel, middelpunt rechts)
+    const nKnee = Math.max(6, Math.ceil((r * Math.PI) / 2 / (step * 0.5)));
+    for (let i = 1; i <= nKnee; i++) {
+      const th = ((Math.PI / 2) * i) / nKnee;
+      add(r - r * Math.cos(th), base + r - r * Math.sin(th));
     }
-    return { points, length, height: H, angle: a, startX: -L };
+    const kneeIndex = points.length - 1;
+    // 3) lengte-deel: vlak
+    const nRun = Math.max(1, Math.ceil(run / step));
+    for (let i = 1; i <= nRun; i++) add(r + (run * i) / nRun, base);
+    // 4) schansje: bocht omhoog tot de afzethoek
+    const kx = r + run;
+    const nKick = Math.max(4, Math.ceil((rk * a) / (step * 0.5)));
+    for (let i = 1; i <= nKick; i++) {
+      const th = (a * i) / nKick;
+      add(kx + rk * Math.sin(th), base + rk - rk * Math.cos(th));
+    }
+    // schuif alles zo dat het afzetpunt op x = 0 ligt
+    const endX = points[points.length - 1].x;
+    for (const p of points) p.x -= endX;
+    return { points, length, height: H, angle: a, startX: points[0].x, top, kneeIndex, dropEndIndex, base, endY: points[points.length - 1].y };
   }
 
   class Flight {
@@ -85,7 +110,9 @@
       // Snelheid uit valhoogte (iets afgeremd door wrijving, slee helpt) plus aanloop over de lengte.
       // De slee bepaalt alleen hoe hard je de schans af gaat.
       const eff = 0.9;
-      const drop = Math.max(0, this.ramp.height - this.rampY);
+      // snelheid uit de diepste val tot nu toe: omhoog over het lengte-deel kost geen snelheid
+      this.rampMinY = Math.min(this.rampMinY ?? this.ramp.top, this.rampY);
+      const drop = Math.max(0, this.ramp.top - this.rampMinY);
       const v = (Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * this.rampS) + 2) * (this.sled.boost || 1);
       this.rampS += v * dt;
       if (this.rampS >= this.ramp.length) {
@@ -354,10 +381,11 @@
       const height = Math.floor(s.maxY);
       const kmh = Math.floor(s.maxSpeed * 3.6);
       const lines = [
-        { label: `Afstand: ${distance} m`, amount: Math.floor(distance * P.distance) },
-        { label: `Hoogste punt: ${height} m`, amount: Math.floor(height * P.height) },
-        { label: `Topsnelheid: ${kmh} km/u`, amount: Math.floor(kmh * P.speed) },
-        { label: `Muntjes gepakt: ${s.coins}`, amount: s.coins * C.coinValue },
+        { label: 'Afstand', value: distance, unit: 'm', key: 'distance', amount: Math.floor(distance * P.distance) },
+        { label: 'Hoogte', value: height, unit: 'm', key: 'height', amount: Math.floor(height * P.height) },
+        { label: 'Vluchtduur', value: Math.floor(s.airTime), unit: 's', key: 'duration', amount: 0 },
+        { label: 'Topsnelheid', value: kmh, unit: 'km/u', key: 'speed', amount: Math.floor(kmh * P.speed) },
+        { label: 'Muntjes', value: s.coins, unit: '', key: 'coins', amount: s.coins * C.coinValue },
       ];
       for (const id of s.broken) {
         const ob = KH.obstacles.find((o) => o.id === id);
