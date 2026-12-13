@@ -18,6 +18,9 @@ KH.newSave = function () {
     timesBroken: {},     // id van obstakel → hoe vaak gesloopt
     records: { distance: 0, height: 0, speed: 0, duration: 0 },
     milestones: {},      // 'afstand-2' → dag waarop behaald
+    medals: {},          // id van medaille → dag waarop behaald
+    moon: 0,             // maanmunten (van medailles) voor de Zwarte Markt
+    bonus: {},           // id van Zwarte-Markt-upgrade → niveau
     totalCoins: 0,
   };
 };
@@ -44,6 +47,8 @@ KH.loadSave = function (slot = 1) {
       damage: { ...data.damage },
       timesBroken: { ...data.timesBroken },
       milestones: { ...data.milestones },
+      medals: { ...data.medals },
+      bonus: { ...data.bonus },
     };
   } catch (e) {
     console.warn('Opslag kon niet geladen worden', e);

@@ -31,7 +31,7 @@
         <h2 class="hand">Leeuwtjes plannen <small>· dag <span id="shop-day">1</span></small></h2>
         <!-- Rekensom: verschijnt als je een meter aanwijst -->
         <div class="money-sum" data-hint-title="Munten" data-hint="Verdien munten door ver, hoog en snel te vliegen. Pak onderweg ook de muntjes in de lucht.">
-          <div class="money">🪙 <span id="shop-money">0</span></div>
+          <div class="money">🪙 <span id="shop-money">0</span><span class="moon-count" id="shop-moon" title="Maanmunten: te verdienen met medailles">🌙 <span id="shop-moon-n">0</span></span></div>
           <div class="sum-cost" id="sum-cost"></div>
           <div class="sum-rest" id="sum-rest"></div>
         </div>
@@ -52,6 +52,8 @@
       <nav class="menu-paper paper" id="menu-paper">
         <button id="btn-launch" class="menu-item launch">Klaar?</button>
         <button id="btn-milestones" class="menu-item">Mijlpalen</button>
+        <button id="btn-medals" class="menu-item">Medailles</button>
+        <button id="btn-market" class="menu-item market">Zwarte markt</button>
         <button id="btn-menu" class="menu-item minor">Naar het hoofdmenu</button>
       </nav>
     </div>
@@ -65,11 +67,11 @@
     <div class="book booklet">
       <button class="book-close" id="cat-close" title="Terug (Esc)">Terug</button>
       <div class="book-pages">
-        <button class="page-turn" id="cat-prev" title="Vorige (←)">◀</button>
+        <button class="page-turn" id="cat-prev" title="Vorige (← of A)">◀</button>
         <div class="page left-page" id="cat-left"></div>
         <div class="page right-page" id="cat-right"></div>
         <span class="staple top"></span><span class="staple bottom"></span>
-        <button class="page-turn" id="cat-next" title="Volgende (→)">▶</button>
+        <button class="page-turn" id="cat-next" title="Volgende (→ of D)">▶</button>
       </div>
     </div>
   </div>
@@ -87,6 +89,44 @@
     </div>
   </div>
 
+  <!-- Medailles: een vitrinekistje met fluweel -->
+  <div id="medals" class="overlay hidden">
+    <div class="medal-case">
+      <div class="medal-scroll">
+      <div class="medal-case-head"><h2 class="hand">Medailles</h2><span class="medal-sub" id="medal-sub"></span></div>
+      <div id="medal-grid" class="medal-grid"></div>
+      <p class="medal-foot">Elke medaille levert maanmunten op: 🥉 1 · 🥈 2 · 🥇 3. Wat je daarmee kunt? Vraag het maar eens op de <b>Zwarte markt</b>…</p>
+      </div>
+      <button class="board-close" id="medals-close" title="Terug (Esc)">Terug</button>
+    </div>
+  </div>
+
+  <!-- Zwarte Markt: een schimmig kraampje in het donker -->
+  <div id="market" class="overlay hidden">
+    <div class="market-stall">
+      <div class="market-awning"></div>
+      <div class="market-lantern"><i></i></div>
+      <div class="market-head">
+        <div class="market-seller" aria-hidden="true">
+          <svg viewBox="0 0 120 110"><g fill="#2a2030" stroke="#0e0a12" stroke-width="3" stroke-linejoin="round">
+            <path d="M8 108 Q14 58 60 52 Q106 58 112 108Z"/>
+            <path d="M28 58 Q30 18 60 12 Q90 18 92 58 Q76 66 60 66 Q44 66 28 58Z"/>
+          </g>
+          <ellipse cx="60" cy="46" rx="22" ry="16" fill="#0b080e"/>
+          <circle class="eye" cx="51" cy="45" r="3.2" fill="#ffd84a"/><circle class="eye" cx="69" cy="45" r="3.2" fill="#ffd84a"/>
+          <path d="M50 55 Q60 60 70 55" stroke="#ffd84a" stroke-width="1.6" fill="none" opacity="0.55"/></svg>
+        </div>
+        <div class="market-talk">
+          <h2>De Zwarte Markt</h2>
+          <p class="market-quote" id="market-quote"></p>
+        </div>
+        <div class="market-purse">🌙 <span id="market-moon">0</span><small>maanmunten</small></div>
+      </div>
+      <div id="market-grid" class="market-grid"></div>
+      <button class="market-close" id="market-close" title="Terug (Esc)">Wegwezen</button>
+    </div>
+  </div>
+
   <!-- Uitslag -->
   <div id="results" class="overlay hidden">
     <div class="res-row">
@@ -98,7 +138,10 @@
       <div id="res-notes"></div>
       <button id="btn-continue" class="res-continue">Naar de werkplaats</button>
     </div>
-    <div class="records-paper paper" id="res-records"><h3 class="hand">Nieuwe records!</h3><div id="res-record-list"></div></div>
+    <div class="res-side">
+      <div class="records-paper paper" id="res-records"><h3 class="hand">Nieuwe records!</h3><div id="res-record-list"></div></div>
+      <div class="medal-note" id="res-medals"><h3 class="hand">Medaille!</h3><div id="res-medal-list"></div></div>
+    </div>
     </div>
   </div>
 

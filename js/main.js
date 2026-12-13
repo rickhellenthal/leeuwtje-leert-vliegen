@@ -70,6 +70,16 @@
       save.equipped[cat] = id;
       refresh();
     },
+    // Zwarte Markt: volgend niveau van een permanente upgrade kopen met maanmunten
+    buyBonus(id) {
+      const b = KH.bonusShop.find((x) => x.id === id);
+      const lvl = KH.bonusLevel(save, id);
+      if (!b || lvl >= b.cost.length || save.moon < b.cost[lvl]) return false;
+      save.moon -= b.cost[lvl];
+      save.bonus[id] = lvl + 1;
+      refresh();
+      return true;
+    },
     equip(cat, id) {
       if (!save.owned[cat].includes(id)) return;
       save.equipped[cat] = id;
@@ -122,7 +132,15 @@
     }
     save.money += res.total;
     save.totalCoins += flight.stats.coins;
-    KH.ui.renderResults(res, save, newRecords);
+    // Medailles: eenmalige prestaties, leveren maanmunten op voor de Zwarte Markt
+    const newMedals = [];
+    for (const m of KH.medals) {
+      if (save.medals[m.id] || !m.check({ res, stats: flight.stats, save })) continue;
+      save.medals[m.id] = save.day;
+      save.moon += KH.medalTiers[m.tier].points;
+      newMedals.push(m);
+    }
+    KH.ui.renderResults(res, save, newRecords, newMedals);
     save.day++;
     autoSave();
     KH.ui.show('results');
@@ -135,16 +153,24 @@
     // Spatie in de werkplaats = altijd "Klaar?": meteen vliegen (ook met de catalogus of mijlpalen open)
     if (state === 'shop' && e.code === 'Space' && !e.repeat) {
       e.preventDefault();
-      launch(); // sluit ook de catalogus en de mijlpalen
+      launch(); // sluit ook de catalogus, de mijlpalen, de medailles en de Zwarte Markt
       return;
     }
     if (KH.ui.boardOpen) {
       if (e.code === 'Escape') KH.ui.closeBoard();
       return;
     }
+    if (KH.ui.medalsOpen) {
+      if (e.code === 'Escape') KH.ui.closeMedals();
+      return;
+    }
+    if (KH.ui.marketOpen) {
+      if (e.code === 'Escape') KH.ui.closeMarket();
+      return;
+    }
     if (KH.ui.catalogOpen) {
-      if (e.code === 'ArrowLeft') KH.ui.turnPage(-1);
-      else if (e.code === 'ArrowRight') KH.ui.turnPage(1);
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') KH.ui.turnPage(-1);
+      else if (e.code === 'ArrowRight' || e.code === 'KeyD') KH.ui.turnPage(1);
       else if (e.code === 'Escape') KH.ui.closeCatalog();
       return;
     }

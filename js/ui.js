@@ -139,11 +139,46 @@
   };
   const msIcon = (key) => `<svg viewBox="0 0 40 40" class="ms-icon" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${MS_ICON[key]}</svg>`;
   const boardState = { open: false };
+  const popState = { medals: false, market: false };
+
+  // Een overlay "op tafel gooien" en weer weghalen (zelfde animatie als het klembord)
+  function throwIn(id) {
+    const el = $(id);
+    clearTimeout(el._t);
+    el.classList.remove('hidden', 'thrown', 'closing');
+    void el.offsetWidth;
+    el.classList.add('thrown');
+  }
+  function throwOut(id, stillOpen) {
+    const el = $(id);
+    el.classList.remove('thrown');
+    el.classList.add('closing');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => {
+      if (stillOpen()) return;
+      el.classList.remove('closing');
+      el.classList.add('hidden');
+    }, 380);
+  }
+
+  // Wat de hyena van de Zwarte Markt fluistert
+  const MARKET_QUOTES = [
+    'Psst… jij daar. Ik heb spulletjes die je nergens anders vindt. Alleen voor maanmunten.',
+    'Niet zo hard praten. De grote leeuwen hoeven dit niet te weten.',
+    'Alles is eerlijk verkregen. Min of meer. Vraag maar niet verder.',
+    'Maanmunten? Die krijg je voor medailles. Ik ruil ze graag. Hehehe.',
+    'Eenmaal gekocht, voor altijd van jou. Geen garantie. Geen bonnetje.',
+  ];
 
   KH.ui = {
     show(name) {
       for (const id of ['title', 'shop', 'results']) $(id).classList.toggle('hidden', id !== name);
-      if (name !== 'shop') { this.closeCatalog(); if (boardState.open) this.closeBoard(); }
+      if (name !== 'shop') {
+        this.closeCatalog();
+        if (boardState.open) this.closeBoard();
+        if (popState.medals) this.closeMedals();
+        if (popState.market) this.closeMarket();
+      }
     },
     hideAll() { this.show(null); },
 
@@ -157,6 +192,9 @@
       $('rec-distance').textContent = fmt(save.records.distance) + ' m';
       $('rec-height').textContent = fmt(save.records.height) + ' m';
       $('rec-speed').textContent = fmt(KH.kmh(save.records.speed)) + ' km/u';
+      $('shop-moon-n').textContent = fmt(save.moon || 0);
+      $('shop-moon').style.display = save.moon > 0 || Object.keys(save.medals || {}).length ? '' : 'none';
+      if (popState.market) this.renderMarket();
       this.clearSum();
       this.renderMeters(save);
 
@@ -332,6 +370,76 @@
       $('board-sub').textContent = `${done} van de ${total} gehaald`;
     },
 
+    // ---------- medailles: vitrinekistje ----------
+    get medalsOpen() { return popState.medals; },
+    openMedals() {
+      popState.medals = true;
+      $('hint-paper').classList.remove('show');
+      this.renderMedals();
+      throwIn('medals');
+    },
+    closeMedals() { popState.medals = false; throwOut('medals', () => popState.medals); },
+    renderMedals() {
+      const save = currentSave;
+      const grid = $('medal-grid');
+      grid.innerHTML = '';
+      let got = 0;
+      for (const m of KH.medals) {
+        const day = save.medals[m.id];
+        if (day) got++;
+        const tier = KH.medalTiers[m.tier];
+        const el = document.createElement('div');
+        el.className = `medal ${m.tier}` + (day ? ' got' : '');
+        el.title = day ? `Behaald op dag ${day}` : 'Nog niet behaald';
+        el.innerHTML = `<div class="medal-disc"><span class="medal-ribbon"></span><span class="medal-face">${day ? m.icon : '?'}</span></div>
+          <b>${m.name}</b><small>${m.desc}</small><em>${tier.label} · 🌙 ${tier.points}</em>`;
+        grid.appendChild(el);
+      }
+      $('medal-sub').textContent = `${got} van de ${KH.medals.length} · 🌙 ${fmt(save.moon || 0)} maanmunten`;
+    },
+
+    // ---------- Zwarte Markt ----------
+    get marketOpen() { return popState.market; },
+    openMarket() {
+      popState.market = true;
+      $('hint-paper').classList.remove('show');
+      $('market-quote').textContent = MARKET_QUOTES[Math.floor(Math.random() * MARKET_QUOTES.length)];
+      this.renderMarket();
+      throwIn('market');
+    },
+    closeMarket() { popState.market = false; throwOut('market', () => popState.market); },
+    renderMarket() {
+      const save = currentSave;
+      $('market-moon').textContent = fmt(save.moon || 0);
+      const grid = $('market-grid');
+      grid.innerHTML = '';
+      KH.bonusShop.forEach((b, i) => {
+        const lvl = KH.bonusLevel(save, b.id), max = b.cost.length;
+        const cost = b.cost[lvl];
+        const el = document.createElement('div');
+        el.className = 'market-item' + (lvl >= max ? ' sold' : '');
+        el.style.setProperty('--tilt', `${((i * 5) % 7 - 3) * 0.7}deg`);
+        let pips = '';
+        for (let k = 0; k < max; k++) pips += `<i class="${k < lvl ? 'on' : ''}"></i>`;
+        el.innerHTML = `<span class="market-icon">${b.icon}</span><b>${b.name}</b><p>${b.desc}</p>
+          <div class="market-pips" title="${b.per} per niveau">${pips}</div>`;
+        const btn = document.createElement('button');
+        btn.className = 'market-buy';
+        if (lvl >= max) { btn.textContent = 'Uitverkocht'; btn.disabled = true; }
+        else {
+          btn.textContent = `🌙 ${cost}`;
+          btn.disabled = (save.moon || 0) < cost;
+          btn.title = btn.disabled ? 'Niet genoeg maanmunten' : `Kopen: ${b.per}`;
+          btn.onclick = () => {
+            if (!handlers.buyBonus(b.id)) return;
+            $('market-quote').textContent = ['Hehehe. Goede keus.', 'Niks tegen niemand zeggen, hè?', 'Pak aan. En je hebt mij nooit gezien.'][lvl % 3];
+          };
+        }
+        el.appendChild(btn);
+        grid.appendChild(el);
+      });
+    },
+
     // ---------- catalogus: één soort, vier items per opengeslagen boek ----------
     openCatalog(cat) {
       catalogState.open = true;
@@ -451,7 +559,7 @@
 
     // ---------- uitslag ----------
     // Uitslag: rij voor rij optellen (waarde + balkje, dan de munten), daarna pas het totaal.
-    renderResults(res, save, newRecords) {
+    renderResults(res, save, newRecords, newMedals = []) {
       $('res-day').textContent = save.day;
       $('res-title').textContent = res.crashed ? 'Au! Leeuwtje botste…' : pickCheer(res.distance);
       const lines = $('res-lines');
@@ -483,6 +591,11 @@
       $('res-records').classList.toggle('has', recs.length > 0);
       $('res-records').classList.remove('shown');
       $('res-notes').innerHTML = notes.map((r) => `<div class="record">${r}</div>`).join('');
+      // nieuwe medailles op een eigen briefje onder de records
+      $('res-medal-list').innerHTML = newMedals.map((m) =>
+        `<div class="res-medal ${m.tier}"><span class="medal-face">${m.icon}</span><span><b>${m.name}</b><small>${m.desc}</small></span><em>+🌙 ${KH.medalTiers[m.tier].points}</em></div>`).join('');
+      $('res-medals').classList.toggle('has', newMedals.length > 0);
+      $('res-medals').classList.remove('shown');
       $('res-notes').classList.remove('shown');
       $('btn-continue').classList.remove('shown');
       this.playResults(steps, res.total);
@@ -549,6 +662,7 @@
       this._resRaf = requestAnimationFrame(run);
       setTimeout(() => { el.textContent = `🪙 ${fmt(total)}`; }, 900);
       $('res-records').classList.add('shown');
+      $('res-medals').classList.add('shown');
       $('res-notes').classList.add('shown');
       $('btn-continue').classList.add('shown');
     },
@@ -558,6 +672,12 @@
   $('cat-close').onclick = () => KH.ui.closeCatalog();
   $('btn-milestones').onclick = () => KH.ui.openBoard();
   $('board-close').onclick = () => KH.ui.closeBoard();
+  $('btn-medals').onclick = () => KH.ui.openMedals();
+  $('medals-close').onclick = () => KH.ui.closeMedals();
+  $('medals').addEventListener('click', (e) => { if (e.target.id === 'medals') KH.ui.closeMedals(); });
+  $('btn-market').onclick = () => KH.ui.openMarket();
+  $('market-close').onclick = () => KH.ui.closeMarket();
+  $('market').addEventListener('click', (e) => { if (e.target.id === 'market') KH.ui.closeMarket(); });
   $('board').addEventListener('click', (e) => { if (e.target.id === 'board') KH.ui.closeBoard(); });
   setupHints();
   $('cat-prev').onclick = () => KH.ui.turnPage(-1);

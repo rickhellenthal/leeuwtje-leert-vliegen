@@ -60,7 +60,10 @@
       this.wings = KH.gear(save, 'wings');
       this.rocket = KH.gear(save, 'rocket');
       this.looks = KH.looks(save);
-      this.fuelMax = KH.meterValue(save, 'fuel');
+      // Zwarte-Markt-upgrades (permanent)
+      const B = (id) => KH.bonusLevel(save, id);
+      this.bonus = { geluk: B('geluk'), vacht: B('vacht'), stroomlijn: B('stroomlijn'), tank: B('tank'), magneet: B('magneet'), kop: B('kop') };
+      this.fuelMax = KH.meterValue(save, 'fuel') + 1.5 * this.bonus.tank;
       this.fuel = this.fuelMax;
       this.phase = phase; // idle | ramp | air | done
       this.rampS = 0;
@@ -114,8 +117,11 @@
       // snelheid uit de diepste val tot nu toe: omhoog over het lengte-deel kost geen snelheid
       this.rampMinY = Math.min(this.rampMinY ?? this.ramp.top, this.rampY);
       const drop = Math.max(0, this.ramp.top - this.rampMinY);
-      const v = (Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * this.rampS) + 1) * (this.sled.boost || 1);
-      this.rampS += v * dt;
+      const v = (Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * this.rampS) + 1) * (this.sled.boost || 1) * (1 + 0.05 * this.bonus.vacht);
+      // Op de schans schuift Leeuwtje zichtbaar wat sneller op dan zijn echte snelheid (vlotter gevoel);
+      // dat extraatje loopt af naar 0 bij de rand, zodat de overgang naar de vlucht soepel is.
+      const visual = 1 + C.rampVisualBoost * (1 - this.rampS / this.ramp.length);
+      this.rampS += v * dt * visual;
       if (this.rampS >= this.ramp.length) {
         this.placeOnRamp(this.ramp.length);
         const a = this.ramp.angle;
@@ -165,7 +171,7 @@
 
         // Luchtweerstand tegen de bewegingsrichting in
         const sinA = Math.sin(aoa);
-        const cd = C.body.drag + this.wings.drag + C.inducedDrag * sinA * sinA * (0.3 + this.wings.lift * 25);
+        const cd = (C.body.drag + this.wings.drag + C.inducedDrag * sinA * sinA * (0.3 + this.wings.lift * 25)) * (1 - 0.1 * this.bonus.stroomlijn);
         const drag = cd * speed * speed;
         ax -= (this.vx / speed) * drag;
         ay -= (this.vy / speed) * drag;
@@ -241,7 +247,7 @@
         // Botsen alleen als Leeuwtje lager is dan de top: anders vlieg je er gewoon overheen.
         if (prevX < front && this.x >= front && this.height < ob.height) {
           const kmh = this.speed * 3.6;
-          const dmg = Math.round(kmh * KH.damagePerKmh);
+          const dmg = Math.round(kmh * KH.damagePerKmh * (1 + 0.5 * this.bonus.kop));
           const left = this.obstacleHp(ob);
           this.stats.damage[ob.id] = (this.stats.damage[ob.id] || 0) + Math.min(dmg, left);
           this.shake = 1;
@@ -289,7 +295,7 @@
     collectPickups() {
       for (const p of this.pickups) {
         if (p.taken) continue;
-        const r = p.type === 'coin' ? 2.6 : 3.8;
+        const r = (p.type === 'coin' ? 2.6 : 3.8) * (1 + 0.5 * this.bonus.magneet);
         if (Math.abs(p.x - this.x) > r + 1 || Math.abs(p.y - this.y) > r + 1) continue;
         if (Math.hypot(p.x - this.x, p.y - this.y) > r) continue;
         p.taken = true;
@@ -393,6 +399,11 @@
       for (const id of s.broken) {
         const ob = KH.obstacles.find((o) => o.id === id);
         lines.push({ label: `${ob.name} gesloopt!`, amount: ob.bonus });
+      }
+      if (this.bonus.geluk) {
+        const base = lines.reduce((t, l) => t + l.amount, 0);
+        const pct = KH.bonusShop.find((b) => b.id === 'geluk').pct * this.bonus.geluk;
+        lines.push({ label: `🐾 Gouden pootje +${pct}%`, amount: Math.floor((base * pct) / 100) });
       }
       const total = lines.reduce((t, l) => t + l.amount, 0);
       const duration = Math.floor(s.airTime);

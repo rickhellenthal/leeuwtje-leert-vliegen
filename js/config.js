@@ -22,6 +22,7 @@ KH.config = {
   rampRunShare: 0.6,     // het vlakke lengte-deel is zo'n deel van de schanslengte
   rampAngle: 28,         // hoek (graden) van de rand aan het eind = waarmee je van de schans af schiet
   rampEfficiency: 0.6,    // deel van de valsnelheid dat overblijft (wrijving op de schans; de slee helpt)
+  rampVisualBoost: 0.7,  // op de schans gaat Leeuwtje zichtbaar tot 70% sneller; loopt af naar 0 bij de rand (afsprongsnelheid blijft gelijk)
   rampRunAccel: 1.5,     // extra versnelling over de schanslengte (Leeuwtje zet zich af)
   body: { bounce: 0.2, friction: 1.1, drag: 0.0022, landKeep: 0.7 }, // Leeuwtje zelf, zonder slee (na de schans); landKeep = hoeveel vaart je houdt bij een harde landing
   shakePx: 16,           // hoeveel pixels het scherm maximaal trilt bij een klap
@@ -151,3 +152,39 @@ KH.milestones = [
   { key: 'duration', label: 'Vluchtduur', unit: 's', verb: 'lang in de lucht', goals: [5, 10, 20, 30, 45, 60, 90] },
 ];
 KH.milestoneReward = (i) => Math.round(30 * Math.pow(1.9, i)); // 30, 57, 108, 206, 391, 743, 1411
+
+// ---------- Medailles: bijzondere prestaties, eenmalig, leveren maanmunten op ----------
+// check(c) krijgt { res, stats, save } na een vlucht (res = uitslag, stats = vluchtgegevens).
+// Brons = 1 maanmunt, zilver = 2, goud = 3.
+KH.medalTiers = { brons: { points: 1, label: 'Brons' }, zilver: { points: 2, label: 'Zilver' }, goud: { points: 3, label: 'Goud' } };
+KH.medals = [
+  { id: 'eerste', tier: 'brons', icon: '🐾', name: 'Eerste sprong', desc: 'Maak je allereerste vlucht.', check: () => true },
+  { id: 'ballon', tier: 'brons', icon: '🎈', name: 'Ballonvaarder', desc: 'Pak een ballon.', check: (c) => c.stats.balloons >= 1 },
+  { id: 'vogels', tier: 'brons', icon: '🐦', name: 'Vogelvriend', desc: 'Vlieg door een zwerm vogels.', check: (c) => c.stats.birds >= 1 },
+  { id: 'spaarpot', tier: 'brons', icon: '🪙', name: 'Spaarpot', desc: 'Pak 20 muntjes in één vlucht.', check: (c) => c.stats.coins >= 20 },
+  { id: 'slee', tier: 'brons', icon: '🛷', name: 'Eigen slee', desc: 'Koop je eerste slee.', check: (c) => c.save.owned.sled.length > 1 },
+  { id: 'volhouder', tier: 'brons', icon: '📅', name: 'Volhouder', desc: 'Vlieg 10 dagen.', check: (c) => c.save.day >= 10 },
+  { id: 'boomsloper', tier: 'zilver', icon: '🌳', name: 'Boomsloper', desc: 'Sloop de Reuzenbaobab.', check: (c) => c.stats.broken.includes('baobab') },
+  { id: 'zweven', tier: 'zilver', icon: '⏱️', name: 'Zweefkampioen', desc: 'Blijf 20 seconden in de lucht.', check: (c) => c.res.duration >= 20 },
+  { id: 'ballonnen', tier: 'zilver', icon: '🎪', name: 'Ballonnenkoning', desc: 'Pak 5 ballonnen in één vlucht.', check: (c) => c.stats.balloons >= 5 },
+  { id: 'puur', tier: 'zilver', icon: '🦁', name: 'Puur talent', desc: 'Vlieg 300 m ver zonder raket.', check: (c) => c.res.distance >= 300 && c.save.equipped.rocket === 'geen' },
+  { id: 'wolken', tier: 'zilver', icon: '☁️', name: 'Wolkenkrabber', desc: 'Kom 100 m hoog.', check: (c) => c.res.height >= 100 },
+  { id: 'goudzoeker', tier: 'zilver', icon: '💰', name: 'Goudzoeker', desc: 'Pak 60 muntjes in één vlucht.', check: (c) => c.stats.coins >= 60 },
+  { id: 'rotsbreker', tier: 'goud', icon: '🪨', name: 'Rotsbreker', desc: 'Sloop de Rotsmuur.', check: (c) => c.stats.broken.includes('rotsmuur') },
+  { id: 'horizon', tier: 'goud', icon: '🌅', name: 'Over de horizon', desc: 'Vlieg 2000 m ver.', check: (c) => c.res.distance >= 2000 },
+  { id: 'komeet', tier: 'goud', icon: '☄️', name: 'Komeet', desc: 'Haal 150 km/u.', check: (c) => c.res.kmh >= 150 },
+  { id: 'ruimte', tier: 'goud', icon: '🚀', name: 'Ruimtevaarder', desc: 'Kom 300 m hoog.', check: (c) => c.res.height >= 300 },
+  { id: 'verzamelaar', tier: 'goud', icon: '🪁', name: 'Verzamelaar', desc: 'Heb alle vliegers.', check: (c) => c.save.owned.wings.length >= KH.catalog.wings.items.length },
+];
+
+// ---------- Zwarte Markt: permanente upgrades voor maanmunten ----------
+// cost[i] = prijs voor niveau i+1. Het effect staat bij elk item; flight.js leest de niveaus.
+KH.bonusShop = [
+  { id: 'geluk', icon: '🐾', name: 'Gouden pootje', desc: 'Een gelukspootje. Elke vlucht levert 8% meer munten op.', per: '+8% munten', cost: [2, 3, 4], pct: 8 },
+  { id: 'vacht', icon: '🧴', name: 'Glimvet', desc: 'Smeer je vacht in en je zoeft 5% harder van de schans.', per: '+5% schanssnelheid', cost: [1, 2, 3] },
+  { id: 'stroomlijn', icon: '💨', name: 'Gekamde manen', desc: 'Manen strak naar achteren: 10% minder luchtweerstand.', per: '−10% luchtweerstand', cost: [2, 3, 4] },
+  { id: 'tank', icon: '🛢️', name: 'Geheime tank', desc: 'Een extra tankje, verstopt onder je sjaal: 1,5 s meer brandstof.', per: '+1,5 s brandstof', cost: [1, 2, 3] },
+  { id: 'magneet', icon: '🧲', name: 'Muntmagneet', desc: 'Muntjes, ballonnen en vogels pak je al van verder weg.', per: '+50% pakafstand', cost: [2, 3] },
+  { id: 'kop', icon: '⛑️', name: 'IJzeren helm', desc: 'Obstakels krijgen 50% meer schade als je ertegenaan knalt.', per: '+50% schade', cost: [2, 3] },
+];
+KH.bonusLevel = (save, id) => (save.bonus && save.bonus[id]) || 0;
