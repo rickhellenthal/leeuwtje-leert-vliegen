@@ -122,3 +122,8 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .record { margin-top: 6px; font-weight: bold; color: #b07c00; }
 .item-foot button, .cat-status, .cat-price { white-space: nowrap; }
 .item-foot { flex-wrap: wrap; }
+/* rekensom neemt altijd dezelfde ruimte in, ook als hij leeg is */
+.sum-cost, .sum-rest { min-height: 1.15em; border-bottom: 2px solid transparent; padding-bottom: 2px; }
+.sum-rest { border: 0; padding: 0; }
+.money-sum.active .sum-cost { border-bottom-color: #3d2814; }
+.sum-cost, .sum-rest { height: 28px; min-height: 0; line-height: 28px; box-sizing: content-box; overflow: hidden; }
