@@ -2,7 +2,6 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => Math.round(n).toLocaleString('nl-NL');
-  const fmtVal = (v, unit) => (Number.isInteger(v) ? v : v.toFixed(1).replace('.', ',')) + ' ' + unit;
 
   const catalogState = { open: false, cat: 'sled', page: 0 };
   let handlers = {}; // { buyMeter, buyItem, equip } uit main.js
@@ -74,9 +73,7 @@
         const row = document.createElement('div');
         row.className = 'meter';
         row.title = m.desc;
-        row.innerHTML = `<span class="meter-name">${m.icon} ${m.label}</span><div class="segs"></div><span class="meter-val"></span>`;
-        const val = row.querySelector('.meter-val');
-        val.textContent = fmtVal(m.value(lvl), m.unit);
+        row.innerHTML = `<span class="meter-name">${m.icon} ${m.label}</span><div class="segs"></div>`;
         const segsEl = row.querySelector('.segs');
         const segs = [];
         for (let i = 0; i < m.steps; i++) {
@@ -92,14 +89,10 @@
               const ok = meterCost(key, lvl, j + 1) <= save.money;
               segs[j].classList.add(ok ? 'preview' : 'too-much');
             }
-            val.textContent = fmtVal(m.value(i + 1), m.unit);
-            val.classList.add('next');
             this.showSum(meterCost(key, lvl, i + 1));
           });
           seg.addEventListener('mouseleave', () => {
             for (const s of segs) s.classList.remove('preview', 'too-much');
-            val.textContent = fmtVal(m.value(lvl), m.unit);
-            val.classList.remove('next');
             this.clearSum();
           });
           seg.addEventListener('click', () => {
@@ -172,8 +165,11 @@
         const min = Math.min(...vals), max = Math.max(...vals);
         let score = max === min ? 1 : (it[st.key] - min) / (max - min);
         if (st.better === 'low') score = 1 - score;
-        if (cat === 'rocket' && it.thrust === 0) score = 0;
-        body.innerHTML += `<div class="stat"><span>${st.label}</span><div class="stat-bar"><div style="width:${Math.max(4, score * 100)}%"></div></div></div>`;
+        // 10 blokjes: het slechtste item heeft er 1, het beste 10 (geen raket: 0)
+        const filled = cat === 'rocket' && it.thrust === 0 ? 0 : 1 + Math.round(score * 9);
+        let blocks = '';
+        for (let b = 0; b < 10; b++) blocks += `<i class="${b < filled ? 'on' : ''}" style="--b:${b}"></i>`;
+        body.innerHTML += `<div class="stat"><span>${st.label}</span><div class="stat-bar">${blocks}</div></div>`;
       }
       const foot = document.createElement('div');
       foot.className = 'item-foot';
