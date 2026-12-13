@@ -475,3 +475,69 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .board-close:hover:not(:disabled) { background: #ffb459; transform: rotate(3deg) translateY(-3px); }
 #menu-paper .menu-item:not(.launch):not(.minor) { font-size: 26px; }
 .hint-paper { bottom: 10px; width: min(420px, 40vw); }
+
+/* uitlegbriefje: info-icoontje */
+.hint-icon {
+  display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-right: 8px;
+  border: 2.2px solid #3e3328; border-radius: 50% 46% 52% 48%; vertical-align: 3px;
+  font: bold 17px Georgia, 'Times New Roman', serif; font-style: italic; color: #2a6fa0; background: rgba(140,200,225,0.35);
+}
+/* breed scherm (full screen): briefje helemaal links naast het blad, verticaal in het midden */
+@media (min-width: 1500px) {
+  .hint-paper {
+    left: 24px; bottom: auto; top: 50%;
+    width: clamp(200px, calc((100vw - 990px) / 2 - 48px), 340px);
+    transform: translate(calc(-100% - 60px), -50%) rotate(-6deg);
+  }
+  .hint-paper.show { transform: translate(0, -50%) rotate(-1.5deg); }
+  .hint-paper p { font-size: 16px; }
+}
+
+/* catalogus: alles van gelinieerd papier, titel bovenaan elke bladzijde */
+.book.booklet {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(80,120,170,0.14) 27px 28px),
+    #f6efdf;
+  padding: 16px 16px 18px;
+}
+.booklet .page {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(80,120,170,0.16) 27px 28px),
+    #fbf7ec;
+  padding-top: 8px;
+}
+.booklet .left-page {
+  background:
+    linear-gradient(90deg, transparent 30px, rgba(215,80,70,0.35) 30px 32px, transparent 32px),
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(80,120,170,0.16) 27px 28px),
+    #fbf7ec;
+  padding-left: 42px;
+}
+.booklet .right-page {
+  background:
+    linear-gradient(270deg, transparent 30px, rgba(215,80,70,0.35) 30px 32px, transparent 32px),
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(80,120,170,0.16) 27px 28px),
+    #fbf7ec;
+  padding-right: 42px;
+}
+.page-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; color: #2e261e;
+  border-bottom: 2px solid rgba(62,51,40,0.55); padding: 0 4px 2px; margin-bottom: -2px;
+}
+.page-head span { font-size: 24px; font-weight: bold; }
+.page-head small { font-size: 14px; color: #7a6a58; }
+.right-page .page-head { flex-direction: row-reverse; }
+.booklet .book-close, .booklet .book-close:hover:not(:disabled), .booklet .book-close:active:not(:disabled) { top: -30px; z-index: 6; }
+
+/* mijlpalen: rustiger; de beloning (of de dag) pas zichtbaar als je erop wijst */
+.ms-tile small { opacity: 0; transition: opacity 0.15s; position: absolute; bottom: 4px; }
+.ms-tile:hover small { opacity: 1; }
+.ms-tile b { transition: transform 0.15s; }
+.ms-tile:hover b { transform: translateY(-6px); }
+.ms-tile:hover .ms-icon { transform: translateY(-6px); }
+.ms-tile .ms-icon { transition: transform 0.15s; }
+.ms-check {
+  position: absolute; top: -8px; right: -6px; font-style: normal; font-size: 22px; font-weight: bold;
+  color: #2d7a1a; transform: rotate(8deg); text-shadow: 0 1px 0 #fbf7ec;
+}

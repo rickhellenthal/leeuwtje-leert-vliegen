@@ -75,6 +75,7 @@
       if (this.phase === 'ramp') this.stepRamp(dt);
       else if (this.phase === 'air') this.stepAir(dt, input);
       this.stepParticles(dt);
+      this.stepLooseSled(dt);
       this.shake = Math.max(0, this.shake - dt * 3);
       for (const m of this.messages) m.life -= dt;
       this.messages = this.messages.filter((m) => m.life > 0);
@@ -82,9 +83,10 @@
 
     stepRamp(dt) {
       // Snelheid uit valhoogte (iets afgeremd door wrijving, slee helpt) plus aanloop over de lengte.
-      const eff = 1 - this.sled.friction * 0.12;
+      // De slee bepaalt alleen hoe hard je de schans af gaat.
+      const eff = 0.9;
       const drop = Math.max(0, this.ramp.height - this.rampY);
-      const v = Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * this.rampS) + 2;
+      const v = (Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * this.rampS) + 2) * (this.sled.boost || 1);
       this.rampS += v * dt;
       if (this.rampS >= this.ramp.length) {
         this.placeOnRamp(this.ramp.length);
@@ -92,6 +94,11 @@
         this.vx = v * Math.cos(a); this.vy = v * Math.sin(a);
         this.angle = a;
         this.phase = 'air';
+        // Van de schans af: de slee vliegt weg, Leeuwtje gaat alleen verder
+        if (this.looks.sled && this.looks.sled.type !== 'none') {
+          this.looseSled = { look: this.looks.sled, x: this.x, y: this.y - 0.4, vx: this.vx * 0.55, vy: this.vy * 0.4 - 3, angle: a, spin: -2.5, life: 6 };
+          this.looks = { ...this.looks, sled: { type: 'none' } };
+        }
         return;
       }
       this.placeOnRamp(this.rampS);
@@ -130,7 +137,7 @@
 
         // Luchtweerstand tegen de bewegingsrichting in
         const sinA = Math.sin(aoa);
-        const cd = this.sled.drag + this.wings.drag + C.inducedDrag * sinA * sinA * (0.3 + this.wings.lift * 25);
+        const cd = C.body.drag + this.wings.drag + C.inducedDrag * sinA * sinA * (0.3 + this.wings.lift * 25);
         const drag = cd * speed * speed;
         ax -= (this.vx / speed) * drag;
         ay -= (this.vy / speed) * drag;
@@ -156,13 +163,13 @@
       if (this.y <= R) {
         this.y = R;
         if (this.vy < -4) {
-          this.vy = -this.vy * this.sled.bounce;
+          this.vy = -this.vy * C.body.bounce;
           this.vx *= 0.9;
           this.spawnDust(8);
         } else {
           this.vy = Math.max(0, this.vy);
           this.onGround = true;
-          const decel = this.sled.friction * g * dt;
+          const decel = C.body.friction * g * dt;
           if (Math.abs(this.vx) <= decel) this.vx = 0;
           else this.vx -= Math.sign(this.vx) * decel;
           if (Math.abs(this.vx) > 3 && Math.random() < 0.3) this.spawnDust(1);
@@ -276,6 +283,21 @@
     }
 
     // ---- deeltjes ----
+    // De weggevlogen slee: valt, stuitert een beetje en schuift uit
+    stepLooseSled(dt) {
+      const sl = this.looseSled;
+      if (!sl) return;
+      sl.vy -= C.gravity * dt;
+      sl.vx *= 1 - 0.25 * dt;
+      sl.x += sl.vx * dt; sl.y += sl.vy * dt;
+      sl.angle += sl.spin * dt;
+      if (sl.y < 0.3) {
+        sl.y = 0.3;
+        if (sl.vy < -3) { sl.vy = -sl.vy * 0.3; sl.spin *= -0.6; }
+        else { sl.vy = 0; sl.spin = 0; sl.angle *= 0.85; sl.vx *= Math.max(0, 1 - 4 * dt); }
+      }
+    }
+
     stepParticles(dt) {
       for (const p of this.particles) {
         p.vy -= (p.g ?? 9.8) * dt;

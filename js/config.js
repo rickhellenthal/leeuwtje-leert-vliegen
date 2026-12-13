@@ -19,6 +19,7 @@ KH.config = {
   rampLip: 2,            // hoogte van het uiteinde van de schans (m)
   rampAngle: 24,         // hoek (graden) waarmee je van de schans af schiet
   rampRunAccel: 4,       // extra versnelling over de schanslengte (Leeuwtje zet zich af)
+  body: { bounce: 0.25, friction: 0.5, drag: 0.0022 }, // Leeuwtje zelf, zonder slee (na de schans)
   stopSpeed: 0.6,        // onder deze snelheid op de grond is de vlucht klaar
   pay: { distance: 0.4, height: 0.8, speed: 0.16 }, // munten per meter / meter / km/u
   coinValue: 2,
@@ -55,24 +56,22 @@ KH.catalog = {
   sled: {
     label: 'Sleeën', icon: '🛷',
     stats: [
-      { key: 'bounce', label: 'Stuiteren', better: 'high' },
-      { key: 'friction', label: 'Glijden', better: 'low' },
-      { key: 'drag', label: 'Snelheid', better: 'low' },
+      { key: 'boost', label: 'Snelheid', better: 'high' },
     ],
     items: [
-      { id: 'buik', name: 'Alleen je buik', cost: 0, bounce: 0.12, friction: 0.9, drag: 0.0025,
-        desc: 'Gewoon op je buik. Het schuurt een beetje.', look: { type: 'none' } },
-      { id: 'schildpad', name: 'Schildpadschild', cost: 120, bounce: 0.25, friction: 0.55, drag: 0.0022,
+      { id: 'buik', name: 'Alleen je buik', cost: 0, boost: 1.0,
+        desc: 'Gewoon op je buik de schans af. Het schuurt een beetje.', look: { type: 'none' } },
+      { id: 'schildpad', name: 'Schildpadschild', cost: 120, boost: 1.07,
         desc: 'Geleend van een oude schildpad. Hij wil hem wel terug.', look: { type: 'shell', color: '#5c7a35', spot: '#7d9c48' } },
-      { id: 'schors', name: 'Boomschors-slee', cost: 280, bounce: 0.15, friction: 0.38, drag: 0.0023,
-        desc: 'Glijdt lekker ver over het gras, maar stuitert nauwelijks.', look: { type: 'board', color: '#7b5a3a', dark: '#4f3823', curl: false } },
-      { id: 'houten', name: 'Houten slee', cost: 560, bounce: 0.35, friction: 0.35, drag: 0.0020,
+      { id: 'schors', name: 'Boomschors-slee', cost: 280, boost: 1.13,
+        desc: 'Glad van onderen: je glijdt al iets sneller de schans af.', look: { type: 'board', color: '#7b5a3a', dark: '#4f3823', curl: false } },
+      { id: 'houten', name: 'Houten slee', cost: 560, boost: 1.2,
         desc: 'Een echte slee, met een krulletje voorop.', look: { type: 'board', color: '#b0793f', dark: '#7d532a', curl: true } },
-      { id: 'kussen', name: 'Stuiterkussen', cost: 1300, bounce: 0.68, friction: 0.5, drag: 0.0026,
-        desc: 'Boing! Je stuitert heel ver door, maar het kussen remt in de lucht.', look: { type: 'cushion', color: '#f08bb0', dark: '#c45b85' } },
-      { id: 'race', name: 'Raceslee', cost: 2000, bounce: 0.45, friction: 0.18, drag: 0.0017,
+      { id: 'kussen', name: 'Zoefkussen', cost: 1300, boost: 1.27,
+        desc: 'Een glimmend kussen dat lekker over het hout zoeft.', look: { type: 'cushion', color: '#f08bb0', dark: '#c45b85' } },
+      { id: 'race', name: 'Raceslee', cost: 2000, boost: 1.36,
         desc: 'Rood, snel en gestroomlijnd.', look: { type: 'board', color: '#d7362b', dark: '#8f1f18', curl: true, stripe: '#ffffff' } },
-      { id: 'raketslee', name: 'Raketslee', cost: 5200, bounce: 0.55, friction: 0.1, drag: 0.0014,
+      { id: 'raketslee', name: 'Raketslee', cost: 5200, boost: 1.5,
         desc: 'Glanzend metaal met vinnen. De snelste slee van de savanne.', look: { type: 'board', color: '#b9c3cc', dark: '#5d6670', curl: true, stripe: '#ffffff', fin: '#d7362b' } },
     ],
   },

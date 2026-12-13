@@ -52,21 +52,19 @@
          rand van het scherm, zodat het niet terugschuift als je muis rechts ervan staat. -->
     <div class="menu-zone">
       <nav class="menu-paper paper" id="menu-paper">
-        <button id="btn-launch" class="menu-item launch" data-hint-title="Klaar?" data-hint="Klik om Leeuwtje van de schans te laten springen!">Klaar?</button>
-        <button id="btn-milestones" class="menu-item" data-hint-title="Mijlpalen" data-hint="Bekijk welke doelen je al hebt gehaald. Elke mijlpaal levert eenmalig munten op.">Mijlpalen</button>
-        <button id="btn-reset" class="menu-item minor" data-hint-title="Opnieuw beginnen" data-hint="Begin helemaal opnieuw op dag 1. Je munten, upgrades en spullen ben je dan kwijt.">Opnieuw beginnen</button>
+        <button id="btn-launch" class="menu-item launch">Klaar?</button>
+        <button id="btn-milestones" class="menu-item">Mijlpalen</button>
+        <button id="btn-reset" class="menu-item minor">Opnieuw beginnen</button>
       </nav>
     </div>
 
     <!-- Uitlegpapiertje: schuift van onderen in beeld bij wat je aanwijst -->
-    <div class="hint-paper paper" id="hint-paper"><div class="hint-inner" id="hint-inner"><b id="hint-title"></b><p id="hint-text"></p></div></div>
+    <div class="hint-paper paper" id="hint-paper"><div class="hint-inner" id="hint-inner"><span class="hint-icon" aria-hidden="true">i</span><b id="hint-title"></b><p id="hint-text"></p></div></div>
   </div>
 
   <!-- Catalogus: één soort tegelijk, vier items per opengeslagen boek -->
   <div id="catalog" class="overlay hidden">
     <div class="book booklet">
-      <h2 class="book-title" id="cat-title"></h2>
-      <div class="book-money">🪙 <span id="cat-money"></span></div>
       <button class="book-close" id="cat-close" title="Terug (Esc)">Terug</button>
       <div class="book-pages">
         <button class="page-turn" id="cat-prev" title="Vorige (←)">◀</button>

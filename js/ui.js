@@ -33,7 +33,7 @@
 
   // Uitleg per soort uitrusting (voor het uitlegpapiertje)
   const CAT_HINT = {
-    sled: 'Hiermee glijdt Leeuwtje van de schans. Een goede slee glijdt sneller en stuitert verder als je landt.',
+    sled: 'Hiermee glijdt Leeuwtje de schans af. Een betere slee gaat sneller. Zodra je van de schans af bent, vliegt de slee weg.',
     wings: 'Hiermee zweeft Leeuwtje. Zweven houdt je langer in de lucht; snelheid betekent minder luchtweerstand.',
     rocket: 'Houd spatie ingedrukt voor je raket. Kracht is hoe hard hij duwt, zuinigheid hoe lang je brandstof meegaat.',
   };
@@ -280,11 +280,11 @@
           tile.title = got
             ? `Gehaald op dag ${got}: ${goal} ${m.unit} ${m.verb}`
             : `Vlieg in één vlucht ${goal} ${m.unit} ${m.verb} voor 🪙 ${fmt(KH.milestoneReward(i))}`;
-          tile.innerHTML = `${msIcon(m.key)}<b>${fmt(goal)} ${m.unit}</b><small>${got ? '✔ gehaald' : '🪙 ' + fmt(KH.milestoneReward(i))}</small>`;
+          tile.innerHTML = `${msIcon(m.key)}<b>${fmt(goal)} ${m.unit}</b><small>${got ? 'dag ' + got : '🪙 ' + fmt(KH.milestoneReward(i))}</small>${got ? '<i class="ms-check">✔</i>' : ''}`;
           grid.appendChild(tile);
         });
       }
-      $('board-sub').textContent = `${done} van de ${total} gehaald · Haal een doel in één vlucht en krijg er munten voor.`;
+      $('board-sub').textContent = `${done} van de ${total} gehaald`;
     },
 
     // ---------- catalogus: één soort, vier items per opengeslagen boek ----------
@@ -331,15 +331,18 @@
       const { cat, page } = catalogState;
       const c = KH.catalog[cat];
       const pages = Math.ceil(c.items.length / 4);
-      $('cat-title').textContent = c.label;
-      $('cat-money').textContent = fmt(save.money);
       $('cat-prev').style.visibility = page > 0 ? 'visible' : 'hidden';
       $('cat-next').style.visibility = page < pages - 1 ? 'visible' : 'hidden';
       const items = c.items.slice(page * 4, page * 4 + 4);
-      for (const [el, pair] of [[$('cat-left'), items.slice(0, 2)], [$('cat-right'), items.slice(2, 4)]]) {
+      [[$('cat-left'), items.slice(0, 2)], [$('cat-right'), items.slice(2, 4)]].forEach(([el, pair], side) => {
         el.innerHTML = '';
+        // titel van de catalogus bovenaan elke bladzijde, met paginanummer
+        const head = document.createElement('div');
+        head.className = 'page-head';
+        head.innerHTML = `<span>${c.label}</span><small>blz. ${page * 2 + side + 1}</small>`;
+        el.appendChild(head);
         for (const it of pair) el.appendChild(this.itemCard(cat, it));
-      }
+      });
     },
 
     itemCard(cat, it) {

@@ -56,6 +56,7 @@
       for (const ob of KH.obstacles) { this.drawObstacle(ob, f); this.drawCracks(ob, f); }
       this.drawPickups(f);
       this.drawParticles(f);
+      this.drawLooseSled(f);
       this.drawLion(f);
       if (showHud) { this.drawHud(f); this.drawGauges(f); }
       ctx.globalAlpha = 1;
@@ -490,6 +491,21 @@
     }
 
     // ---------- Leeuwtje ----------
+    // De slee die na de schans wegvliegt (zelfde schaal als Leeuwtje)
+    drawLooseSled(f) {
+      const sl = f.looseSled;
+      if (!sl) return;
+      const ctx = this.ctx;
+      const k = Math.max((this.cam.s * C.lionMeters) / 56, 1.1);
+      ctx.save();
+      ctx.translate(this.sx(sl.x), this.sy(sl.y));
+      ctx.rotate(-sl.angle);
+      ctx.scale(k, k);
+      ctx.translate(-4, 18); // zelfde middelpunt als Leeuwtje (CX, CY)
+      KH.lionParts.drawSled(ctx, sl.look);
+      ctx.restore();
+    }
+
     drawLion(f) {
       const ctx = this.ctx;
       // ontwerp-eenheden → pixels: Leeuwtje is ± 56 eenheden = lionMeters lang, maar nooit kleiner dan ± 60 px
