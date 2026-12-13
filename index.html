@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kibo's Hemelsprong</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Titelscherm -->
+  <div id="title" class="overlay">
+    <div class="panel title-panel">
+      <h1>Kibo's Hemelsprong</h1>
+      <p class="story">
+        Kibo is een babyleeuwtje op de Afrikaanse savanne.<br>
+        De grote leeuwen lachen hem uit: <i>"Leeuwen kunnen niet vliegen!"</i><br>
+        Maar Kibo heeft een vliegbril, een rood sjaaltje en een plan.
+      </p>
+      <p class="help">
+        <b>← →</b> kantelen &nbsp;·&nbsp; <b>spatie</b> raket (als je die hebt)<br>
+        Verdien munten, koop upgrades en sloop de mijlpalen!
+      </p>
+      <button id="btn-start" class="big">Begin!</button>
+    </div>
+  </div>
+
+  <!-- Winkel -->
+  <div id="shop" class="overlay hidden">
+    <div class="panel shop-panel">
+      <div class="shop-top">
+        <h2>Dag <span id="shop-day">1</span> — Kibo's werkplaats</h2>
+        <div class="money">🪙 <span id="shop-money">0</span></div>
+      </div>
+      <div class="records">
+        🏆 Records: <span id="rec-distance"></span> ver · <span id="rec-height"></span> hoog · <span id="rec-speed"></span>
+      </div>
+      <div id="upgrades" class="upgrades"></div>
+      <div class="milestones">Mijlpalen: <span id="milestones"></span></div>
+      <div class="shop-bottom">
+        <button id="btn-reset" class="small">Opnieuw beginnen</button>
+        <button id="btn-launch" class="big">Lanceer! 🦁</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Uitslag -->
+  <div id="results" class="overlay hidden">
+    <div class="panel results-panel">
+      <div class="res-day">Dag <span id="res-day"></span></div>
+      <h2 id="res-title"></h2>
+      <div id="res-lines"></div>
+      <div class="res-total-row"><span>Totaal</span><span id="res-total"></span></div>
+      <div id="res-records"></div>
+      <button id="btn-continue" class="big">Naar de werkplaats</button>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/flight.js"></script>
+  <script src="js/kibo.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

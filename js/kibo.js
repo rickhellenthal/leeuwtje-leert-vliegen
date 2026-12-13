@@ -1,0 +1,199 @@
+// Kibo zelf: een babyleeuwtje met een vliegbril en een rood sjaaltje.
+// Getekend in "ontwerp-eenheden" (± 40 eenheden = 1 meter), neus naar rechts,
+// buik op y = 0 (negatieve y is omhoog op het canvas).
+(function () {
+  const FUR = '#e8a94a', FUR_DARK = '#c98a32', CREAM = '#f6dca6', MANE = '#b9652a', INK = '#3a2412';
+
+  function ellipse(ctx, x, y, rx, ry, rot = 0) {
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawSled(ctx, level) {
+    if (level === 0) return;
+    if (level === 1) { // schildpadschild
+      ctx.fillStyle = '#5c7a35';
+      ctx.beginPath(); ctx.ellipse(0, 1, 26, 8, 0, 0, Math.PI); ctx.fill();
+      ctx.fillStyle = '#7d9c48';
+      for (const x of [-14, 0, 14]) ellipse(ctx, x, 3, 5, 3);
+      return;
+    }
+    const colors = { 2: ['#a7743f', '#7d532a'], 3: ['#d7362b', '#8f1f18'], 4: ['#b9c3cc', '#5d6670'] }[level];
+    ctx.fillStyle = colors[1];
+    ctx.fillRect(-26, 4, 54, 3);
+    ctx.beginPath(); ctx.arc(28, 1, 6, -Math.PI / 2, Math.PI / 2); ctx.lineWidth = 3; ctx.strokeStyle = colors[1]; ctx.stroke();
+    ctx.fillStyle = colors[0];
+    ctx.beginPath(); ctx.roundRect(-24, -1, 48, 5, 2); ctx.fill();
+    if (level >= 3) { ctx.fillStyle = '#fff'; ctx.fillRect(-10, 0, 14, 2); }
+    if (level === 4) { // vinnetjes
+      ctx.fillStyle = '#d7362b';
+      ctx.beginPath(); ctx.moveTo(-24, -1); ctx.lineTo(-32, -8); ctx.lineTo(-20, -1); ctx.fill();
+    }
+  }
+
+  function drawWings(ctx, level, t, back) {
+    if (level === 0) return;
+    const flap = Math.sin(t * 6) * 0.08;
+    ctx.save();
+    ctx.translate(-2, -24);
+    ctx.rotate(-0.35 + flap + (back ? -0.25 : 0));
+    ctx.globalAlpha = back ? 0.75 : 1;
+    if (level === 1) { // grote bladeren
+      ctx.fillStyle = back ? '#4f7a2a' : '#69a03a';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-18, -26, -44, -18); ctx.quadraticCurveTo(-24, -4, 0, 0); ctx.fill();
+      ctx.strokeStyle = '#3e6020'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-20, -14, -42, -18); ctx.stroke();
+    } else if (level === 2) { // verenvleugels
+      ctx.fillStyle = back ? '#dcd6cc' : '#fbf8f2';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-10, -30, -48, -26);
+      for (let i = 0; i < 5; i++) ctx.quadraticCurveTo(-44 + i * 8, -14 + i * 2, -40 + i * 9, -16 + i * 3.5);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#bdb4a6'; ctx.lineWidth = 1; ctx.stroke();
+    } else if (level === 3) { // zweefvliegerdoek
+      ctx.restore(); ctx.save();
+      if (back) { ctx.restore(); return; }
+      ctx.translate(0, -30);
+      // stangetjes naar Kibo
+      ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(-6, -14); ctx.moveTo(0, 8); ctx.lineTo(10, -14); ctx.stroke();
+      // gestreept zeil
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(30, -12);
+      ctx.quadraticCurveTo(-8, -40, -56, -24);
+      ctx.quadraticCurveTo(-14, -22, 30, -12);
+      ctx.closePath();
+      ctx.clip();
+      const stripes = ['#e0482f', '#f5c03b'];
+      for (let i = 0; i < 9; i++) {
+        ctx.fillStyle = stripes[i % 2];
+        ctx.fillRect(-56 + i * 10, -45, 10, 40);
+      }
+      ctx.restore();
+      ctx.strokeStyle = '#8a2a1a'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(30, -12); ctx.quadraticCurveTo(-8, -40, -56, -24); ctx.stroke();
+    } else { // gierenvleugels
+      ctx.fillStyle = back ? '#3d2a1c' : '#5a3d27';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-16, -34, -50, -30);
+      for (let i = 0; i < 6; i++) { ctx.lineTo(-62 + i * 6, -22 + i * 2.5); ctx.lineTo(-48 + i * 7, -22 + i * 3.5); }
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = back ? '#d9cbb6' : '#efe3cf';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-8, -18, -22, -22); ctx.quadraticCurveTo(-14, -8, 0, 0); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawRocket(ctx, level, boosting, t) {
+    if (level === 0) return;
+    const body = ['', '#7a4e2a', '#d93a3a', '#8d99a6', '#3a4fb8'][level];
+    const len = 20 + level * 3;
+    ctx.save();
+    ctx.translate(-8, -32);
+    if (boosting) {
+      const fl = 14 + Math.sin(t * 40) * 4 + level * 3;
+      ctx.fillStyle = '#ff7a1a';
+      ctx.beginPath(); ctx.moveTo(-len / 2, -5); ctx.lineTo(-len / 2 - fl, 0); ctx.lineTo(-len / 2, 5); ctx.fill();
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath(); ctx.moveTo(-len / 2, -3); ctx.lineTo(-len / 2 - fl * 0.55, 0); ctx.lineTo(-len / 2, 3); ctx.fill();
+    }
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.roundRect(-len / 2, -5.5, len, 11, 5); ctx.fill();
+    if (level === 1) { // kokosnootvezels
+      ctx.strokeStyle = '#5a3818'; ctx.lineWidth = 1;
+      ctx.beginPath(); for (let i = 0; i < 4; i++) { ctx.moveTo(-len / 2 + 4 + i * 4, -5); ctx.lineTo(-len / 2 + 6 + i * 4, 5); } ctx.stroke();
+    } else {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-2, -5.5, 3, 11);
+      ctx.fillStyle = level === 4 ? '#ffd23f' : '#333';
+      ctx.beginPath(); ctx.moveTo(len / 2, -5.5); ctx.lineTo(len / 2 + 6, 0); ctx.lineTo(len / 2, 5.5); ctx.fill();
+    }
+    // riempje
+    ctx.fillStyle = '#4a3020';
+    ctx.fillRect(4, -5.5, 3, 18);
+    ctx.restore();
+  }
+
+  KH.drawKiboFigure = function (ctx, o) {
+    const t = o.t || 0;
+    drawWings(ctx, o.wings, t, true);
+
+    // staart
+    const wag = Math.sin(t * 5) * 4;
+    ctx.strokeStyle = FUR; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-22, -16); ctx.quadraticCurveTo(-36, -14, -40, -26 + wag); ctx.stroke();
+    ctx.fillStyle = MANE; ellipse(ctx, -41, -28 + wag, 4.5, 5.5, 0.3);
+
+    // pootjes (ingetrokken)
+    ctx.fillStyle = FUR_DARK;
+    ellipse(ctx, -14, -3, 6, 4); ellipse(ctx, 12, -3, 6, 4);
+    ctx.fillStyle = FUR;
+    ellipse(ctx, -8, -2, 6, 4); ellipse(ctx, 18, -2, 6, 4);
+
+    drawSled(ctx, o.sled);
+
+    // lijf
+    ctx.fillStyle = FUR; ellipse(ctx, 0, -14, 24, 13);
+    ctx.fillStyle = CREAM; ellipse(ctx, 3, -8, 15, 6);
+
+    drawRocket(ctx, o.rocket, o.boosting, t);
+
+    // rood sjaaltje dat wappert
+    const flutter = Math.sin(t * 14) * 3;
+    ctx.fillStyle = '#d7362b';
+    ctx.beginPath(); ctx.moveTo(10, -28); ctx.quadraticCurveTo(-4, -30 + flutter, -14, -34 + flutter * 1.5);
+    ctx.lineTo(-12, -28 + flutter); ctx.quadraticCurveTo(-2, -24, 10, -22); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(8, -29, 12, 8, 3); ctx.fill();
+
+    // hoofd: kleine manenkrans (hij is nog jong)
+    const hx = 24, hy = -27;
+    ctx.fillStyle = MANE;
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 11) * Math.PI * 2;
+      ellipse(ctx, hx + Math.cos(a) * 13, hy + Math.sin(a) * 12, 5.5, 5.5);
+    }
+    // oortjes
+    ctx.fillStyle = FUR; ellipse(ctx, hx - 9, hy - 12, 5.5, 5.5); ellipse(ctx, hx + 6, hy - 14, 5.5, 5.5);
+    ctx.fillStyle = '#e9b8a0'; ellipse(ctx, hx - 9, hy - 12, 3, 3); ellipse(ctx, hx + 6, hy - 14, 3, 3);
+    // kop
+    ctx.fillStyle = FUR; ellipse(ctx, hx, hy, 14, 13);
+    // snuitje
+    ctx.fillStyle = CREAM; ellipse(ctx, hx + 8, hy + 5, 8, 6);
+    // wangetjes
+    ctx.fillStyle = 'rgba(240,120,100,0.35)'; ellipse(ctx, hx - 3, hy + 5, 3.5, 2.5);
+
+    // ogen (wijder open als hij snel gaat of botst)
+    const big = o.fast || o.crashed ? 1.2 : 1;
+    ctx.fillStyle = '#fff';
+    ellipse(ctx, hx + 2, hy - 2, 4 * big, 4.5 * big); ellipse(ctx, hx + 10, hy - 2, 3.6 * big, 4.2 * big);
+    ctx.fillStyle = INK;
+    if (o.crashed) {
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
+      for (const ex of [hx + 2, hx + 10]) {
+        ctx.beginPath(); ctx.moveTo(ex - 2, hy - 4); ctx.lineTo(ex + 2, hy); ctx.moveTo(ex + 2, hy - 4); ctx.lineTo(ex - 2, hy); ctx.stroke();
+      }
+    } else {
+      ellipse(ctx, hx + 3.2, hy - 1.5, 2.3, 2.7); ellipse(ctx, hx + 11, hy - 1.5, 2.1, 2.5);
+      ctx.fillStyle = '#fff'; ellipse(ctx, hx + 3.8, hy - 2.6, 0.9, 0.9); ellipse(ctx, hx + 11.6, hy - 2.6, 0.8, 0.8);
+    }
+    // neus en mond
+    ctx.fillStyle = '#5a2e1e';
+    ctx.beginPath(); ctx.moveTo(hx + 12, hy + 2); ctx.lineTo(hx + 17, hy + 2); ctx.lineTo(hx + 14.5, hy + 5); ctx.fill();
+    ctx.strokeStyle = '#5a2e1e'; ctx.lineWidth = 1.1;
+    if (o.boosting || o.crashed) {
+      ctx.fillStyle = '#7a2b2b'; ellipse(ctx, hx + 13.5, hy + 8.5, 2.2, 2.6);
+    } else {
+      ctx.beginPath(); ctx.moveTo(hx + 14.5, hy + 5); ctx.quadraticCurveTo(hx + 13, hy + 9, hx + 10, hy + 8); ctx.stroke();
+    }
+
+    // vliegbril op het voorhoofd
+    ctx.fillStyle = '#6b4a2b';
+    ctx.fillRect(hx - 12, hy - 11, 24, 3);
+    ctx.fillStyle = '#4a3020';
+    ellipse(ctx, hx - 1, hy - 10, 4.5, 4); ellipse(ctx, hx + 8, hy - 10.5, 4.5, 4);
+    ctx.fillStyle = '#9fd8ef';
+    ellipse(ctx, hx - 1, hy - 10, 3, 2.6); ellipse(ctx, hx + 8, hy - 10.5, 3, 2.6);
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ellipse(ctx, hx - 2, hy - 11, 1, 0.8); ellipse(ctx, hx + 7, hy - 11.5, 1, 0.8);
+
+    drawWings(ctx, o.wings, t, false);
+  };
+})();

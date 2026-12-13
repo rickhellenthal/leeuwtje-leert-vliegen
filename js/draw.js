@@ -1,0 +1,543 @@
+// Alles tekenen: lucht, savanne, schans, obstakels, dingen in de lucht, Kibo en de HUD.
+(function () {
+  const C = KH.config;
+  const hash = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  class Renderer {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.cam = { x: 0, y: 10, s: C.basePxPerMeter };
+      this.resize();
+      window.addEventListener('resize', () => this.resize());
+    }
+
+    resize() {
+      const dpr = window.devicePixelRatio || 1;
+      this.W = window.innerWidth; this.H = window.innerHeight;
+      this.canvas.width = this.W * dpr; this.canvas.height = this.H * dpr;
+      this.canvas.style.width = this.W + 'px'; this.canvas.style.height = this.H + 'px';
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // Camera volgt Kibo en zoomt uit bij hoogte en snelheid.
+    updateCamera(f, dt, snap = false) {
+      const zoom = 1 / (1 + Math.max(0, f.y - 8) / 45 + f.speed / 90);
+      const targetS = C.basePxPerMeter * clamp(zoom, C.minZoom, 1);
+      const k = snap ? 1 : 1 - Math.exp(-dt * 2.5);
+      this.cam.s = lerp(this.cam.s, targetS, k);
+      const s = this.cam.s;
+      const targetX = f.x + (this.W * 0.15) / s;
+      const targetY = Math.max(f.y, (this.H * 0.28) / s);
+      const kp = snap ? 1 : 1 - Math.exp(-dt * 8);
+      this.cam.x = lerp(this.cam.x, targetX, kp);
+      this.cam.y = lerp(this.cam.y, targetY, kp);
+    }
+
+    sx(x) { return (x - this.cam.x) * this.cam.s + this.W / 2; }
+    sy(y) { return this.H / 2 - (y - this.cam.y) * this.cam.s; }
+
+    render(f, save, showHud) {
+      const ctx = this.ctx;
+      this.drawSky();
+      this.drawFarHills();
+      this.drawClouds();
+      this.drawNearHills();
+      this.drawGround();
+      this.drawTrees();
+      this.drawSigns();
+      this.drawRock(f);
+      this.drawRamp(f);
+      for (const ob of KH.obstacles) this.drawObstacle(ob, f.isBroken(ob));
+      this.drawPickups(f);
+      this.drawParticles(f);
+      this.drawKibo(f, save);
+      if (showHud) this.drawHud(f);
+      ctx.globalAlpha = 1;
+    }
+
+    // ---------- achtergrond ----------
+    drawSky() {
+      const ctx = this.ctx;
+      const alt = clamp(this.cam.y / 600, 0, 1);
+      const g = ctx.createLinearGradient(0, 0, 0, this.H);
+      g.addColorStop(0, `rgb(${lerp(84, 30, alt)},${lerp(170, 60, alt)},${lerp(230, 140, alt)})`);
+      g.addColorStop(1, `rgb(${lerp(255, 120, alt)},${lerp(214, 170, alt)},${lerp(150, 230, alt)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, this.W, this.H);
+      // zon
+      const sunY = this.H * 0.22 + this.cam.y * 0.05;
+      ctx.fillStyle = 'rgba(255,240,180,0.35)';
+      ctx.beginPath(); ctx.arc(this.W * 0.78, sunY, 70, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff3c4';
+      ctx.beginPath(); ctx.arc(this.W * 0.78, sunY, 42, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Heuvels met parallax: f = hoe snel ze meebewegen (0 = stil, 1 = grond).
+    drawHillLayer(f, spacing, maxH, color, seed, snowy) {
+      const ctx = this.ctx;
+      const s = this.cam.s;
+      const ls = Math.pow(s / C.basePxPerMeter, 0.35);
+      const base = this.H / 2 + this.cam.y * s * f * 0.6 + 2;
+      const off = this.cam.x * s * f;
+      const sp = spacing * ls;
+      const i0 = Math.floor((off - sp) / sp), i1 = Math.ceil((off + this.W + sp) / sp);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(i0 * sp - off, this.H + 10);
+      for (let i = i0; i <= i1; i++) {
+        const x = i * sp - off;
+        const h = (0.35 + hash(i + seed) * 0.65) * maxH * ls;
+        ctx.lineTo(x - sp * 0.5, base - h * 0.35);
+        ctx.lineTo(x, base - h);
+      }
+      ctx.lineTo(i1 * sp - off, this.H + 10);
+      ctx.closePath();
+      ctx.fill();
+      if (snowy) {
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        for (let i = i0; i <= i1; i++) {
+          const h = (0.35 + hash(i + seed) * 0.65) * maxH * ls;
+          if (h < maxH * ls * 0.85) continue;
+          const x = i * sp - off;
+          ctx.beginPath();
+          ctx.moveTo(x, base - h);
+          ctx.lineTo(x - sp * 0.12, base - h + h * 0.18);
+          ctx.lineTo(x + sp * 0.12, base - h + h * 0.18);
+          ctx.fill();
+        }
+      }
+    }
+    drawFarHills() { this.drawHillLayer(0.05, 520, 260, 'rgba(150,120,170,0.55)', 10, true); }
+    drawNearHills() { this.drawHillLayer(0.2, 260, 120, 'rgba(190,150,90,0.75)', 50, false); }
+
+    drawClouds() {
+      const ctx = this.ctx;
+      const s = this.cam.s;
+      const spacing = 90;
+      const xMin = this.cam.x - this.W / 2 / s - 60, xMax = this.cam.x + this.W / 2 / s + 60;
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      for (let i = Math.floor(xMin / spacing); i <= Math.ceil(xMax / spacing); i++) {
+        for (let layer = 0; layer < 3; layer++) {
+          const r = hash(i * 3 + layer);
+          if (r < 0.45) continue;
+          const wx = i * spacing + hash(i + layer * 7) * spacing;
+          const wy = 45 + layer * 150 + hash(i * 5 + layer) * 120;
+          const size = (8 + r * 14) * s;
+          const x = this.sx(wx), y = this.sy(wy);
+          if (y < -size || y > this.H + size) continue;
+          ctx.beginPath();
+          ctx.ellipse(x, y, size, size * 0.4, 0, 0, Math.PI * 2);
+          ctx.ellipse(x - size * 0.45, y + size * 0.05, size * 0.5, size * 0.3, 0, 0, Math.PI * 2);
+          ctx.ellipse(x + size * 0.4, y - size * 0.12, size * 0.55, size * 0.35, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    drawGround() {
+      const ctx = this.ctx;
+      const gy = this.sy(0);
+      if (gy > this.H) return;
+      const g = ctx.createLinearGradient(0, gy, 0, this.H);
+      g.addColorStop(0, '#d4b65a');
+      g.addColorStop(0.05, '#b8963f');
+      g.addColorStop(1, '#8a6a2c');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, gy, this.W, this.H - gy);
+      ctx.fillStyle = '#e3c86e';
+      ctx.fillRect(0, gy, this.W, Math.max(2, 0.3 * this.cam.s));
+      // grasplukjes
+      const s = this.cam.s;
+      if (s > 3) {
+        ctx.strokeStyle = '#9c7d2c';
+        ctx.lineWidth = 1.5;
+        const step = 2.5;
+        const x0 = Math.floor((this.cam.x - this.W / 2 / s) / step);
+        const x1 = Math.ceil((this.cam.x + this.W / 2 / s) / step);
+        ctx.beginPath();
+        for (let i = x0; i <= x1; i++) {
+          if (hash(i) < 0.5) continue;
+          const x = this.sx(i * step + hash(i + 3) * step);
+          const h = (0.3 + hash(i + 9) * 0.5) * s;
+          ctx.moveTo(x, gy); ctx.lineTo(x - h * 0.3, gy - h);
+          ctx.moveTo(x, gy); ctx.lineTo(x + h * 0.25, gy - h * 0.9);
+        }
+        ctx.stroke();
+      }
+    }
+
+    drawTrees() {
+      const ctx = this.ctx;
+      const s = this.cam.s;
+      const spacing = 45;
+      const xMin = this.cam.x - this.W / 2 / s - 20, xMax = this.cam.x + this.W / 2 / s + 20;
+      for (let i = Math.floor(xMin / spacing); i <= Math.ceil(xMax / spacing); i++) {
+        if (hash(i * 13) < 0.45) continue;
+        const wx = i * spacing + hash(i * 17) * spacing * 0.6;
+        if (wx > -60 && wx < 10) continue; // niet door de schans heen
+        if (KH.obstacles.some((o) => Math.abs(o.x - wx) < o.width + 6)) continue;
+        const h = 6 + hash(i * 19) * 4;
+        this.drawAcacia(this.sx(wx), this.sy(0), h * s);
+      }
+    }
+
+    drawAcacia(x, y, h) {
+      const ctx = this.ctx;
+      ctx.strokeStyle = '#5b3d22';
+      ctx.lineWidth = Math.max(2, h * 0.06);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x - h * 0.05, y - h * 0.5, x + h * 0.05, y - h * 0.8);
+      ctx.moveTo(x, y - h * 0.45);
+      ctx.lineTo(x - h * 0.3, y - h * 0.8);
+      ctx.moveTo(x + h * 0.02, y - h * 0.55);
+      ctx.lineTo(x + h * 0.35, y - h * 0.82);
+      ctx.stroke();
+      ctx.fillStyle = '#5f7f2f';
+      ctx.beginPath();
+      ctx.ellipse(x, y - h * 0.88, h * 0.6, h * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#76983a';
+      ctx.beginPath();
+      ctx.ellipse(x - h * 0.1, y - h * 0.93, h * 0.4, h * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Afstandsbordjes elke 100 m
+    drawSigns() {
+      const ctx = this.ctx;
+      const s = this.cam.s;
+      const step = s < 2 ? 500 : 100;
+      const xMin = this.cam.x - this.W / 2 / s, xMax = this.cam.x + this.W / 2 / s;
+      ctx.font = `bold ${clamp(s * 0.9, 9, 16)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      for (let i = Math.max(1, Math.floor(xMin / step)); i <= Math.ceil(xMax / step); i++) {
+        const x = this.sx(i * step), y = this.sy(0);
+        const ph = Math.max(14, 2.2 * s);
+        ctx.fillStyle = '#6b4a2b';
+        ctx.fillRect(x - 1.5, y - ph, 3, ph);
+        const label = `${i * step} m`;
+        const w = ctx.measureText(label).width + 10;
+        ctx.fillStyle = '#c99a5b';
+        ctx.fillRect(x - w / 2, y - ph - 16, w, 18);
+        ctx.fillStyle = '#3d2814';
+        ctx.fillText(label, x, y - ph - 3);
+      }
+    }
+
+    // ---------- Leeuwenrots en schans ----------
+    drawRock(f) {
+      const ctx = this.ctx;
+      const s = this.cam.s;
+      const top = f.ramp.points[0];
+      const x0 = top.x, H = f.ramp.height;
+      const pts = [
+        [x0 - 30, 0], [x0 - 26, H * 0.5], [x0 - 18, H * 0.85], [x0 - 8, H + 1.5],
+        [x0 + 2, H + 1], [x0 + 4, H * 0.7], [x0 + 8, H * 0.3], [x0 + 12, 0],
+      ];
+      ctx.fillStyle = '#8c7a66';
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(this.sx(x), this.sy(y)) : ctx.moveTo(this.sx(x), this.sy(y))));
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#a39079';
+      ctx.beginPath();
+      ctx.moveTo(this.sx(x0 - 18), this.sy(H * 0.85));
+      ctx.lineTo(this.sx(x0 - 8), this.sy(H + 1.5));
+      ctx.lineTo(this.sx(x0 + 2), this.sy(H + 1));
+      ctx.lineTo(this.sx(x0 - 6), this.sy(H * 0.6));
+      ctx.closePath();
+      ctx.fill();
+      // bordje
+      if (s > 4) {
+        ctx.fillStyle = '#3d2814';
+        ctx.font = `bold ${clamp(s * 0.8, 10, 18)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('Leeuwenrots', this.sx(x0 - 12), this.sy(H * 0.45));
+      }
+    }
+
+    drawRamp(f) {
+      const ctx = this.ctx;
+      const s = this.cam.s;
+      const pts = f.ramp.points;
+      // steunpalen
+      ctx.strokeStyle = '#6b4a2b';
+      ctx.lineWidth = Math.max(1.5, 0.35 * s);
+      ctx.beginPath();
+      for (let i = 10; i < pts.length; i += 14) {
+        const p = pts[i];
+        if (p.y < 0.5) continue;
+        ctx.moveTo(this.sx(p.x), this.sy(p.y));
+        ctx.lineTo(this.sx(p.x), this.sy(0));
+      }
+      ctx.stroke();
+      // baan
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      const path = () => {
+        ctx.beginPath();
+        pts.forEach((p, i) => (i ? ctx.lineTo(this.sx(p.x), this.sy(p.y - 0.4)) : ctx.moveTo(this.sx(p.x), this.sy(p.y - 0.4))));
+      };
+      ctx.strokeStyle = '#7a5230';
+      ctx.lineWidth = Math.max(3, 0.9 * s);
+      path(); ctx.stroke();
+      ctx.strokeStyle = '#b07c48';
+      ctx.lineWidth = Math.max(1.5, 0.35 * s);
+      path(); ctx.stroke();
+      // boomstamringen
+      if (s > 5) {
+        ctx.fillStyle = '#5e3d20';
+        for (let i = 4; i < pts.length; i += 8) {
+          const p = pts[i];
+          ctx.beginPath();
+          ctx.arc(this.sx(p.x), this.sy(p.y - 0.4), 0.12 * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // ---------- obstakels ----------
+    drawObstacle(ob, broken) {
+      const ctx = this.ctx;
+      const s = this.cam.s;
+      const x = this.sx(ob.x), gy = this.sy(0);
+      const w = ob.width * s, h = ob.height * s;
+      if (x + w < -50 || x - w > this.W + 400) return;
+
+      // Bord ervoor met de benodigde snelheid
+      if (!broken) {
+        const bx = this.sx(ob.x - ob.width / 2 - 25);
+        const ph = Math.max(20, 3 * s);
+        ctx.fillStyle = '#6b4a2b';
+        ctx.fillRect(bx - 2, gy - ph, 4, ph);
+        ctx.font = `bold ${clamp(s, 10, 15)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        const t1 = ob.name, t2 = `sloop met ${Math.round(ob.breakSpeed * 3.6)} km/u`;
+        const bw = Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width) + 14;
+        ctx.fillStyle = '#e8c27a';
+        ctx.fillRect(bx - bw / 2, gy - ph - 40, bw, 40);
+        ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 2;
+        ctx.strokeRect(bx - bw / 2, gy - ph - 40, bw, 40);
+        ctx.fillStyle = '#3d2814';
+        ctx.fillText(t1, bx, gy - ph - 24);
+        ctx.fillText(t2, bx, gy - ph - 8);
+      }
+
+      if (ob.id === 'baobab') {
+        if (broken) {
+          ctx.fillStyle = '#8a5a35';
+          ctx.fillRect(x - w * 0.3, gy - 2.5 * s, w * 0.6, 2.5 * s);
+          ctx.fillStyle = '#a7774e';
+          ctx.beginPath(); ctx.ellipse(x, gy - 2.5 * s, w * 0.3, 0.6 * s, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#7a4d2c';
+          ctx.save(); ctx.translate(x + w * 1.4, gy - 1.6 * s); ctx.rotate(0.05);
+          ctx.fillRect(-w * 0.9, -1.6 * s, w * 1.8, 3.2 * s); ctx.restore();
+          return;
+        }
+        // dikke flessenstam
+        ctx.fillStyle = '#8a5a35';
+        ctx.beginPath();
+        ctx.moveTo(x - w * 0.5, gy);
+        ctx.bezierCurveTo(x - w * 0.62, gy - h * 0.35, x - w * 0.3, gy - h * 0.6, x - w * 0.22, gy - h * 0.72);
+        ctx.lineTo(x + w * 0.22, gy - h * 0.72);
+        ctx.bezierCurveTo(x + w * 0.3, gy - h * 0.6, x + w * 0.62, gy - h * 0.35, x + w * 0.5, gy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#6d4427'; ctx.lineWidth = Math.max(1, 0.25 * s);
+        ctx.beginPath();
+        for (let k = -2; k <= 2; k++) { ctx.moveTo(x + k * w * 0.12, gy - 1); ctx.lineTo(x + k * w * 0.07, gy - h * 0.6); }
+        ctx.stroke();
+        // takken
+        ctx.strokeStyle = '#7a4d2c'; ctx.lineWidth = Math.max(2, 0.8 * s); ctx.lineCap = 'round';
+        ctx.beginPath();
+        const tips = [[-0.7, 0.95], [-0.35, 1.0], [0, 0.98], [0.35, 1.0], [0.7, 0.93]];
+        for (const [tx, ty] of tips) { ctx.moveTo(x + tx * w * 0.3, gy - h * 0.72); ctx.lineTo(x + tx * w, gy - h * ty); }
+        ctx.stroke();
+        ctx.fillStyle = '#6d8f3a';
+        for (const [tx, ty] of tips) { ctx.beginPath(); ctx.ellipse(x + tx * w, gy - h * ty, 2.6 * s, 1.4 * s, 0, 0, Math.PI * 2); ctx.fill(); }
+      } else {
+        if (broken) {
+          ctx.fillStyle = '#8e8a83';
+          for (let k = 0; k < 9; k++) {
+            const rx = x + (hash(k) - 0.5) * w * 2.2, rs = (1.5 + hash(k + 4) * 3) * s;
+            ctx.beginPath(); ctx.ellipse(rx, gy - rs * 0.4, rs, rs * 0.6, 0, Math.PI, 0); ctx.fill();
+          }
+          return;
+        }
+        // Hoge klif van rotsblokken; alleen het stuk dat in beeld is wordt getekend.
+        const rowM = 8; // hoogte van één rij blokken in meters
+        const top = Math.min(ob.height, this.cam.y + this.H / 2 / s + rowM);
+        const bottom = Math.max(0, this.cam.y - this.H / 2 / s - rowM);
+        for (let r = Math.floor(bottom / rowM); r * rowM < top; r++) {
+          const y0 = this.sy(r * rowM);
+          const rh = rowM * s;
+          const jag = (hash(r) - 0.5) * w * 0.25;
+          for (let c = 0; c < 3; c++) {
+            const bw = w / 3;
+            const bx = x - w / 2 + jag + c * bw + (r % 2 ? bw * 0.3 : 0);
+            ctx.fillStyle = (r + c) % 2 ? '#8e8a83' : '#a29d94';
+            ctx.beginPath();
+            ctx.roundRect(bx + 1, y0 - rh + 1, bw - 2, rh - 2, Math.min(rh, bw) * 0.25);
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    // ---------- dingen in de lucht ----------
+    drawPickups(f) {
+      const ctx = this.ctx;
+      const s = this.cam.s;
+      const t = f.time;
+      for (const p of f.pickups) {
+        if (p.taken) continue;
+        const x = this.sx(p.x), y = this.sy(p.y);
+        if (x < -40 || x > this.W + 40 || y < -60 || y > this.H + 40) continue;
+        if (p.type === 'coin') {
+          const r = Math.max(4, 0.7 * s);
+          const sq = Math.abs(Math.cos(t * 3 + p.x));
+          ctx.fillStyle = '#e0a800';
+          ctx.beginPath(); ctx.ellipse(x, y, r * (0.3 + 0.7 * sq), r, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffd23f';
+          ctx.beginPath(); ctx.ellipse(x, y, r * (0.3 + 0.7 * sq) * 0.7, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (p.type === 'balloon') {
+          const r = Math.max(7, 1.2 * s);
+          const bob = Math.sin(t * 2 + p.x) * r * 0.15;
+          ctx.strokeStyle = '#555'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(x, y + r * 1.2 + bob); ctx.quadraticCurveTo(x + r * 0.3, y + r * 2, x, y + r * 2.8); ctx.stroke();
+          ctx.fillStyle = `hsl(${p.hue},80%,58%)`;
+          ctx.beginPath(); ctx.ellipse(x, y + bob, r, r * 1.2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.5)';
+          ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.4 + bob, r * 0.2, r * 0.35, -0.4, 0, Math.PI * 2); ctx.fill();
+        } else if (p.type === 'birds') {
+          const r = Math.max(5, 0.8 * s);
+          ctx.strokeStyle = '#2d2d2d'; ctx.lineWidth = Math.max(1.5, r * 0.25); ctx.lineCap = 'round';
+          ctx.beginPath();
+          for (let k = 0; k < 5; k++) {
+            const bx = x + (k - 2) * r * 1.6 + Math.sin(k * 7) * r * 0.5;
+            const by = y + Math.abs(k - 2) * r * 0.8;
+            const flap = Math.sin(t * 10 + k) * r * 0.5;
+            ctx.moveTo(bx - r, by - flap); ctx.quadraticCurveTo(bx - r * 0.4, by - r * 0.5, bx, by);
+            ctx.quadraticCurveTo(bx + r * 0.4, by - r * 0.5, bx + r, by - flap);
+          }
+          ctx.stroke();
+        }
+      }
+    }
+
+    drawParticles(f) {
+      const ctx = this.ctx;
+      const s = this.cam.s;
+      for (const p of f.particles) {
+        ctx.globalAlpha = clamp(p.life / (p.maxLife || 1), 0, 1);
+        ctx.fillStyle = p.color;
+        const r = Math.max(1.5, p.size * s);
+        const x = this.sx(p.x), y = this.sy(p.y);
+        if (p.square) ctx.fillRect(x - r / 2, y - r / 2, r, r);
+        else { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // ---------- Kibo ----------
+    drawKibo(f, save) {
+      const ctx = this.ctx;
+      const k = Math.max(this.cam.s / 40, 0.75); // ontwerp-eenheden → pixels (≥ goed zichtbaar)
+      ctx.save();
+      ctx.translate(this.sx(f.x), this.sy(f.y));
+      ctx.rotate(-f.angle);
+      ctx.scale(k, k);
+      KH.drawKiboFigure(ctx, {
+        t: f.time,
+        sled: save.levels.sled,
+        wings: save.levels.wings,
+        rocket: save.levels.rocket,
+        boosting: f.boosting,
+        fast: f.speed > 30,
+        crashed: f.crashed,
+      });
+      ctx.restore();
+    }
+
+    // ---------- HUD ----------
+    drawHud(f) {
+      const ctx = this.ctx;
+      const pad = 16;
+      ctx.fillStyle = 'rgba(40,25,10,0.55)';
+      ctx.beginPath(); ctx.roundRect(pad, pad, 230, f.rocket.thrust > 0 ? 150 : 124, 12); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 17px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      const rows = [
+        ['📏 Afstand', `${Math.max(0, Math.floor(f.x))} m`],
+        ['⛰️ Hoogte', `${Math.floor(f.y)} m`],
+        ['💨 Snelheid', `${Math.floor(f.speed * 3.6)} km/u`],
+        ['🪙 Muntjes', `${f.stats.coins}`],
+      ];
+      rows.forEach(([a, b], i) => {
+        ctx.fillText(a, pad + 12, pad + 28 + i * 26);
+        ctx.textAlign = 'right';
+        ctx.fillText(b, pad + 218, pad + 28 + i * 26);
+        ctx.textAlign = 'left';
+      });
+      if (f.rocket.thrust > 0) {
+        const y = pad + 126;
+        ctx.fillText('🔥', pad + 12, y + 12);
+        ctx.fillStyle = 'rgba(255,255,255,0.25)';
+        ctx.fillRect(pad + 40, y, 178, 14);
+        ctx.fillStyle = f.fuel > 0 ? '#ff8a1f' : '#888';
+        ctx.fillRect(pad + 40, y, 178 * (f.fuel / f.fuelMax), 14);
+      }
+
+      // Volgend obstakel
+      const next = KH.obstacles.find((o) => !f.isBroken(o) && o.x > f.x);
+      if (next && next.x - f.x < 400 && f.phase === 'air') {
+        const enough = f.speed >= next.breakSpeed;
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 18px system-ui, sans-serif';
+        ctx.fillStyle = enough ? '#bfffb0' : '#ffd0c0';
+        const text = `${next.name} over ${Math.floor(next.x - f.x)} m — nodig: ${Math.round(next.breakSpeed * 3.6)} km/u`;
+        // In een smal venster onder het HUD-paneel, anders bovenaan in het midden.
+        const narrow = this.W / 2 - ctx.measureText(text).width / 2 < 270;
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+        ctx.strokeText(text, this.W / 2, narrow ? 200 : 36);
+        ctx.fillText(text, this.W / 2, narrow ? 200 : 36);
+      }
+
+      // Berichten
+      ctx.textAlign = 'center';
+      f.messages.forEach((m, i) => {
+        ctx.globalAlpha = clamp(m.life, 0, 1);
+        let size = m.big ? 30 : 22;
+        ctx.font = `bold ${size}px system-ui, sans-serif`;
+        const w = ctx.measureText(m.text).width;
+        if (w > this.W - 30) { size = Math.floor(size * (this.W - 30) / w); ctx.font = `bold ${size}px system-ui, sans-serif`; }
+        ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(60,30,0,0.7)';
+        const y = this.H * 0.3 + i * 40;
+        ctx.strokeText(m.text, this.W / 2, y);
+        ctx.fillStyle = '#fff6d0';
+        ctx.fillText(m.text, this.W / 2, y);
+      });
+      ctx.globalAlpha = 1;
+
+      // Uitleg in de eerste seconden
+      if (f.time < 6) {
+        ctx.globalAlpha = clamp(6 - f.time, 0, 1);
+        ctx.font = '16px system-ui, sans-serif';
+        ctx.fillStyle = '#fff';
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+        const tip = f.rocket.thrust > 0 ? '← → kantelen   ·   spatie = raket' : '← → kantelen (neus iets omhoog = zweven)';
+        ctx.strokeText(tip, this.W / 2, this.H - 30);
+        ctx.fillText(tip, this.W / 2, this.H - 30);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  KH.Renderer = Renderer;
+})();
