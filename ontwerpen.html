@@ -29,6 +29,8 @@
   <script src="js/config.js"></script>
   <script src="js/lion.js"></script>
   <script src="js/lion-designs.js"></script>
+  <script src="js/lion-sketch.js"></script>
+  <script src="js/lion-sketch2.js"></script>
   <script>
     const gear = (sled, wings, rocket) => ({
       sled: KH.item('sled', sled).look, wings: KH.item('wings', wings).look, rocket: KH.item('rocket', rocket).look,
@@ -41,7 +43,10 @@
       { looks: gear('schildpad', 'veren', 'kokosnoot'), boosting: false, crashed: true, scale: 0.8, label: 'na een botsing' },
     ];
     const items = [];
-    for (const [key, d] of Object.entries(KH.lionDesigns)) {
+    // Volgorde op de pagina: nieuwste bovenaan. Klassiek, Knuffel en Pluizig vielen af (te kinderachtig).
+    const order = ['stoer', 'stoerHoekig', 'stoerPapier', 'stoerStoffig', 'stoerCartoon', 'jager', 'tiener', 'piloot', 'avonturier', 'schetsboek', 'houtskool', 'waterverf'];
+    for (const key of order) {
+      const d = KH.lionDesigns[key];
       const card = document.createElement('div');
       card.className = 'card';
       card.innerHTML = `<h2>${d.name}</h2><p>${d.desc}</p>`;

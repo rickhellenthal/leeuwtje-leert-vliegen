@@ -135,3 +135,39 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .stat-bar i.on { background: hsl(calc(4 + var(--b) * 11), 72%, 50%); }
 .stat-bar { flex: 1 1 0; min-width: 90px; }
 .stat span { flex: 0 0 74px; }
+
+/* ---------- werkplaats: schans boven, 2×2 uitrusting, brandstof onder ---------- */
+.research { background: #fffaf0; border: 3px solid #d9b27a; border-radius: 14px; padding: 8px 14px 10px; }
+.research .meters { background: none; border: 0; padding: 0; }
+.slots { grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+.slot {
+  display: flex; flex-direction: row; align-items: stretch; gap: 10px; min-height: 0; padding: 8px 10px;
+  background: #fbf3e2; border: 3px solid #6b5a48; border-radius: 6px; box-shadow: none; cursor: pointer;
+  transition: background 0.12s, transform 0.12s;
+}
+.slot:hover { background: #fff3d6; transform: translateY(-1px); }
+.slot.empty { cursor: default; background: transparent; border-style: dashed; border-color: #cdb89a; min-height: 116px; }
+.slot.empty:hover { transform: none; }
+.slot-pic { width: 38%; min-width: 0; height: 100px; flex: 0 0 38%; }
+.slot-body { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.slot-cat { font-size: 12px; font-weight: bold; color: #8a6a3a; text-transform: uppercase; letter-spacing: 1px; }
+.slot-body b { font-size: 17px; margin-bottom: 4px; }
+
+/* stat-balkjes: omlijnd balkje met vakjes, gevuld van rood naar geel naar groen */
+.stat { margin: 2px 0; }
+.stat-bar {
+  position: relative; display: flex; gap: 0; height: 12px; min-width: 90px;
+  border: 1.5px solid #4a3a2c; border-radius: 2px; background: #f4ecdc; overflow: hidden;
+}
+.stat-bar::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: calc(var(--fill) * 10%);
+  background: linear-gradient(90deg, #d9412b, #f08a2a 35%, #f2c53d 65%, #7cc443);
+  background-size: calc(100% * 10 / var(--fill)) 100%;
+}
+.stat-bar i, .stat-bar i.on { position: relative; flex: 1; background: none; border-radius: 0; border-right: 1px solid rgba(74,58,44,0.55); }
+.stat-bar i:last-child { border-right: 0; }
+.item-body { min-width: 0; }
+.item-card .stat span { flex: 0 0 62px; }
+.item-card .stat-bar { min-width: 50px; }
+.item-pic { min-width: 90px; }

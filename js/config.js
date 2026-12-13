@@ -8,9 +8,9 @@ KH.config = {
   basePxPerMeter: 42,    // inzoomniveau als Leeuwtje laag en langzaam vliegt (≈ 20 m schermhoogte)
   minZoom: 0.05,
   lionMeters: 3,         // hoe lang Leeuwtje getekend wordt (m)
-  // Welk ontwerp van Leeuwtje: klassiek | knuffel | avonturier | pluizig (zie ontwerpen.html).
+  // Welk ontwerp van Leeuwtje: klassiek | knuffel | avonturier | pluizig | schetsboek | houtskool | waterverf | jager | stoer | tiener | piloot (zie ontwerpen.html).
   // Proberen zonder iets aan te passen: index.html?leeuw=knuffel
-  lionDesign: new URLSearchParams(location.search).get('leeuw') || 'klassiek',
+  lionDesign: new URLSearchParams(location.search).get('leeuw') || 'stoerCartoon',
   lionRadius: 0.95,      // afstand van Leeuwtjes middelpunt tot zijn buik (m)
   rotateSpeed: 2.6,      // rad/s bij indrukken van de pijltjes
   weathervane: 0.15,     // hoe sterk Leeuwtje vanzelf met de wind mee draait (laag = je houdt je hoek vast)

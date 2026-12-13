@@ -14,6 +14,23 @@
     return c;
   };
 
+  // Stat-balkjes: een omlijnd balkje met 10 vakjes; het slechtste item vult er 1, het beste 10
+  function statBars(cat, it) {
+    const c = KH.catalog[cat];
+    let html = '';
+    for (const st of c.stats) {
+      const vals = c.items.map((x) => x[st.key]);
+      const min = Math.min(...vals), max = Math.max(...vals);
+      let score = max === min ? 1 : (it[st.key] - min) / (max - min);
+      if (st.better === 'low') score = 1 - score;
+      const filled = cat === 'rocket' && it.thrust === 0 ? 0 : 1 + Math.round(score * 9);
+      let cells = '';
+      for (let b = 0; b < 10; b++) cells += `<i class="${b < filled ? 'on' : ''}"></i>`;
+      html += `<div class="stat"><span>${st.label}</span><div class="stat-bar" style="--fill:${filled}">${cells}</div></div>`;
+    }
+    return html;
+  }
+
   KH.ui = {
     show(name) {
       for (const id of ['title', 'shop', 'results']) $(id).classList.toggle('hidden', id !== name);
@@ -34,15 +51,19 @@
       this.clearSum();
       this.renderMeters(save);
 
-      // Uitrusting: één vak per soort; klik om de catalogus van die soort te openen
+      // Uitrusting: 2×2 vakken met plaatje, naam en stats; klik om de catalogus te openen.
+      // Het vierde vak is (nog) leeg.
       const slots = $('slots');
       slots.innerHTML = '';
-      for (const cat of KH.catalogOrder) {
+      for (const cat of [...KH.catalogOrder, null]) {
+        const box = document.createElement('div');
+        box.className = 'slot';
+        if (!cat) { box.classList.add('empty'); slots.appendChild(box); continue; }
         const c = KH.catalog[cat];
         const it = KH.gear(save, cat);
-        const box = document.createElement('button');
-        box.className = 'slot';
-        box.innerHTML = `<span class="slot-cat">${c.icon} ${c.label}</span><b>${it.name}</b><span class="slot-go">open de catalogus</span>`;
+        box.title = `${c.label}: klik om de catalogus te openen`;
+        box.innerHTML = `<canvas class="item-pic slot-pic" data-cat="${cat}" data-id="${it.id}"></canvas>
+          <div class="slot-body"><span class="slot-cat">${c.label}</span><b>${it.name}</b>${statBars(cat, it)}</div>`;
         box.onclick = () => this.openCatalog(cat);
         slots.appendChild(box);
       }
@@ -65,8 +86,8 @@
     // Compacte meters: naam links, vakjes rechts. Wijs een vakje aan voor de prijs,
     // klik om tot daar te kopen (meerdere stappen tegelijk).
     renderMeters(save) {
-      const meters = $('meters');
-      meters.innerHTML = '';
+      $('meters').innerHTML = '';
+      $('meters-bottom').innerHTML = '';
       for (const key of KH.meterOrder) {
         const m = KH.meters[key];
         const lvl = save.meters[key];
@@ -100,7 +121,7 @@
             if (save.money >= cost) handlers.buyMeter(key, i + 1, cost);
           });
         }
-        meters.appendChild(row);
+        $(key === 'fuel' ? 'meters-bottom' : 'meters').appendChild(row);
       }
     },
 
@@ -160,17 +181,7 @@
       const body = document.createElement('div');
       body.className = 'item-body';
       body.innerHTML = `<h3>${it.name}</h3>`;
-      for (const st of c.stats) {
-        const vals = c.items.map((x) => x[st.key]);
-        const min = Math.min(...vals), max = Math.max(...vals);
-        let score = max === min ? 1 : (it[st.key] - min) / (max - min);
-        if (st.better === 'low') score = 1 - score;
-        // 10 blokjes: het slechtste item heeft er 1, het beste 10 (geen raket: 0)
-        const filled = cat === 'rocket' && it.thrust === 0 ? 0 : 1 + Math.round(score * 9);
-        let blocks = '';
-        for (let b = 0; b < 10; b++) blocks += `<i class="${b < filled ? 'on' : ''}" style="--b:${b}"></i>`;
-        body.innerHTML += `<div class="stat"><span>${st.label}</span><div class="stat-bar">${blocks}</div></div>`;
-      }
+      body.innerHTML += statBars(cat, it);
       const foot = document.createElement('div');
       foot.className = 'item-foot';
       const btn = document.createElement('button');
@@ -196,8 +207,9 @@
 
     // Plaatjes in de catalogus laten bewegen (vleugels klapperen, vlam flakkert)
     animate(t) {
-      if (!currentSave || !catalogState.open) return;
-      for (const cv of document.querySelectorAll('#catalog .item-pic')) {
+      if (!currentSave) return;
+      const sel = catalogState.open ? '#catalog .item-pic' : '#shop:not(.hidden) .slot-pic';
+      for (const cv of document.querySelectorAll(sel)) {
         KH.drawItemPreview(cv, cv.dataset.cat, KH.item(cv.dataset.cat, cv.dataset.id).look, t);
       }
     },
