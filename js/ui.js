@@ -16,6 +16,7 @@
 
   // Stat-balkjes: een omlijnd balkje met 10 vakjes; het slechtste item vult er 1, het beste 10
   function statBars(cat, it) {
+    if (!it || it.look.type === 'none') return ''; // niets uitgerust (geen raket, geen vlieger, alleen je buik): geen balkjes
     const c = KH.catalog[cat];
     let html = '';
     for (const st of c.stats) {
@@ -23,7 +24,7 @@
       const min = Math.min(...vals), max = Math.max(...vals);
       let score = max === min ? 1 : (it[st.key] - min) / (max - min);
       if (st.better === 'low') score = 1 - score;
-      const filled = cat === 'rocket' && it.thrust === 0 ? 0 : 1 + Math.round(score * 9);
+      const filled = 1 + Math.round(score * 9);
       let cells = '';
       for (let b = 0; b < 10; b++) cells += `<i class="${b < filled ? 'on' : ''}"></i>`;
       html += `<div class="stat"><span>${st.label}</span><div class="stat-bar" style="--fill:${filled}">${cells}</div></div>`;

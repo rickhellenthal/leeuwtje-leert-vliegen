@@ -110,11 +110,11 @@
     stepRamp(dt) {
       // Snelheid uit valhoogte (iets afgeremd door wrijving, slee helpt) plus aanloop over de lengte.
       // De slee bepaalt alleen hoe hard je de schans af gaat.
-      const eff = 0.9;
+      const eff = C.rampEfficiency;
       // snelheid uit de diepste val tot nu toe: omhoog over het lengte-deel kost geen snelheid
       this.rampMinY = Math.min(this.rampMinY ?? this.ramp.top, this.rampY);
       const drop = Math.max(0, this.ramp.top - this.rampMinY);
-      const v = (Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * this.rampS) + 2) * (this.sled.boost || 1);
+      const v = (Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * this.rampS) + 1) * (this.sled.boost || 1);
       this.rampS += v * dt;
       if (this.rampS >= this.ramp.length) {
         this.placeOnRamp(this.ramp.length);
@@ -192,7 +192,7 @@
         this.y = R;
         if (this.vy < -4) {
           this.vy = -this.vy * C.body.bounce;
-          this.vx *= 0.9;
+          this.vx *= C.body.landKeep;
           this.spawnDust(8);
         } else {
           this.vy = Math.max(0, this.vy);

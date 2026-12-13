@@ -691,9 +691,10 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .res-milestones .res-label.res-wide { grid-column: 1; }
 
 /* nieuwe records: eigen papiertje rechts naast de uitslag */
-#results { gap: 26px; }
+/* beide papiertjes beginnen op dezelfde hoogte */
+.res-row { display: flex; align-items: flex-start; gap: 26px; }
 .records-paper {
-  display: none; width: 250px; padding: 18px 18px 20px 58px; align-self: center;
+  display: none; width: 250px; padding: 18px 18px 20px 58px; margin-top: 10px;
   transform: translateX(60px) rotate(4deg); opacity: 0; transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.5s, opacity 0.3s 0.5s;
 }
 .records-paper.has { display: block; }

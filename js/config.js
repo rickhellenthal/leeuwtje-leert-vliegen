@@ -21,8 +21,9 @@ KH.config = {
   rampCurl: 1.8,         // hoe laat de kom omhoog krult (1 = gelijkmatig, hoger = vlakker en dan steil aan het eind)
   rampRunShare: 0.6,     // het vlakke lengte-deel is zo'n deel van de schanslengte
   rampAngle: 28,         // hoek (graden) van de rand aan het eind = waarmee je van de schans af schiet
-  rampRunAccel: 4,       // extra versnelling over de schanslengte (Leeuwtje zet zich af)
-  body: { bounce: 0.25, friction: 0.5, drag: 0.0022 }, // Leeuwtje zelf, zonder slee (na de schans)
+  rampEfficiency: 0.6,   // deel van de valsnelheid dat overblijft (wrijving op de schans; de slee helpt)
+  rampRunAccel: 1.5,     // extra versnelling over de schanslengte (Leeuwtje zet zich af)
+  body: { bounce: 0.2, friction: 1.1, drag: 0.0022, landKeep: 0.7 }, // Leeuwtje zelf, zonder slee (na de schans); landKeep = hoeveel vaart je houdt bij een harde landing
   stopSpeed: 0.6,        // onder deze snelheid op de grond is de vlucht klaar
   pay: { distance: 0.4, height: 0.8, speed: 0.16 }, // munten per meter / meter / km/u
   coinValue: 2,
@@ -35,7 +36,7 @@ KH.meters = {
   length: {
     label: 'Schanslengte', icon: '📏', steps: 12, unit: 'm',
     desc: 'Een langere schans geeft Leeuwtje meer aanloop, dus meer snelheid bij het opstijgen.',
-    value: (i) => 30 + 12.5 * i, // 12 stappen: 30 → 180 m
+    value: (i) => 30 + 5 * i, // 12 stappen: 30 → 90 m
     cost: (i) => Math.round(25 * Math.pow(1.55, i)),
   },
   height: {
