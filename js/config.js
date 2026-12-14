@@ -362,6 +362,10 @@ KH.obstacles = [
   { id: 'rotsmuur', name: 'Rotsmuur', x: 2200, height: 110, width: 40, hp: 2500, bonus: 1200 },
   { id: 'palm', name: 'Reuzenpalm', x: 3600, height: 80, width: 14, hp: 4000, bonus: 2000 },
   { id: 'vuurtoren', name: 'Vuurtoren', x: 5500, height: 160, width: 26, hp: 8000, bonus: 4000 },
+  // voorbij de vuurtoren, op zee: alleen met de beste spullen (en schade die over de dagen blijft staan)
+  { id: 'piratenschip', name: 'Piratenschip', x: 7500, height: 75, width: 46, hp: 12000, bonus: 6000 },
+  { id: 'ijsberg', name: 'IJsberg', x: 10500, height: 100, width: 80, hp: 18000, bonus: 9000 },
+  { id: 'ijspaleis', name: 'IJspaleis', x: 15000, height: 110, width: 80, hp: 26000, bonus: 13000 },
 ];
 // Wijzer naar het volgende obstakel en zijn levensbalk verschijnen pas binnen zoveel meter.
 KH.obstacleNear = 400;
@@ -415,6 +419,9 @@ KH.medals = [
   { id: 'puur', tier: 'zilver', icon: '🦁', name: 'Puur talent', desc: 'Vlieg 300 m ver zonder raket.', check: (c) => c.res.distance >= 300 && c.save.equipped.rocket === 'geen' },
   { id: 'wolken', tier: 'zilver', icon: '☁️', name: 'Wolkenkrabber', desc: 'Kom 100 m hoog.', check: (c) => c.res.height >= 100 },
   { id: 'goudzoeker', tier: 'zilver', icon: '💰', name: 'Goudzoeker', desc: 'Pak 60 muntjes in één vlucht.', check: (c) => c.stats.coins >= 60 },
+  { id: 'kaper', tier: 'goud', icon: '🏴‍☠️', name: 'Schrik der zeeën', desc: 'Sloop het Piratenschip.', check: (c) => c.stats.broken.includes('piratenschip') },
+  { id: 'ijsbreker', tier: 'goud', icon: '🧊', name: 'IJsbreker', desc: 'Sloop de IJsberg.', check: (c) => c.stats.broken.includes('ijsberg') },
+  { id: 'paleisbreker', tier: 'goud', icon: '🏰', name: 'Paleisbreker', desc: 'Sloop het IJspaleis.', check: (c) => c.stats.broken.includes('ijspaleis') },
   { id: 'rotsbreker', tier: 'goud', icon: '🪨', name: 'Rotsbreker', desc: 'Sloop de Rotsmuur.', check: (c) => c.stats.broken.includes('rotsmuur') },
   { id: 'horizon', tier: 'goud', icon: '🌅', name: 'Over de horizon', desc: 'Vlieg 2000 m ver.', check: (c) => c.res.distance >= 2000 },
   { id: 'komeet', tier: 'goud', icon: '☄️', name: 'Komeet', desc: 'Haal 150 km/u.', check: (c) => c.res.kmh >= 150 },

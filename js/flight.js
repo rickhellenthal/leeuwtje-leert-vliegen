@@ -756,7 +756,8 @@
     }
     spawnDebris(ob, n = 40) {
       const color = { baobab: ['#8a5a35', '#6d8f3a', '#a7774e'], termiet: ['#b8763f', '#8a5228', '#d09060'], palm: ['#8a6238', '#4f8a2a', '#6b4226'],
-        vuurtoren: ['#d7362b', '#f4efe2', '#7d776e'] }[ob.id] || ['#8e8a83', '#6f6b65', '#a9a49b'];
+        vuurtoren: ['#d7362b', '#f4efe2', '#7d776e'], piratenschip: ['#7a4a26', '#f1e6cc', '#2a2a2e'],
+        ijsberg: ['#f4fbff', '#bfe4f5', '#8fcbe6'], ijspaleis: ['#e4f4fc', '#a9d8ef', '#ffffff'] }[ob.id] || ['#8e8a83', '#6f6b65', '#a9a49b'];
       const big = n >= 40;
       for (let i = 0; i < n; i++) {
         this.particles.push({

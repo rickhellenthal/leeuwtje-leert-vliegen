@@ -883,6 +883,9 @@
       if (ob.id === 'palm') return this.drawBigPalm(x, gy, w, h, s, broken);
       if (ob.id === 'vuurtoren') return this.drawLighthouse(x, gy, w, h, s, broken);
       if (ob.id === 'baobab') return this.drawBaobab(x, gy, w, h, s, broken);
+      if (ob.id === 'piratenschip') return this.drawPirateShip(x, gy, w, h, s, broken);
+      if (ob.id === 'ijsberg') return this.drawIceberg(x, gy, w, h, s, broken);
+      if (ob.id === 'ijspaleis') return this.drawIcePalace(x, gy, w, h, s, broken);
       {
         if (broken) {
           ctx.fillStyle = '#8e8a83';
@@ -1007,6 +1010,284 @@
       ctx.fillStyle = 'rgba(255,240,160,0.25)';
       ctx.beginPath(); ctx.moveTo(x, topY - 5 * s);
       ctx.lineTo(x + Math.cos(a) * 60 * s, topY - 5 * s - 8 * s); ctx.lineTo(x + Math.cos(a) * 60 * s, topY - 5 * s + 8 * s); ctx.closePath(); ctx.fill();
+    }
+
+    // Piratenschip: bolle houten romp met patrijspoorten, twee masten met bolle zeilen en een zwarte vlag
+    drawPirateShip(x, gy, w, h, s, broken) {
+      const ctx = this.ctx, t = performance.now() / 1000;
+      const lw = Math.max(1.5, w * 0.012);
+      if (broken) {
+        this.drawRubble(x, gy, w * 0.8, s, '#7a4a26');
+        ctx.fillStyle = '#f1e6cc'; // een drijvend zeiltje
+        ctx.beginPath(); ctx.moveTo(x + w * 0.3, gy); ctx.quadraticCurveTo(x + w * 0.45, gy - w * 0.12, x + w * 0.6, gy); ctx.fill();
+        return;
+      }
+      const bob = Math.sin(t * 1.2) * h * 0.008;
+      ctx.save(); ctx.translate(0, bob);
+      ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw;
+      const hullTop = gy - h * 0.24;
+      // masten
+      ctx.fillStyle = '#5a361a';
+      const masts = [[x - w * 0.18, h], [x + w * 0.2, h * 0.86]];
+      for (const [mx, mh] of masts) { ctx.fillRect(mx - w * 0.012, gy - mh, w * 0.024, mh - h * 0.2); }
+      // zeilen
+      for (const [mx, mh] of masts) {
+        for (const [y0, y1, sw] of [[0.92, 0.66, 0.2], [0.62, 0.36, 0.24]]) {
+          const top = gy - mh * y0, bot = gy - mh * y1 - h * 0.02 * (1 - y1), half = w * sw * (mh / h);
+          ctx.fillStyle = '#f1e6cc';
+          ctx.beginPath();
+          ctx.moveTo(mx - half, top); ctx.lineTo(mx + half, top);
+          ctx.quadraticCurveTo(mx + half * 1.25, (top + bot) / 2, mx + half, bot);
+          ctx.lineTo(mx - half, bot);
+          ctx.quadraticCurveTo(mx - half * 0.75, (top + bot) / 2, mx - half, top);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      }
+      // vlag met doodshoofd op de hoogste mast
+      const fx = masts[0][0], fy = gy - h;
+      const wave = Math.sin(t * 4) * h * 0.01;
+      ctx.fillStyle = '#1e1e22';
+      ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx - w * 0.14, fy + wave); ctx.lineTo(fx - w * 0.14, fy + h * 0.09 + wave); ctx.lineTo(fx, fy + h * 0.09); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(fx - w * 0.07, fy + h * 0.04 + wave / 2, h * 0.018, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(fx - w * 0.085, fy + h * 0.065 + wave / 2, w * 0.03, h * 0.006);
+      // romp
+      ctx.fillStyle = '#7a4a26';
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.55, hullTop - h * 0.06);               // hoge achtersteven
+      ctx.lineTo(x - w * 0.3, hullTop);
+      ctx.lineTo(x + w * 0.38, hullTop);
+      ctx.lineTo(x + w * 0.56, hullTop - h * 0.05);               // boeg
+      ctx.quadraticCurveTo(x + w * 0.42, gy + h * 0.04, x + w * 0.2, gy + h * 0.05);
+      ctx.lineTo(x - w * 0.35, gy + h * 0.05);
+      ctx.quadraticCurveTo(x - w * 0.52, gy, x - w * 0.55, hullTop - h * 0.06);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // planken en patrijspoorten
+      ctx.strokeStyle = 'rgba(40,20,8,0.5)'; ctx.lineWidth = lw * 0.6;
+      for (const k of [0.35, 0.65]) { ctx.beginPath(); ctx.moveTo(x - w * 0.48, hullTop + (gy - hullTop) * k); ctx.lineTo(x + w * 0.48, hullTop + (gy - hullTop) * k); ctx.stroke(); }
+      ctx.fillStyle = '#f5d76e'; ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.7;
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(x - w * 0.3 + i * w * 0.15, hullTop + (gy - hullTop) * 0.5, h * 0.022, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      ctx.restore();
+    }
+
+    // IJsberg: grillige witte top boven water en een veel groter blauw stuk eronder (zie je als je duikt)
+    drawIceberg(x, gy, w, h, s, broken) {
+      const ctx = this.ctx;
+      const lw = Math.max(1.5, w * 0.01);
+      if (broken) {
+        for (let k = 0; k < 7; k++) { // drijvende ijsschotsen
+          const rx = x + (hash(k + 21) - 0.5) * w * 1.8, rw = w * (0.06 + hash(k + 3) * 0.08);
+          ctx.fillStyle = '#f4fbff';
+          ctx.beginPath(); ctx.moveTo(rx - rw, gy); ctx.lineTo(rx - rw * 0.6, gy - rw * 0.5); ctx.lineTo(rx + rw * 0.5, gy - rw * 0.6); ctx.lineTo(rx + rw, gy); ctx.closePath(); ctx.fill();
+        }
+        // de pinguïn is vrij! Hij staat op een schots en zwaait, zijn vlieger weer in de lucht
+        const px = x + w * 0.15, fw = h * 0.09;
+        ctx.fillStyle = '#f4fbff';
+        ctx.beginPath(); ctx.moveTo(px - fw, gy); ctx.lineTo(px - fw * 0.8, gy - fw * 0.25); ctx.lineTo(px + fw * 0.9, gy - fw * 0.3); ctx.lineTo(px + fw, gy); ctx.closePath(); ctx.fill();
+        this.drawPenguin(px, gy - fw * 0.28, h * 0.07, 'free');
+        return;
+      }
+      // onder water
+      ctx.fillStyle = 'rgba(160,215,240,0.45)';
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.62, gy);
+      ctx.lineTo(x - w * 1.0, gy + h * 0.5); ctx.lineTo(x - w * 0.7, gy + h * 1.1); ctx.lineTo(x + w * 0.1, gy + h * 1.4);
+      ctx.lineTo(x + w * 0.95, gy + h * 0.9); ctx.lineTo(x + w * 0.66, gy);
+      ctx.closePath(); ctx.fill();
+      // boven water: grillige punten
+      const pts = [[-0.62, 0], [-0.58, 0.32], [-0.46, 0.5], [-0.34, 0.56], [-0.24, 0.82], [-0.08, 0.9], [0.02, 1.0], [0.14, 0.86], [0.26, 0.88], [0.36, 0.62], [0.5, 0.55], [0.6, 0.3], [0.66, 0]];
+      ctx.fillStyle = '#f4fbff'; ctx.strokeStyle = '#5a8fb0'; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+      ctx.beginPath(); pts.forEach(([u, v], i) => (i ? ctx.lineTo(x + u * w, gy - v * h) : ctx.moveTo(x + u * w, gy - v * h))); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // blauwe schaduwvlakken
+      ctx.fillStyle = 'rgba(120,190,225,0.55)';
+      ctx.beginPath(); ctx.moveTo(x + w * 0.02, gy - h); ctx.lineTo(x + w * 0.14, gy - h * 0.86); ctx.lineTo(x + w * 0.12, gy - h * 0.3); ctx.lineTo(x + w * 0.04, gy); ctx.lineTo(x - w * 0.1, gy); ctx.lineTo(x - w * 0.02, gy - h * 0.5); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + w * 0.26, gy - h * 0.88); ctx.lineTo(x + w * 0.36, gy - h * 0.62); ctx.lineTo(x + w * 0.5, gy - h * 0.55); ctx.lineTo(x + w * 0.6, gy - h * 0.3); ctx.lineTo(x + w * 0.66, gy); ctx.lineTo(x + w * 0.34, gy); ctx.lineTo(x + w * 0.3, gy - h * 0.4); ctx.closePath(); ctx.fill();
+      // glinstering
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath(); ctx.ellipse(x - w * 0.2, gy - h * 0.55, w * 0.02, h * 0.08, 0.3, 0, Math.PI * 2); ctx.fill();
+      // een pinguïn met een vlieger die er met zijn kop vooruit in vastzit (net als Leeuwtje soms)
+      this.drawPenguin(x - w * 0.485, gy - h * 0.42, h * 0.07, 'stuck');
+    }
+
+    // Pinguïn met een ruitvlieger. (x, y) = 'stuck': het punt in de ijswand waar zijn kop in zit; 'free': waar
+    // zijn voetjes staan. u = lengte van zijn lijf in pixels.
+    drawPenguin(x, y, u, mode) {
+      const ctx = this.ctx, t = performance.now() / 1000;
+      const lw = Math.max(1.2, u * 0.06);
+      ctx.save();
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      const kite = (kx, ky, size, tilt) => {
+        ctx.save(); ctx.translate(kx, ky); ctx.rotate(tilt);
+        ctx.fillStyle = '#e8483a';
+        ctx.beginPath(); ctx.moveTo(0, -size); ctx.lineTo(size * 0.6, 0); ctx.lineTo(0, size * 1.2); ctx.lineTo(-size * 0.6, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#f5c03b';
+        ctx.beginPath(); ctx.moveTo(0, -size); ctx.lineTo(size * 0.6, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(0, size * 1.2); ctx.lineTo(-size * 0.6, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(0, -size); ctx.lineTo(size * 0.6, 0); ctx.lineTo(0, size * 1.2); ctx.lineTo(-size * 0.6, 0); ctx.closePath(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -size); ctx.lineTo(0, size * 1.2); ctx.moveTo(-size * 0.6, 0); ctx.lineTo(size * 0.6, 0); ctx.stroke();
+        // staart met strikjes
+        ctx.beginPath(); ctx.moveTo(0, size * 1.2);
+        for (let i = 1; i <= 4; i++) ctx.lineTo(Math.sin(t * 3 + i) * size * 0.2, size * (1.2 + i * 0.35));
+        ctx.stroke();
+        ctx.fillStyle = '#4fa3d9';
+        for (let i = 1; i <= 3; i++) { const bx = Math.sin(t * 3 + i) * size * 0.2, by = size * (1.2 + i * 0.35); ctx.beginPath(); ctx.moveTo(bx - size * 0.12, by - size * 0.07); ctx.lineTo(bx + size * 0.12, by + size * 0.07); ctx.lineTo(bx + size * 0.12, by - size * 0.07); ctx.lineTo(bx - size * 0.12, by + size * 0.07); ctx.closePath(); ctx.fill(); }
+        ctx.restore();
+      };
+      if (mode === 'stuck') {
+        // lijf steekt schuin naar links uit de wand, kop zit in het ijs
+        ctx.translate(x, y); ctx.rotate(-0.25);
+        const L = u, R2 = u * 0.36;
+        // barstjes in het ijs rond zijn kop
+        ctx.strokeStyle = 'rgba(70,120,160,0.8)'; ctx.lineWidth = lw;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * 0.55 - 0.3; ctx.moveTo(Math.cos(a) * R2 * 0.8 + R2 * 0.3, Math.sin(a) * R2 * 0.9); ctx.lineTo(Math.cos(a) * R2 * 1.8 + R2 * 0.3, Math.sin(a) * R2 * 2); }
+        ctx.stroke();
+        // vlieger op zijn rug, half verfrommeld omhoog
+        kite(-L * 0.45, -R2 * 1.6, u * 0.42, -0.5);
+        ctx.strokeStyle = INK; ctx.lineWidth = lw;
+        // lijf: zwart, witte buik onderaan
+        ctx.fillStyle = '#26282e';
+        ctx.beginPath(); ctx.ellipse(-L * 0.42, 0, L * 0.55, R2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f7f4ec';
+        ctx.beginPath(); ctx.ellipse(-L * 0.42, R2 * 0.35, L * 0.42, R2 * 0.58, 0, 0, Math.PI * 2); ctx.fill();
+        // vleugeltje dat zwaait
+        ctx.fillStyle = '#26282e';
+        ctx.save(); ctx.translate(-L * 0.25, -R2 * 0.3); ctx.rotate(-0.6 + Math.sin(t * 9) * 0.35);
+        ctx.beginPath(); ctx.ellipse(-L * 0.18, 0, L * 0.22, R2 * 0.28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+        // trappelende pootjes
+        ctx.fillStyle = '#f59a2a';
+        for (const k of [0, 1]) {
+          const kick = Math.sin(t * 10 + k * Math.PI) * R2 * 0.35;
+          ctx.beginPath(); ctx.ellipse(-L * 1.02, -R2 * 0.55 + k * R2 * 1.0 + kick, L * 0.16, R2 * 0.22, (k ? 0.35 : -0.35), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        // het ijs om zijn nek: een randje over zijn lijf heen
+        ctx.fillStyle = '#e4f3fb';
+        ctx.beginPath(); ctx.ellipse(0, 0, R2 * 0.4, R2 * 1.15, 0, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // vrij: rechtop op een schots, zwaait met een vleugel, vlieger aan een touwtje
+        ctx.translate(x, y);
+        const H2 = u * 1.1, W2 = u * 0.42;
+        const kx = W2 * 2.2, ky = -H2 * 2.4 + Math.sin(t * 1.5) * u * 0.1;
+        ctx.strokeStyle = 'rgba(40,30,20,0.7)'; ctx.lineWidth = lw * 0.6;
+        ctx.beginPath(); ctx.moveTo(W2 * 0.6, -H2 * 0.55); ctx.quadraticCurveTo(kx * 0.6, ky * 0.4, kx, ky + u * 0.4); ctx.stroke();
+        kite(kx, ky, u * 0.42, 0.3);
+        ctx.strokeStyle = INK; ctx.lineWidth = lw;
+        ctx.fillStyle = '#f59a2a';
+        ctx.beginPath(); ctx.ellipse(-W2 * 0.35, -u * 0.04, W2 * 0.35, u * 0.08, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(W2 * 0.35, -u * 0.04, W2 * 0.35, u * 0.08, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#26282e';
+        ctx.beginPath(); ctx.ellipse(0, -H2 * 0.5, W2, H2 * 0.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f7f4ec';
+        ctx.beginPath(); ctx.ellipse(W2 * 0.15, -H2 * 0.42, W2 * 0.68, H2 * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+        // oogjes en snavel
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(W2 * 0.3, -H2 * 0.8, W2 * 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = INK;
+        ctx.beginPath(); ctx.arc(W2 * 0.36, -H2 * 0.8, W2 * 0.09, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f59a2a';
+        ctx.beginPath(); ctx.moveTo(W2 * 0.7, -H2 * 0.74); ctx.lineTo(W2 * 1.25, -H2 * 0.68); ctx.lineTo(W2 * 0.7, -H2 * 0.62); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // zwaaiende vleugel
+        ctx.fillStyle = '#26282e';
+        ctx.save(); ctx.translate(-W2 * 0.8, -H2 * 0.62); ctx.rotate(-2.2 + Math.sin(t * 6) * 0.5);
+        ctx.beginPath(); ctx.ellipse(W2 * 0.5, 0, W2 * 0.55, W2 * 0.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // IJspaleis op een ijsschots: muren en torens van ijsblokken, sneeuw op de kantelen, ijspegels en ijsblauwe spitsen
+    drawIcePalace(x, gy, w, h, s, broken) {
+      const ctx = this.ctx, t = performance.now() / 1000;
+      const lw = Math.max(1.5, w * 0.01);
+      // ijsschots
+      ctx.fillStyle = '#eef8fd';
+      ctx.beginPath(); ctx.moveTo(x - w * 0.8, gy); ctx.lineTo(x - w * 0.72, gy - h * 0.04); ctx.lineTo(x + w * 0.7, gy - h * 0.05); ctx.lineTo(x + w * 0.82, gy); ctx.closePath(); ctx.fill();
+      if (broken) {
+        for (let k = 0; k < 9; k++) { // losse ijsblokken
+          const bx = x + (hash(k + 31) - 0.5) * w * 1.5, bs = w * (0.05 + hash(k + 7) * 0.06);
+          ctx.fillStyle = k % 2 ? '#d7eef9' : '#bfe4f5';
+          ctx.save(); ctx.translate(bx, gy - h * 0.04 - bs * 0.4); ctx.rotate((hash(k) - 0.5) * 0.8);
+          ctx.fillRect(-bs / 2, -bs / 2, bs, bs * 0.8); ctx.restore();
+        }
+        return;
+      }
+      ctx.lineJoin = 'round'; ctx.strokeStyle = '#5a8fb0'; ctx.lineWidth = lw;
+      const ice = '#dff1fa', shade = '#a9d8ef', base = gy - h * 0.04;
+      const bricks = (x0, y0, bw, bh) => { // voegen tussen de ijsblokken
+        ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, bw, bh); ctx.clip();
+        ctx.strokeStyle = 'rgba(90,143,176,0.35)'; ctx.lineWidth = lw * 0.6;
+        const rowH = h * 0.06, colW = w * 0.08;
+        for (let r = 0; r * rowH < bh; r++) {
+          const yy = y0 + bh - r * rowH;
+          ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x0 + bw, yy); ctx.stroke();
+          for (let xx = x0 + (r % 2 ? colW / 2 : 0); xx < x0 + bw; xx += colW) { ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx, yy - rowH); ctx.stroke(); }
+        }
+        ctx.restore();
+      };
+      const icicles = (x0, x1, y, n) => {
+        ctx.fillStyle = 'rgba(200,235,250,0.95)';
+        for (let i = 0; i < n; i++) {
+          const ix = x0 + ((i + 0.5) / n) * (x1 - x0), len = h * (0.025 + hash(i * 3.1 + x0) * 0.04);
+          ctx.beginPath(); ctx.moveTo(ix - w * 0.008, y); ctx.lineTo(ix + w * 0.008, y); ctx.lineTo(ix, y + len); ctx.closePath(); ctx.fill();
+        }
+      };
+      const merlons = (x0, x1, y, n) => { // kantelen met een sneeuwlaagje
+        const bw = (x1 - x0) / (n * 2 - 1);
+        for (let i = 0; i < n; i++) {
+          const mx = x0 + i * 2 * bw;
+          ctx.fillStyle = ice; ctx.fillRect(mx, y - bw * 0.9, bw, bw * 0.9 + 1); ctx.strokeRect(mx, y - bw * 0.9, bw, bw * 0.9 + 1);
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(mx + bw / 2, y - bw * 0.9, bw * 0.6, bw * 0.22, 0, Math.PI, 0); ctx.fill();
+        }
+      };
+      const tower = (cx, tw, th, roof) => {
+        ctx.fillStyle = ice;
+        ctx.fillRect(cx - tw / 2, base - th, tw, th); ctx.strokeRect(cx - tw / 2, base - th, tw, th);
+        ctx.fillStyle = shade; ctx.fillRect(cx + tw * 0.2, base - th, tw * 0.3, th);
+        bricks(cx - tw / 2, base - th, tw, th);
+        if (roof) {
+          ctx.fillStyle = '#7cc0e3';
+          ctx.beginPath(); ctx.moveTo(cx - tw * 0.62, base - th); ctx.lineTo(cx, base - th - tw * 1.3); ctx.lineTo(cx + tw * 0.62, base - th); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.6)';
+          ctx.beginPath(); ctx.moveTo(cx - tw * 0.3, base - th); ctx.lineTo(cx, base - th - tw * 1.3); ctx.lineTo(cx - tw * 0.1, base - th); ctx.closePath(); ctx.fill();
+          icicles(cx - tw * 0.6, cx + tw * 0.6, base - th, 5);
+        } else { merlons(cx - tw / 2, cx + tw / 2, base - th, 3); icicles(cx - tw / 2, cx + tw / 2, base - th, 4); }
+        // ronde raampjes met een blauw schijnsel
+        for (let k = 1; k <= 2; k++) {
+          const wy = base - th * (0.25 + k * 0.25);
+          ctx.fillStyle = '#3d7fae'; ctx.beginPath(); ctx.ellipse(cx, wy, tw * 0.1, tw * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(190,240,255,0.7)'; ctx.beginPath(); ctx.ellipse(cx - tw * 0.03, wy - tw * 0.04, tw * 0.035, tw * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      };
+      // muur met poort
+      ctx.fillStyle = ice;
+      ctx.fillRect(x - w * 0.45, base - h * 0.32, w * 0.9, h * 0.32); ctx.strokeRect(x - w * 0.45, base - h * 0.32, w * 0.9, h * 0.32);
+      bricks(x - w * 0.45, base - h * 0.32, w * 0.9, h * 0.32);
+      merlons(x - w * 0.45, x + w * 0.45, base - h * 0.32, 9);
+      icicles(x - w * 0.45, x + w * 0.45, base - h * 0.32, 14);
+      ctx.fillStyle = '#3d7fae';
+      ctx.beginPath(); ctx.moveTo(x - w * 0.07, base); ctx.lineTo(x - w * 0.07, base - h * 0.12); ctx.arc(x, base - h * 0.12, w * 0.07, Math.PI, 0); ctx.lineTo(x + w * 0.07, base); ctx.closePath(); ctx.fill();
+      // torens
+      tower(x - w * 0.42, w * 0.2, h * 0.6, true);
+      tower(x + w * 0.42, w * 0.2, h * 0.52, false);
+      tower(x, w * 0.24, h * 0.74, true);
+      // vlag met een sneeuwvlok
+      const fy = base - h * 0.74 - w * 0.24 * 1.3;
+      ctx.strokeStyle = '#4a5560'; ctx.lineWidth = lw * 0.8;
+      ctx.beginPath(); ctx.moveTo(x, fy); ctx.lineTo(x, fy - h * 0.12); ctx.stroke();
+      const wave = Math.sin(t * 4) * h * 0.01;
+      ctx.fillStyle = '#3a6fd1';
+      ctx.beginPath(); ctx.moveTo(x, fy - h * 0.12); ctx.lineTo(x + w * 0.13, fy - h * 0.095 + wave); ctx.lineTo(x, fy - h * 0.065); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, lw * 0.5);
+      const sx0 = x + w * 0.045, sy0 = fy - h * 0.093 + wave / 2, sr = h * 0.014;
+      ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = (k * Math.PI) / 3; ctx.moveTo(sx0 - Math.cos(a) * sr, sy0 - Math.sin(a) * sr); ctx.lineTo(sx0 + Math.cos(a) * sr, sy0 + Math.sin(a) * sr); } ctx.stroke();
+      // glinsteringen
+      const tw = 0.5 + 0.5 * Math.sin(t * 2.5);
+      ctx.fillStyle = `rgba(255,255,255,${0.5 + tw * 0.5})`;
+      for (const [u, v] of [[-0.42, 0.66], [0.05, 0.5], [0.38, 0.3]]) {
+        const px = x + u * w, py = base - v * h, r = h * 0.015;
+        ctx.beginPath(); ctx.moveTo(px, py - r * 2); ctx.lineTo(px + r * 0.4, py); ctx.lineTo(px, py + r * 2); ctx.lineTo(px - r * 0.4, py); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(px - r * 2, py); ctx.lineTo(px, py + r * 0.4); ctx.lineTo(px + r * 2, py); ctx.lineTo(px, py - r * 0.4); ctx.closePath(); ctx.fill();
+      }
     }
 
     // ---------- dingen in de lucht ----------
@@ -1462,6 +1743,9 @@
       else if (ob.id === 'termiet') this.drawTermite(cx, gy, h * 0.62, h, s, false);
       else if (ob.id === 'palm') this.drawPalm(cx - h * 0.12, gy, h * 0.95, 1, true);
       else if (ob.id === 'vuurtoren') this.drawLighthouse(cx, gy, h * 0.42, h * 0.92, s, false);
+      else if (ob.id === 'piratenschip') this.drawPirateShip(cx, gy, h * 1.2, h * 0.9, s, false);
+      else if (ob.id === 'ijsberg') this.drawIceberg(cx, gy, h * 1.1, h * 0.85, s, false);
+      else if (ob.id === 'ijspaleis') this.drawIcePalace(cx, gy, h * 0.95, h * 0.9, s, false);
       else {
         // rotsmuur: gestapelde blokken
         const w = h * 1.05, rows = 4, rh = h / rows;
