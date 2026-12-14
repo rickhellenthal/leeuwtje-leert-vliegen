@@ -98,3 +98,5 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Scorebord: klikken werkt net als spatie (animatie afmaken → records/medailles → werkplaats)
 - [x] Zwarte Markt: prijskaartjes niet meer doorzichtig; eigen tekeningen voor de Schansvijl (schansmachine met tandwiel, slinger en spindel), Gekamde manen (kam) en Glimvet (potje gel)
 - [x] Medailles voor achteruit vliegen: 30 m (brons), 120 m (zilver), 300 m (goud) achter de schansrand
+- [x] Zwarte Markt: kleinere kam, geen gloed achter de spullen, spullen op onregelmatige afstanden op de planken
+- [x] Zwarte Markt: prijskaartjes en maanmuntenvakje vervangen door één prijskaart op de kast met een rekensom (maanmunten − prijs = over), net als het geld in de werkplaats

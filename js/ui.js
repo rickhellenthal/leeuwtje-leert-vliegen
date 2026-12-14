@@ -517,14 +517,35 @@
     closeMarket() { this.closeAngleDesk(); popState.market = false; throwOut('market', () => popState.market); },
     renderMarket() {
       const save = currentSave;
-      $('market-moon').textContent = fmt(save.moon || 0);
       const grid = $('market-grid');
       grid.innerHTML = '';
       const quote = $('market-quote');
       const say = (html) => { delete quote.dataset.keep; quote.innerHTML = html; };
       // elk spul heeft zijn eigen maat en ligt een beetje anders op de plank
-      const look = { geluk: [0.8, -12], vacht: [1.05, 4], stroomlijn: [1.05, -6], tank: [1.25, 0], magneet: [0.95, 14],
-        kop: [1.05, -4], schanshoek: [1.6, 0], info: [0.8, 8] };
+      // [maat, scheefstand in graden, ruimte ervóór (deel van de vrije ruimte op de plank)]: zo staat niets netjes in een rijtje
+      const look = { geluk: [0.8, -12, 0.6], vacht: [1.05, 4, 2.2], stroomlijn: [0.6, -6, 0.5], tank: [1.25, 0, 1.6],
+        magneet: [0.95, 14, 1.3], kop: [1.05, -4, 0.4], schanshoek: [1.6, 0, 2.4], info: [0.8, 8, 0.9] };
+      const after = { tank: 0.4, info: 1.1 }; // ruimte achter het laatste spul op de plank
+      // balk boven de kast: altijd je maanmunten; bij aanwijzen de rekensom  maanmunten − prijs = over
+      const bar = $('mk-pricebar');
+      const have = save.moon || 0;
+      // vaste kaart: naam bovenaan, daaronder de som onder elkaar (zoals bij het geld in de werkplaats)
+      if (!bar.dataset.built) {
+        bar.innerHTML = `<div class="pb-name"></div>
+          <div class="pb-line pb-have"><span class="pb-moon">🌙</span><b></b></div>
+          <div class="pb-line pb-cost"><span class="pb-what"></span><b></b></div>
+          <div class="pb-line pb-rest"><b></b></div>
+          <div class="pb-foot"></div>`;
+        bar.dataset.built = '1';
+      }
+      const part = (c) => bar.querySelector(c);
+      part('.pb-have b').textContent = fmt(have);
+      const idle = () => {
+        bar.className = 'mk-pricebar';
+        part('.pb-name').textContent = 'Jouw maanmunten';
+        part('.pb-foot').innerHTML = '';
+      };
+      idle();
       const perShelf = Math.ceil(KH.bonusShop.length / 2);
       let shelf = null;
       KH.bonusShop.forEach((b, i) => {
@@ -532,11 +553,12 @@
         const lvl = KH.bonusLevel(save, b.id), max = b.cost.length;
         const unlock = b.kind === 'unlock';
         const cost = b.cost[lvl];
-        const [size, tilt] = look[b.id] || [1, 0];
+        const [size, tilt, gap] = look[b.id] || [1, 0, 1];
         const el = document.createElement('div');
         el.className = 'mk-thing' + (lvl > 0 ? ' owned' : '') + (lvl >= max ? ' sold' : '');
         el.style.setProperty('--size', size);
         el.style.setProperty('--tilt', `${tilt}deg`);
+
         let pips = '';
         if (!unlock) for (let k = 0; k < max; k++) pips += `<i class="${k < lvl ? 'on' : ''}"></i>`;
         const now = unlock ? (lvl ? b.owned : 'Nog niet gekocht')
@@ -549,11 +571,28 @@
         thing.setAttribute('aria-label', b.name);
         el.appendChild(thing);
 
-        el.onmouseenter = () => {
+        // prijsbalk boven de kast: wat kost dit (alleen tijdens aanwijzen)
+        const poor = lvl < max && (save.moon || 0) < cost;
+        const show = () => {
           quote.dataset.keep = quote.dataset.keep || quote.textContent;
           quote.innerHTML = `<b>${b.name}.</b> ${b.desc} <span class="market-now">${now}</span>`;
+          let foot = '';
+          if (lvl >= max) {
+            bar.className = 'mk-pricebar owned';
+            foot = `<span class="pb-done">${b.name}: ${b.id === 'schanshoek' ? 'van jou · klik om aan te passen' : 'van jou'}</span>`;
+          } else {
+            const rest = have - cost;
+            part('.pb-what').textContent = b.name;
+            part('.pb-cost b').textContent = `− ${fmt(cost)}`;
+            part('.pb-rest b').textContent = `= ${fmt(rest)}`;
+            bar.className = 'mk-pricebar active' + (rest < 0 ? ' neg' : '');
+          }
+          part('.pb-foot').innerHTML = foot;
         };
-        el.onmouseleave = () => { if (quote.dataset.keep) { quote.textContent = quote.dataset.keep; delete quote.dataset.keep; } };
+        const hide = idle;
+        el.onmouseenter = show; el.onmouseleave = hide;
+        thing.onfocus = show; thing.onblur = hide;
+        thing.title = lvl >= max ? b.name : `${b.name} · 🌙 ${cost}`;
         const buy = () => {
           if (b.id === 'schanshoek' && lvl > 0) return this.openAngleDesk();
           if (lvl >= max) return say('Dat heb je al, vriend. Meer heb ik er niet van.');
@@ -563,21 +602,10 @@
           if (b.id === 'schanshoek') this.openAngleDesk();
         };
         thing.onclick = buy;
-        const btn = document.createElement('button');
-        btn.className = 'market-buy';
-        if (lvl >= max) {
-          btn.textContent = b.id === 'schanshoek' ? 'Aanpassen' : 'Van jou';
-          btn.disabled = b.id !== 'schanshoek';
-        } else {
-          btn.textContent = `🌙 ${cost}`;
-          btn.classList.toggle('poor', (save.moon || 0) < cost);
-          btn.title = (save.moon || 0) < cost ? 'Niet genoeg maanmunten' : 'Kopen';
-        }
-        if (pips) btn.insertAdjacentHTML('beforeend', `<span class="market-pips">${pips}</span>`);
-        btn.title = b.name + (btn.title ? ` · ${btn.title}` : '');
-        btn.onclick = buy;
-        el.appendChild(btn);
+        const space = (grow) => { const sp = document.createElement('span'); sp.className = 'mk-space'; sp.style.setProperty('--grow', grow); return sp; };
+        shelf.appendChild(space(gap));
         shelf.appendChild(el);
+        if (after[b.id] != null) shelf.appendChild(space(after[b.id]));
       });
     },
 
