@@ -92,9 +92,9 @@ KH.catalog = {
   sled: {
     label: 'Sleeën', icon: '🛷',
     sections: [
-      { key: 'glide', one: 'Glijder', label: 'Glijders', icon: '⛷️', color: '#d0612d', how: 'Harder van de schans',
+      { key: 'glide', one: 'Glijder', label: 'Glijders', icon: '⛷️', color: '#d0612d', how: 'Harder van de schans', own: ['boost'],
         desc: 'Gladde sleeën. Hoe beter de slee, hoe harder je van de schans zoeft.' },
-      { key: 'hop', one: 'Springer', label: 'Springers', icon: '🐸', color: '#3f8a4f', how: 'Wipt je schuin omhoog',
+      { key: 'hop', one: 'Springer', label: 'Springers', icon: '🐸', color: '#3f8a4f', how: 'Wipt je schuin omhoog', own: ['hop'],
         desc: 'Sleeën met een veer eronder. Aan het eind van de schans wippen ze je schuiner omhoog: je komt hoger, maar gaat iets minder hard.' },
     ],
     stats: [
@@ -137,14 +137,14 @@ KH.catalog = {
   wings: {
     label: 'Vliegers', icon: '🪁',
     sections: [
-      { key: 'glide', one: 'Zwever', label: 'Zwevers', icon: '☁️', color: '#4f8fc0',
+      { key: 'glide', one: 'Zwever', label: 'Zwevers', icon: '☁️', color: '#4f8fc0', own: ['lift'],
         desc: 'Grote, bolle vliegers met veel lift. Je blijft lang hangen, ook als je langzaam gaat, maar ze remmen wat af.' },
-      { key: 'speed', one: 'Snelvlieger', label: 'Snelvliegers', icon: '💨', color: '#d0612d',
+      { key: 'speed', one: 'Snelvlieger', label: 'Snelvliegers', icon: '💨', color: '#d0612d', own: ['top'],
         desc: 'Smalle, scherpe vliegers. Weinig lift, maar Leeuwtje snijdt door de lucht en houdt zijn vaart. Top met een raket!' },
     ],
     stats: [
       { key: 'lift', label: 'Zweven', better: 'high' },
-      { key: 'drag', label: 'Snelheid', better: 'low' },
+      { key: 'top', label: 'Snelheid', better: 'high' }, // topsnelheid: daarboven remt de lucht je hard af
     ],
     items: [
       { id: 'geen', name: 'Geen vlieger', cost: 0, lift: 0.006, drag: 0, top: 60,
@@ -158,17 +158,17 @@ KH.catalog = {
         desc: 'Oude kranten, netjes gevouwen en geplakt. Je kunt er onderweg nog in lezen.', look: { type: 'glider', form: 'box', skin: 'paper', len: 62, color: '#ece7d8', dark: '#8a8578' } },
       { id: 'vlinder', kind: 'glide', name: 'Vlindervlieger', cost: 400, lift: 0.026, drag: 0.0009, top: 70,
         desc: 'Beschilderd als een reuzenvlinder. Fladdert rustig door de lucht.', look: { type: 'glider', skin: 'butterfly', len: 68, color: '#f28c28', c2: '#3a2a1a' } },
-      { id: 'libel', kind: 'glide', name: 'Libellevlieger', cost: 750, lift: 0.03, drag: 0.0008, top: 80,
+      { id: 'libel', kind: 'glide', name: 'Libellevlieger', cost: 750, lift: 0.031, drag: 0.0008, top: 80,
         desc: 'Blauw en doorzichtig als een libel. Hangt stil boven de savanne.', look: { type: 'glider', form: 'biplane', skin: 'butterfly', len: 72, color: '#5ab0d8', c2: '#1f3a5a' } },
-      { id: 'doek', kind: 'glide', name: 'Zweefvlieger', cost: 1500, lift: 0.035, drag: 0.0008, top: 95,
+      { id: 'doek', kind: 'glide', name: 'Zweefvlieger', cost: 1500, lift: 0.036, drag: 0.0008, top: 95,
         desc: 'Gestreept zeildoek op een licht frame, met een staartje. Hangt als een wolk in de lucht.', look: { type: 'glider', form: 'sail', skin: 'stripes', len: 78, color: '#e0482f', c1: '#e0482f', c2: '#f5c03b', dark: '#a8321f', tail: true, frame: '#8d99a6' } },
-      { id: 'zijde', kind: 'glide', name: 'Zijdevlieger', cost: 2500, lift: 0.04, drag: 0.0007, top: 110,
+      { id: 'zijde', kind: 'glide', name: 'Zijdevlieger', cost: 2500, lift: 0.042, drag: 0.0007, top: 110,
         desc: 'Paarse zijde, zo licht als een veertje. Je zweeft bijna vanzelf.', look: { type: 'glider', form: 'box', skin: 'stripes', len: 82, color: '#8a5ac8', c1: '#8a5ac8', c2: '#f4eefc', dark: '#5a3a8a', tail: true, frame: '#8d99a6' } },
-      { id: 'pelikaan', kind: 'glide', name: 'Pelikaanvlieger', cost: 4000, lift: 0.045, drag: 0.0007, top: 125,
+      { id: 'pelikaan', kind: 'glide', name: 'Pelikaanvlieger', cost: 4000, lift: 0.049, drag: 0.0007, top: 125,
         desc: 'Grote witte pelikaanveren. Lang en breed, dus heel veel lift.', look: { type: 'glider', form: 'scallop', skin: 'feather', len: 86, color: '#f4f1ea', dark: '#a9a297', tail: true } },
-      { id: 'gier', kind: 'glide', name: 'Giervlieger', cost: 7500, lift: 0.05, drag: 0.0006, top: 140,
+      { id: 'gier', kind: 'glide', name: 'Giervlieger', cost: 7500, lift: 0.057, drag: 0.0006, top: 140,
         desc: 'Een enorme vlieger met echte gierenveren. Cirkelt urenlang rond.', look: { type: 'glider', form: 'scallop', skin: 'vulture', len: 92, color: '#5a3d27', dark: '#3a2616', light: '#efe3cf', tail: true } },
-      { id: 'albatros', kind: 'glide', name: 'Albatrosvlieger', cost: 15000, lift: 0.056, drag: 0.0006, top: 160,
+      { id: 'albatros', kind: 'glide', name: 'Albatrosvlieger', cost: 15000, lift: 0.066, drag: 0.0006, top: 160,
         desc: 'De grootste zwever die er is. Een albatros vliegt de hele oceaan over zonder te klapperen.', look: { type: 'glider', form: 'thin', skin: 'vulture', len: 100, color: '#2e2e33', dark: '#18181c', light: '#fbfbf7', tail: true } },
       // ---- snelvliegers ----
       { id: 'riet', kind: 'speed', name: 'Rietpijl', cost: 75, lift: 0.008, drag: -0.0001, top: 80,
@@ -197,11 +197,11 @@ KH.catalog = {
   rocket: {
     label: 'Raketten', icon: '🚀',
     sections: [
-      { key: 'hold', one: 'Doorbrander', label: 'Doorbranders', icon: '🔥', color: '#d0612d', how: 'Spatie ingedrukt houden',
+      { key: 'hold', own: ['thrust', 'push'], one: 'Doorbrander', label: 'Doorbranders', icon: '🔥', color: '#d0612d', how: 'Spatie ingedrukt houden',
         desc: 'Houd spatie ingedrukt: hij brandt zolang je drukt. Loslaten is uit. Zo verdeel je je brandstof zelf.' },
-      { key: 'oneshot', one: 'Eenmaler', label: 'Eenmalers', icon: '💥', color: '#b8322a', how: 'Eén tik: brandt tot hij leeg is',
+      { key: 'oneshot', own: ['thrust', 'push'], one: 'Eenmaler', label: 'Eenmalers', icon: '💥', color: '#b8322a', how: 'Eén tik: brandt tot hij leeg is',
         desc: 'Tik op spatie en hij gaat af… en stopt pas als alles op is. Superkrachtig, maar niet te stoppen!' },
-      { key: 'shots', one: 'Knaller', label: 'Knallers', icon: '🎆', color: '#6a46a8', how: 'Elke tik: één knal',
+      { key: 'shots', own: ['thrust', 'push'], one: 'Knaller', label: 'Knallers', icon: '🎆', color: '#6a46a8', how: 'Elke tik: één knal',
         desc: 'Je brandstof zit in losse ladingen (vier, vijf of zes). Elke tik op spatie geeft één korte, keiharde duw.' },
     ],
     stats: [
@@ -214,15 +214,15 @@ KH.catalog = {
       // ---- doorbranders ----
       { id: 'kokosnoot', kind: 'hold', name: 'Kokosnootraket', cost: 100, thrust: 14, burn: 1,
         desc: 'Een uitgeholde kokosnoot vol bruispoeder.', look: { type: 'coconut' } },
-      { id: 'bamboe', kind: 'hold', name: 'Bamboeraket', cost: 200, thrust: 16, burn: 0.9,
+      { id: 'bamboe', kind: 'hold', name: 'Bamboeraket', cost: 200, thrust: 17, burn: 0.9,
         desc: 'Licht en hol: iets sterker dan een kokosnoot, en je brandstof gaat langer mee.', look: { type: 'bamboo' } },
-      { id: 'ketel', kind: 'hold', name: 'Fluitketel', cost: 400, thrust: 20, burn: 0.85,
+      { id: 'ketel', kind: 'hold', name: 'Fluitketel', cost: 400, thrust: 21, burn: 0.85,
         desc: 'Een fluitende theeketel die stoom naar achteren blaast. Sterker en zuiniger dan bamboe.', look: { type: 'kettle', color: '#d7362b' } },
       { id: 'stoom', kind: 'hold', name: 'Stoomtrommel', cost: 1000, thrust: 26, burn: 0.8,
         desc: 'Een koperen stoomketel met een schoorsteentje. Puft je flink vooruit.', look: { type: 'boiler', color: '#c9823a' } },
       { id: 'straal', kind: 'hold', name: 'Straalmotor', cost: 2500, thrust: 33, burn: 0.75,
         desc: 'Een echte straalmotor. Sterk en betrouwbaar.', look: { type: 'tube', color: '#8d99a6', tip: '#333', len: 30 } },
-      { id: 'komeet', kind: 'hold', name: 'Komeetmotor', cost: 7500, thrust: 42, burn: 0.7,
+      { id: 'komeet', kind: 'hold', name: 'Komeetmotor', cost: 6000, thrust: 42, burn: 0.7,
         desc: 'Zo snel als een vallende ster.', look: { type: 'tube', color: '#3a4fb8', tip: '#ffd23f', len: 34 } },
       // ---- eenmalers ----
       { id: 'vuurpijl', kind: 'oneshot', name: 'Vuurpijl', cost: 250, thrust: 22, burn: 1,

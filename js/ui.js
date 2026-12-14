@@ -14,17 +14,37 @@
     return c;
   };
 
-  // Stat-balkjes: een omlijnd balkje met 10 vakjes; het slechtste item vult er 1, het beste 10
+  // Stat-balkjes: een omlijnd balkje met 10 vakjes.
+  // De eigen stat van een soort (sectie.own, bv. zweven bij zwevers) vergelijkt alleen met dezelfde soort:
+  // de beste vult er 10 en elke betere versie minstens één vakje meer, zodat elke upgrade zichtbaar beter is.
+  // Andere stats vergelijken met de hele categorie (1–10): zo zie je dat een snelvlieger weinig zweeft.
+  function ownFill(pool, key, value) {
+    const vals = [...new Set(pool.map((x) => x[key]))].sort((a, b) => a - b);
+    const n = vals.length, min = vals[0], max = vals[n - 1];
+    const lo = n < 10 ? 2 : 1; // met 10 items heb je alle 10 vakjes nodig om ze uit elkaar te houden
+    // waarden lopen in procenten op, dus op een log-schaal krijgt elke stap ongeveer evenveel vakjes erbij
+    const fill = vals.map((v) => max === min ? 10
+      : lo + Math.round((min > 0 ? Math.log(v / min) / Math.log(max / min) : (v - min) / (max - min)) * (10 - lo)));
+    for (let i = 1; i < n; i++) fill[i] = Math.max(fill[i], fill[i - 1] + 1); // elke stap minstens één vakje erbij…
+    for (let i = 0; i < n; i++) fill[i] = Math.min(fill[i], 10 - (n - 1 - i)); // …zonder boven de 10 uit te komen
+    return fill[vals.indexOf(value)];
+  }
   function statBars(cat, it) {
     if (!it || it.look.type === 'none') return ''; // niets uitgerust (geen raket, geen vlieger, alleen je buik): geen balkjes
     const c = KH.catalog[cat];
+    const own = (c.sections && KH.sectionOf(cat, it).own) || [];
     let html = '';
     for (const st of c.stats) {
-      const vals = c.items.map((x) => x[st.key]);
-      const min = Math.min(...vals), max = Math.max(...vals);
-      let score = max === min ? 1 : (it[st.key] - min) / (max - min);
-      if (st.better === 'low') score = 1 - score;
-      const filled = 1 + Math.round(score * 9);
+      let filled;
+      if (own.includes(st.key)) {
+        filled = ownFill(c.items.filter((x) => x.kind === it.kind), st.key, it[st.key]);
+      } else {
+        const vals = c.items.map((x) => x[st.key]);
+        const min = Math.min(...vals), max = Math.max(...vals);
+        let score = max === min ? 1 : (it[st.key] - min) / (max - min);
+        if (st.better === 'low') score = 1 - score;
+        filled = 1 + Math.round(score * 9);
+      }
       let cells = '';
       for (let b = 0; b < 10; b++) cells += `<i class="${b < filled ? 'on' : ''}"></i>`;
       html += `<div class="stat"><span>${st.label}</span><div class="stat-bar" style="--fill:${filled}">${cells}</div></div>`;
@@ -795,6 +815,7 @@
       body.innerHTML = `<h3>${it.name}</h3>${kindBadge(cat, it)}`;
       // lading: in gewone woorden wat hij doet en hoe zwaar hij is (in plaats van balkjes)
       body.innerHTML += cat === 'payload' ? payloadInfo(it) : statBars(cat, it);
+      if (cat === 'wings' && it.look.type !== 'none') body.innerHTML += `<p class="pl-info">💨 Topsnelheid: <b>${it.top} km/u</b></p>`;
       const foot = document.createElement('div');
       foot.className = 'item-foot';
       const btn = document.createElement('button');
