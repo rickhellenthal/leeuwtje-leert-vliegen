@@ -50,6 +50,7 @@ KH.config = {
   rampEfficiency: 0.6,    // deel van de valsnelheid dat overblijft (wrijving op de schans; de slee helpt)
   rampVisualBoost: 0.7,  // op de schans gaat Leeuwtje zichtbaar tot 70% sneller; loopt af naar 0 bij de rand (afsprongsnelheid blijft gelijk)
   rampRunAccel: 1.5,     // extra versnelling over de schanslengte (Leeuwtje zet zich af)
+  rampLengthBoost: 0.3,  // (m/s) extra afsprongsnelheid per meter schanslengte boven de beginlengte, los opgeteld (niet onder de wortel), opgebouwd over de kom
   body: { bounce: 0.2, friction: 1.1, drag: 0.0022, landKeep: 0.7 }, // Leeuwtje zelf, zonder slee (na de schans); landKeep = hoeveel vaart je houdt bij een harde landing
   shakePx: 16,           // hoeveel pixels het scherm maximaal trilt bij een klap
   pileGrow: 0.06,        // zandhoop: zoveel meter hoger per meter die je over de grond schuift

@@ -1660,8 +1660,8 @@
         ...f.looks,
         // lading onder de buik: eerst je gewone lading, daarna die uit de extra vakjes (op de schans zit de slee in de weg)
         payloads: f.phase !== 'air' ? null : [
-          { look: f.looks.payload, left: f.payload.count ? f.payloadLeft : undefined },
-          f.extraCharm && { look: f.extraCharm.look },
+          { look: f.looks.payload, left: f.payload.count ? f.payloadLeft : undefined, belly: f.payload.kind === 'charm' },
+          f.extraCharm && { look: f.extraCharm.look, belly: true },
           f.extraBoom && { look: f.extraBoom.look, left: f.extraBoomLeft },
         ].filter(Boolean),
         chuteOpen: f.chuteT > 0,

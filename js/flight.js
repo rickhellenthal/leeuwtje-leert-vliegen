@@ -64,7 +64,7 @@
     // schuif alles zo dat het afzetpunt op x = 0 ligt
     const endX = points[points.length - 1].x;
     for (const p of points) p.x -= endX;
-    return { points, length, height: H, angle: a, startX: points[0].x, wallX: -endX, topW, startS: flat - C.rampStartFlat, top, kneeIndex, dropEndIndex, base, endY: points[points.length - 1].y };
+    return { points, length, height: H, lengthM: L, angle: a, startX: points[0].x, wallX: -endX, topW, startS: flat - C.rampStartFlat, top, kneeIndex, dropEndIndex, base, endY: points[points.length - 1].y };
   }
 
   class Flight {
@@ -172,7 +172,13 @@
       this.rampT = (this.rampT || 0) + dt;
       const nudge = C.rampStartPush * Math.min(1, this.rampT / 1.2);
       const run = Math.max(0, this.rampS - this.ramp.startS);
-      const v = (Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * run) + nudge) * (this.sled.boost || 1) * (1 + this.bonus.vacht);
+      // Extra schanslengte telt los op (niet onder de wortel), zodat hij ook bij een hoge schans echt helpt.
+      // Je bouwt hem op terwijl je door de kom glijdt, zodat de snelheid geleidelijk oploopt.
+      const kneeS = this.ramp.points[this.ramp.kneeIndex].s;
+      const inKom = Math.min(1, Math.max(0, (this.rampS - kneeS) / (this.ramp.length - kneeS)));
+      const extraLength = Math.max(0, this.ramp.lengthM - KH.meters.length.value(0));
+      const lengthBoost = C.rampLengthBoost * extraLength * inKom;
+      const v = (Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * run) + lengthBoost + nudge) * (this.sled.boost || 1) * (1 + this.bonus.vacht);
       // Op de schans schuift Leeuwtje zichtbaar wat sneller op dan zijn echte snelheid (vlotter gevoel);
       // dat extraatje loopt af naar 0 bij de rand, zodat de overgang naar de vlucht soepel is.
       const visual = 1 + C.rampVisualBoost * (1 - this.rampS / this.ramp.length) * Math.min(1, drop / 4); // pas als hij echt valt

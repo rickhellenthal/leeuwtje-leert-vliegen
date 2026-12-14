@@ -120,3 +120,4 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Raketten zwakker bij dezelfde prijs, de goedkoopste het meest (kracht × 0,7 tot 250 munten, oplopend naar × 0,95 bij 10.000; Omega blijft gelijk): je begint rustiger en de eerste paar raketten maken je niet meteen supersnel
 - [x] Laatste afgeworpen lading eruit? Dan laat het lege netje met de touwtjes ook los en dwarrelt naar beneden
 - [x] Medailles lastiger (getoetst aan wat je per fase haalt): Komeet 300 km/u met nieuwe zilveren Snelheidsduivel (200 km/u) eronder; aardbevingen 60 / 100 / 135 km/u recht omlaag (vastplanten pas vanaf 160); Wolkenkrabber 400 m; Ruimtevaarder heet nu Hoogvlieger (2000 m); Over de horizon 5000 m; Zweefkampioen 60 s; Puur talent 500 m zonder raket
+- [x] Zwarte Markt wegklikken hapert niet meer aan het begin (de markt is nét niet helemaal dicht, zodat de werkplaats eronder getekend blijft)

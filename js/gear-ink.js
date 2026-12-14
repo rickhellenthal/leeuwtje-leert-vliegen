@@ -1425,8 +1425,24 @@
     line(ctx, S, [[-6, -5], [0, 4], [6, -5]], 1);
     ctx.restore();
   }
+  // Lading die je niet kunt gebruiken (gelukspoppetjes: buidel, fluitje, klavertje...) hangt niet aan touwtjes
+  // maar zit met een riempje op Leeuwtjes buik. dx = opzij geschoven als er twee zijn.
+  const BELLY = [4, -10]; // midden van de buik (Leeuwtjes eigen assen)
+  function drawBellyCharm(ctx, look, t, dx = 0) {
+    const S = pen(13 + Math.round(dx));
+    ctx.save();
+    ctx.translate(BELLY[0] + dx, BELLY[1]);
+    // riem om het lijf (van de rug tot onder de buik)
+    shape(ctx, S, [[-1.6, -7], [-2.4, 0], [-1.4, 6.4], [2.2, 6.4], [1.2, 0], [2, -7]], '#6b4428', { lw: 0.7 });
+    ctx.translate(0, -0.5);
+    ctx.scale(0.5, 0.5);
+    payloadShape(ctx, look, t, undefined);
+    ctx.restore();
+  }
   function drawPayloads(ctx, list, t) {
-    const shown = list.filter((p) => payloadShown(p.look, p.left));
+    const belly = list.filter((p) => p.belly && payloadShown(p.look, p.left));
+    belly.forEach((p, i) => drawBellyCharm(ctx, p.look, t, belly.length === 1 ? 0 : (i - 0.5) * 12));
+    const shown = list.filter((p) => !p.belly && payloadShown(p.look, p.left));
     const n = shown.length;
     if (!n) return;
     const gap = n === 1 ? 0 : n === 2 ? 16 : 15;

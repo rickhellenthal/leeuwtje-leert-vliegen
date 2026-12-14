@@ -1026,8 +1026,10 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 #market.closing { animation: mk-out 0.38s ease-in both; }
 #market.closing .mk-dealer { animation: mk-dealer-out 0.38s ease-in both; }
 #market.closing .mk-cabinet { animation: mk-cabinet-out 0.38s ease-in both; }
-@keyframes mk-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes mk-out { from { opacity: 1; } to { opacity: 0; } }
+/* nét niet helemaal dicht (0.995, zie je niet): anders tekent de browser de werkplaats eronder niet meer bij,
+   en moet hij die bij het wegklikken in één keer helemaal opnieuw tekenen (hapering aan het begin van de animatie) */
+@keyframes mk-in { from { opacity: 0; } to { opacity: 0.995; } }
+@keyframes mk-out { from { opacity: 0.995; } to { opacity: 0; } }
 /* hyena en kast schuiven alleen; het vervagen doet de hele markt in één keer (geneste doorzichtigheid + filters is zwaar) */
 @keyframes mk-dealer-in { from { transform: translateY(70px); } to { transform: none; } }
 @keyframes mk-dealer-out { from { transform: none; } to { transform: translateY(70px); } }
