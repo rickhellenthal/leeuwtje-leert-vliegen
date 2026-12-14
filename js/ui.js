@@ -477,13 +477,29 @@
       const order = { brons: 0, zilver: 1, goud: 2 };
       const list = [...KH.medals].sort((a, b) => order[a.tier] - order[b.tier]);
       const got = list.filter((m) => save.medals[m.id]).length;
-      const showInfo = (m) => {
-        if (!m) { info.innerHTML = '<p class="medal-info-hint">Wijs een medaille aan om te zien wat je ervoor moet doen.</p>'; info.className = 'medal-info'; return; }
+      const fillInfo = (m) => {
+        if (!m) { info.innerHTML = '<p class="medal-info-hint">Wijs een medaille aan om te zien wat je ervoor moet doen.</p>'; info.className = 'medal-info fading'; return; }
         const day = save.medals[m.id];
-        info.className = `medal-info ${m.tier}` + (day ? ' got' : '');
+        info.className = `medal-info fading ${m.tier}` + (day ? ' got' : '');
         info.innerHTML = `<div class="medal-face">${m.icon}</div>
           <div><b>${m.name}</b><small class="medal-tier">${KH.medalTiers[m.tier].label}</small>
           <p>${m.desc}</p><em>${day ? `Behaald op dag ${day}` : 'Nog niet behaald'}</em></div>`;
+      };
+      // Uitleg wisselen met een korte vertraging (snel langs medailles schuiven flitst niet) en een zachte
+      // fade: oude tekst vervaagt, nieuwe komt op. Weggaan wacht iets langer, zodat je naar de volgende kunt.
+      let shown, infoTimer;
+      const showInfo = (m, now) => {
+        clearTimeout(infoTimer);
+        if (now) { shown = m; fillInfo(m); info.offsetWidth; info.classList.remove('fading'); return; }
+        infoTimer = setTimeout(() => {
+          if (m === shown) { info.classList.remove('fading'); return; }
+          info.classList.add('fading');
+          infoTimer = setTimeout(() => {
+            shown = m; fillInfo(m);
+            info.offsetWidth; // eerst onzichtbaar neerzetten, dan pas laten opkomen
+            info.classList.remove('fading');
+          }, 180);
+        }, m ? 120 : 350);
       };
       let lastTier = null;
       for (const m of list) {
@@ -498,10 +514,10 @@
         el.innerHTML = `<span class="medal-ribbon"></span><span class="medal-face"><span>${m.icon}</span></span>`;
         el.onmouseenter = el.onfocus = () => showInfo(m);
         el.onmouseleave = () => showInfo(null);
-        el.onclick = () => showInfo(m);
+        el.onclick = () => showInfo(m, true);
         grid.appendChild(el);
       }
-      showInfo(null);
+      showInfo(null, true);
       $('medal-sub').textContent = `${got} van de ${list.length}`;
     },
 

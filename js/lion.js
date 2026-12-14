@@ -248,7 +248,7 @@
   // Gedeelde onderdelen, zodat elk leeuwontwerp dezelfde spullen kan dragen.
   KH.lionParts = { ellipse, drawSled, drawWings, drawRocket, rocketShape, goggles }; // gear-ink.js vervangt sleeën, vliegers en raketten
 
-  // Ontwerpen van Leeuwtje: kies er één met KH.config.lionDesign (of ?leeuw=naam in de adresbalk).
+  // Ontwerp van Leeuwtje: KH.config.lionDesign (stoerCartoon uit lion-sketch2.js, klassiek hieronder als reserve).
   KH.lionDesigns = KH.lionDesigns || {};
 
   // o: { t, sled, wings, rocket (looks), boosting, fast, crashed }

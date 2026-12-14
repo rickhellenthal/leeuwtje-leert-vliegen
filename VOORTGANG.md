@@ -48,7 +48,7 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - **2026-12-13** — Leeuwtje, schadebalken, zweefgevoel, meters met meerdere stappen, snelheids- en hoogtemeter.
 
 ## Versie 1.3
-- [x] Uiterlijk-categorie weer weg; in plaats daarvan 4 leeuwontwerpen om te vergelijken (`ontwerpen.html`, kies met `lionDesign` in `js/config.js` of `?leeuw=naam`)
+- [x] Uiterlijk-categorie weer weg; in plaats daarvan 4 leeuwontwerpen om te vergelijken (later gekozen: Stoer — cartoon; de vergelijkpagina is weer weg)
 - [x] Catalogus: 4 items per opengeslagen boek, geen tabbladen; open een soort via de uitrusting, "Terug" om te sluiten
 - [x] Natuurkunde zwaarder en sneller (zwaartekracht 13, spel loopt 1,2× zo snel)
 - [x] Stroomlijn → Snelheid, Zuinig → Zuinigheid
@@ -104,3 +104,7 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Vliegers hangen verder naar voren: Leeuwtje hangt in het midden onder de vlieger, niet helemaal vooraan
 - [x] Nieuwe ladingsoort **Springladingen** (Rotjes, Kruitvaatje, Dynamiet, Springstofkist, Kanonsbommen): ontploffen vanzelf bij een botsing met een obstakel en geven extra schade (+ IJzeren helm)
 - [x] Botsing die het obstakel niet sloopt: Leeuwtje blijft met zijn kop in het obstakel vastzitten (deuk met scheurtjes), na ± 2 tellen is de vlucht voorbij
+- [x] Vergelijkpagina met leeuwontwerpen (`ontwerpen.html`) en de afgevallen ontwerpen opgeruimd; alleen Stoer — cartoon (en Klassiek als reserve) blijft
+- [x] Zilveren medailles weer rond (waren achthoekig)
+- [x] Medaillekistje: uitleg verschijnt en verdwijnt met een korte vertraging en een zachte fade
+- [x] Medaille gehaald tijdens de vlucht? Meteen een kaartje rechtsboven (schuift in, blijft 4 tellen, schuift weg); maanmunten krijg je nog steeds bij de uitslag

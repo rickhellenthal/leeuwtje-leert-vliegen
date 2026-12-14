@@ -89,6 +89,8 @@
       this.boosting = false;
       this.crashed = false;
       this.stuck = null;              // vast in een obstakel (na een botsing die hem niet sloopte)
+      this.medalToasts = [];          // net behaalde medailles, rechtsboven in beeld (opslaan gebeurt pas bij de uitslag)
+      this.medalCheckT = 0;
       this.time = 0;
       this.groundTime = 0;
       this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0, maxImpact: 0, backX: 0 };
@@ -128,7 +130,7 @@
     step(dt, input) {
       this.time += dt;
       if (this.phase === 'ramp') this.stepRamp(dt);
-      else if (this.phase === 'air') this.stepAir(dt, input);
+      else if (this.phase === 'air') { this.stepAir(dt, input); this.checkMedals(dt); }
       this.stepParticles(dt);
       this.stepDrops(dt);
       this.stepLooseSled(dt);
@@ -455,6 +457,19 @@
       }
       s.maxY = Math.max(s.maxY, this.height);
       s.maxSpeed = Math.max(s.maxSpeed, this.speed);
+    }
+
+    // Medailles die je tijdens de vlucht haalt meteen laten zien (dezelfde check als bij de uitslag)
+    checkMedals(dt) {
+      this.medalCheckT -= dt;
+      if (this.medalCheckT > 0) return;
+      this.medalCheckT = 0.25;
+      let res;
+      for (const m of KH.medals) {
+        if (this.save.medals[m.id] || this.medalToasts.some((t) => t.medal === m)) continue;
+        res = res || this.results();
+        if (m.check({ res, stats: this.stats, save: this.save })) this.medalToasts.push({ medal: m, time: this.time });
+      }
     }
 
     // ---- obstakels ----

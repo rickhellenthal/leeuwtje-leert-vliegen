@@ -1050,6 +1050,9 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
   background: #f3ead2; color: #2a1a10; border-radius: 4px; box-shadow: 0 6px 14px rgba(0,0,0,0.45);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 22px 100%, 0 calc(100% - 22px));
 }
+/* uitleg zacht laten verschijnen en verdwijnen (ui.js zet .fading even aan bij het wisselen) */
+.medal-info > * { transition: opacity 0.18s ease; }
+.medal-info.fading > * { opacity: 0; }
 .medal-info-hint { grid-column: 1 / 3; margin: 0; text-align: center; font-style: italic; color: #6a5a48; }
 .medal-info .medal-face { position: relative; left: 0; transform: none; width: 60px; height: 60px; font-size: 30px; }
 .medal-info b { font-size: 19px; }
@@ -1065,7 +1068,6 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .medal:hover:not(:disabled), .medal:focus-visible { transform: translateY(-4px) scale(1.06); outline: none; }
 .medal .medal-ribbon { top: 0; width: 28px; height: 32px; }
 .medal .medal-face { width: 58px; height: 58px; font-size: 28px; bottom: 0; }
-.medal.zilver .medal-face, .medal-info.zilver .medal-face { clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); border-radius: 0; }
 .medal.goud .medal-face { width: 64px; height: 64px; }
 /* nog niet behaald: donker silhouet, zoals een leeg plekje in het kistje */
 .medal:not(.got) .medal-face, .medal-info:not(.got) .medal-face {

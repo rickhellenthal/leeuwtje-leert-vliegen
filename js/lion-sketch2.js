@@ -138,51 +138,9 @@
     P.drawWings(ctx, o.wings, t, false);
   }
 
-  const pencil = { ink: '#2f241a', lw: 1.3, j: 1.3, passes: 2 };
   // Stoer: hoge, dikke romp (bodyH), groot hoofd, korte poten
   const STOER = { bodyL: 23, bodyH: 15.5, head: 13.5, neck: 0, snout: 7, leg: 6.5, legW: 4.3, tail: 14, mane: [16, 25], spikes: 21, ear: 3.8, eye: 2.2 };
-  const STOER_COLORS = { fur: '#d4ad74', furDark: '#b48d58', cream: '#e9dcc0', mane: '#6e3f22', ear: '#c99486', nose: '#2a1d16' };
   const designs = {
-    jager: {
-      name: 'Jager',
-      desc: 'Lang en slank, kleine kop met lange snuit, lange poten. Schetsboek-lijnen, pilotenmuts, bril en een lichte sjaal.',
-      seed: 11, hatch: 0.35, cap: '#7a5236', goggles: '#9cc7d6', scarf: '#ece4d2',
-      prop: { bodyL: 27, bodyH: 8.5, head: 10.5, neck: 1, snout: 6.5, leg: 9, legW: 3, tail: 18, mane: [10, 15], spikes: 15, ear: 3.4, eye: 2.2 },
-      style: pencil,
-      colors: { fur: '#dcb478', furDark: '#c0975a', cream: '#f0e2c2', mane: '#9a5f34', ear: '#d39a86', nose: '#4a2c20' },
-    },
-    stoer: {
-      name: 'Stoer',
-      desc: 'Hoog en gespierd: een dikke, hoge romp, groot hoofd met een enorme manenkraag en korte stevige poten. Ruwe houtskoollijnen, bril en een rode sjaal.',
-      seed: 12, hatch: 0.42, goggles: '#a9c4c9', scarf: '#a83a2e',
-      prop: STOER,
-      style: { ink: '#1f1a17', lw: 1.8, j: 1.7, passes: 2 },
-      colors: STOER_COLORS,
-    },
-    stoerHoekig: {
-      name: 'Stoer — hoekig',
-      desc: 'Dezelfde Stoer, maar met scherpe randen: rechte lijnstukken en harde hoeken, alsof hij met een liniaal is geschetst.',
-      seed: 15, hatch: 0.4, goggles: '#a9c4c9', scarf: '#a83a2e',
-      prop: STOER,
-      style: { ink: '#1f1a17', lw: 1.7, j: 1.2, passes: 2, sharp: true },
-      colors: STOER_COLORS,
-    },
-    stoerPapier: {
-      name: 'Stoer — papier',
-      desc: 'Uitgeknipt uit papier: elk onderdeel heeft een witte rand, een zachte schaduw en papiervezels in de kleur.',
-      seed: 16, hatch: 0.25, goggles: '#a9c4c9', scarf: '#a83a2e',
-      prop: STOER,
-      style: { ink: '#2a211b', lw: 1.1, j: 0.8, passes: 1, paper: true },
-      colors: STOER_COLORS,
-    },
-    stoerStoffig: {
-      name: 'Stoer — stoffig',
-      desc: 'Veel houtskoolstof: lijnen in drie lagen, vegen langs de randen en losse korreltjes, alsof je er met je duim overheen bent gegaan.',
-      seed: 17, hatch: 0.5, goggles: '#a9c4c9', scarf: '#a83a2e',
-      prop: STOER,
-      style: { ink: '#1b1714', lw: 1.9, j: 2, passes: 3, dust: true },
-      colors: { ...STOER_COLORS, fur: '#ccab7a', furDark: '#a98a5e' },
-    },
     stoerCartoon: {
       name: 'Stoer — cartoon',
       desc: 'Meer tekenfilm: één dikke, strakke lijn, vollere kleuren, egale schaduwvlakken en iets grotere ogen.',
@@ -190,22 +148,6 @@
       prop: { ...STOER, eye: 2.5 },
       style: { ink: '#1d140e', lw: 1.9, j: 0.35, passes: 1, cel: true },
       colors: { fur: '#efb661', furDark: '#d69540', cream: '#fbe6c0', mane: '#8a3d1c', ear: '#f0a28e', nose: '#2a1810' },
-    },
-    tiener: {
-      name: 'Tiener',
-      desc: 'Slungelig: lang dun lijf, lange nek, grote oren en nog maar een klein plukje manen. Potloodlijnen en een vliegbril.',
-      seed: 13, hatch: 0.3, goggles: '#9cc7d6',
-      prop: { bodyL: 26, bodyH: 8, head: 11, neck: 4, snout: 6, leg: 10, legW: 2.7, tail: 20, mane: [10, 15.5], spikes: 13, ear: 4.6, eye: 2.4, forelock: true },
-      style: pencil,
-      colors: { fur: '#e0b97c', furDark: '#c49d60', cream: '#f2e4c4', mane: '#b06c3a', ear: '#d99a86', nose: '#4a2c20' },
-    },
-    piloot: {
-      name: 'Inkt-piloot',
-      desc: 'Gemiddelde bouw met een volle manen, muts en bril en een lange gele sjaal. Eén inktlijn met kleur er net naast, zoals waterverf.',
-      seed: 14, hatch: 0.18, cap: '#6e4426', goggles: '#a9d3df', scarf: '#d9a441',
-      prop: { bodyL: 24, bodyH: 10, head: 11.5, neck: 1.5, snout: 7, leg: 8, legW: 3.3, tail: 17, mane: [13, 19], spikes: 17, ear: 3.8, eye: 2.2 },
-      style: { ink: '#3a2a20', lw: 1.1, j: 0.9, passes: 1, fillShift: [1.6, -1.2], fillAlpha: 0.85 },
-      colors: { fur: '#eea75c', furDark: '#d68a47', cream: '#fbe2bd', mane: '#b8502a', ear: '#f0a89a', nose: '#5a2e22' },
     },
   };
 

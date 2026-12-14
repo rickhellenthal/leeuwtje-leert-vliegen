@@ -1403,6 +1403,46 @@
       ctx.globalAlpha = 1;
     }
 
+    // Net behaalde medaille: kaartje rechtsboven dat binnenschuift, even blijft staan en weer wegschuift.
+    // Meerdere tegelijk komen onder elkaar.
+    drawMedalToasts(f, top) {
+      const ctx = this.ctx;
+      const STAY = 4;
+      const FACE = { brons: ['#f0b27a', '#b8743a', '#8a5220'], zilver: ['#ffffff', '#c2c8cf', '#8d949c'], goud: ['#fff1a6', '#f2c53d', '#b8860b'] };
+      let y = top;
+      for (const t of f.medalToasts) {
+        const age = f.time - t.time;
+        if (age > STAY + 0.5) continue;
+        const inT = clamp(age / 0.35, 0, 1), outT = clamp((age - STAY) / 0.5, 0, 1);
+        const ease = (u) => 1 - Math.pow(1 - u, 3);
+        const w = 270, h = 64, pad = 16;
+        const x = this.W - pad - w + (1 - ease(inT)) * (w + pad + 10) + ease(outT) * (w + pad + 10);
+        ctx.save();
+        ctx.globalAlpha = 1 - outT;
+        ctx.fillStyle = 'rgba(30,20,10,0.82)';
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.fill();
+        ctx.strokeStyle = FACE[t.medal.tier][1]; ctx.lineWidth = 2.5; ctx.stroke();
+        // medaille: rond schijfje met het plaatje erin (glimt even op bij binnenkomst)
+        const cx = x + 34, cy = y + h / 2, r = 22;
+        const [c1, c2, c3] = FACE[t.medal.tier];
+        const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.4, 1, cx, cy, r);
+        g.addColorStop(0, c1); g.addColorStop(0.65, c2); g.addColorStop(1, c3);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cx, cy, r * (1 + 0.15 * Math.sin(clamp(age / 0.6, 0, 1) * Math.PI)), 0, Math.PI * 2); ctx.fill();
+        ctx.font = '22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(t.medal.icon, cx, cy + 1);
+        // tekst
+        ctx.textAlign = 'left';
+        ctx.font = 'bold 12px system-ui, sans-serif'; ctx.fillStyle = c2;
+        ctx.fillText(`MEDAILLE · ${KH.medalTiers[t.medal.tier].label.toUpperCase()}`, x + 66, y + 20);
+        ctx.font = 'bold 17px system-ui, sans-serif'; ctx.fillStyle = '#fff6e0';
+        ctx.fillText(t.medal.name, x + 66, y + 42, w - 76);
+        ctx.restore();
+        y += (h + 8) * (1 - ease(outT));
+      }
+      ctx.textBaseline = 'alphabetic';
+    }
+
     // Grote levensbalk van het obstakel linksonder (zoals in Learn to Fly)
     drawObstacleBar(f, ob) {
       const ctx = this.ctx;
@@ -1496,6 +1536,8 @@
       else this.pointerA = 0;
       const hit = this.barObstacle(f);
       if (hit) this.drawObstacleBar(f, hit);
+
+      this.drawMedalToasts(f, hudY + 40);
 
       // Berichten
       ctx.textAlign = 'center';

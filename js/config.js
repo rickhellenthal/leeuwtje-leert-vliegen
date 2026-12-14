@@ -16,9 +16,7 @@ KH.config = {
   lionMeters: 3,         // hoe lang Leeuwtje getekend wordt (m)
   lionMinScreen: 0.12,   // uitgezoomd blijft Leeuwtje minstens zo lang (deel van de schermhoogte): goed te zien, ook op een groot scherm
   lionFastShrink: 0.3,   // heel hard gaan (± 350 km/u): Leeuwtje wordt tot zoveel kleiner op het scherm
-  // Welk ontwerp van Leeuwtje: klassiek | knuffel | avonturier | pluizig | schetsboek | houtskool | waterverf | jager | stoer | tiener | piloot (zie ontwerpen.html).
-  // Proberen zonder iets aan te passen: index.html?leeuw=knuffel
-  lionDesign: new URLSearchParams(location.search).get('leeuw') || 'stoerCartoon',
+  lionDesign: 'stoerCartoon', // Leeuwtjes tekenstijl (lion-sketch2.js); 'klassiek' (lion.js) is de reserve
   lionRadius: 0.95,      // afstand van Leeuwtjes middelpunt tot zijn buik (m)
   rotateSpeed: 1.6,      // rad/s: hoe snel Leeuwtje hooguit kantelt met de pijltjes
   rotateAccel: 4,        // hoe vlot hij op draaisnelheid komt (laag = zwaarder, draait met aanloop)
