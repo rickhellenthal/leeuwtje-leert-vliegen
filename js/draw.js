@@ -1724,104 +1724,361 @@
     drawGauges(f) {
       const ctx = this.ctx;
       const { size, altW, fuelW, fuelGap, panelW, panelH } = this.gaugeLayout(f);
-      const r = size / 2;
       const px = this.W - panelW - 14, py = this.H - panelH - 14;
+      // uiterlijk en indeling passen bij je vlieger (gauge-themes.js)
+      if (this.gaugeThemeOf !== f.wings) { this.gaugeThemeOf = f.wings; this.gaugeTheme = KH.gaugeTheme(f.wings); }
+      const th = this.gaugeTheme, now = performance.now() / 1000;
 
-      // houten paneel
-      ctx.fillStyle = '#6b4424';
-      ctx.beginPath(); ctx.roundRect(px, py, panelW, panelH, 18); ctx.fill();
-      ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 4; ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
-      for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(px + 10, py + i * panelH / 5); ctx.lineTo(px + panelW - 10, py + i * panelH / 5 + 3); ctx.stroke(); }
+      // paneel met versiering: eerst een dikke rand om de hele vorm, dan de vorm erover (zo blijft alleen de buitenrand over)
+      this.gaugePanelPath(px, py, panelW, panelH, th.shape);
+      ctx.strokeStyle = th.edge; ctx.lineWidth = 8; ctx.lineJoin = 'round';
+      if (th.glow) { ctx.shadowColor = th.ink; ctx.shadowBlur = 12; }
+      ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.fillStyle = th.panel; ctx.fill();
+      ctx.save(); ctx.clip(); th.drawDeco(ctx, px, py, panelW, panelH, now, th); ctx.restore();
+      ctx.lineJoin = 'miter';
 
-      // --- snelheidsmeter: vaste schaal per vlucht, 4/3 × de topsnelheid van je vlieger (afgerond op 50) ---
-      // Zo is alleen het laatste kwart rood, altijd op dezelfde plek. Harder dan de schaal: de naald trilt tegen de aanslag.
+      // snelheid: vaste schaal per vlucht, 4/3 × de topsnelheid van je vlieger (afgerond op 50).
+      // Zo is alleen het laatste kwart rood, altijd op dezelfde plek.
       if (this.gaugeFlight !== f) { this.gaugeFlight = f; this.gaugeKmh = KH.kmh(f.speed); }
       this.gaugeKmh += (KH.kmh(f.speed) - this.gaugeKmh) * 0.25;
-      const kmh = this.gaugeKmh;
-      const max = Math.ceil((KH.kmh(f.topSpeed) * 4) / 3 / 50) * 50;
-      const cx = px + 12 + fuelGap + r, cy = py + 12 + r;
-      const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25; // van linksonder naar rechtsonder
-      ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();   // koperen rand
-      ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.88, 0, Math.PI * 2); ctx.fill();
-      // rode zone: vanaf de topsnelheid van je vlieger (daarboven remt de lucht je hard af)
-      const redFrom = clamp(KH.kmh(f.topSpeed) / max, 0, 1);
-      if (redFrom < 1) {
-        ctx.strokeStyle = 'rgba(224,72,47,0.55)'; ctx.lineWidth = r * 0.12;
-        ctx.beginPath(); ctx.arc(cx, cy, r * 0.74, a0 + (a1 - a0) * redFrom, a1); ctx.stroke();
+      const sp = { kmh: this.gaugeKmh, max: Math.ceil((KH.kmh(f.topSpeed) * 4) / 3 / 50) * 50 };
+      sp.redFrom = clamp(KH.kmh(f.topSpeed) / sp.max, 0, 1);
+      const h = f.inWater ? Math.min(0, f.y) : f.height; // onder water: hoe diep (negatief)
+
+      // snelheidsmeter en hoogtemeter naast elkaar; bij swap staat de hoogtemeter links
+      const x0 = px + 12 + fuelGap, y0 = py + 12;
+      const speedX = th.swap ? x0 + altW + 16 : x0, altX = th.swap ? x0 + 4 : x0 + size + 10;
+      const speedo = { dial: this.speedDial, square: this.speedDial, semi: this.speedSemi, bar: this.speedBar, digital: this.speedDigital }[th.speedo] || this.speedDial;
+      speedo.call(this, speedX, y0, size, sp, th);
+      ctx.shadowBlur = 0;
+      const alt = { tape: this.altTape, odo: this.altOdo, column: this.altColumn }[th.alt] || this.altTape;
+      alt.call(this, altX, y0, altW, size, h, f, th);
+      ctx.shadowBlur = 0;
+      ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
+      if (fuelW) this.drawFuelGauge(f, px + 12, py + 12, fuelW, size, py + panelH - 1, th.label);
+    }
+
+    // Vorm van het meterpaneel (alleen het pad).
+    gaugePanelPath(x, y, w, h, shape) {
+      const ctx = this.ctx;
+      ctx.beginPath();
+      if (shape === 'pill') ctx.roundRect(x, y, w, h, 30);
+      else if (shape === 'chamfer') { // afgeschuinde hoeken
+        const c = 16;
+        ctx.moveTo(x + c, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c); ctx.lineTo(x + w, y + h - c);
+        ctx.lineTo(x + w - c, y + h); ctx.lineTo(x + c, y + h); ctx.lineTo(x, y + h - c); ctx.lineTo(x, y + c); ctx.closePath();
+      } else if (shape === 'cloud') { // bolletjes bovenop en opzij
+        ctx.roundRect(x, y, w, h, 24);
+        const n = Math.round(w / 34);
+        for (let i = 0; i < n; i++) { const bx = x + (i + 0.5) * w / n, br = 14 + (i % 2) * 5; ctx.moveTo(bx + br, y + 4); ctx.arc(bx, y + 4, br, 0, Math.PI * 2); }
+        for (const sx of [x + 4, x + w - 4]) { ctx.moveTo(sx + 16, y + h * 0.55); ctx.arc(sx, y + h * 0.55, 16, 0, Math.PI * 2); }
+      } else if (shape === 'scallop') { // paraplurand: boogjes aan de onderkant
+        const n = Math.round(w / 30), bw = w / n;
+        ctx.moveTo(x, y + h); ctx.lineTo(x, y + 14); ctx.arcTo(x, y, x + 14, y, 14); ctx.lineTo(x + w - 14, y); ctx.arcTo(x + w, y, x + w, y + 14, 14); ctx.lineTo(x + w, y + h);
+        for (let i = n - 1; i >= 0; i--) ctx.quadraticCurveTo(x + (i + 0.5) * bw, y + h + 14, x + i * bw, y + h);
+        ctx.closePath();
+      } else ctx.roundRect(x, y, w, h, 18);
+    }
+
+    // Rode zone en streepjes met getallen langs een boog (a0 → a1), voor de ronde meters.
+    speedScale(cx, cy, r, a0, a1, sp, th, n = 20, every = 4) {
+      const ctx = this.ctx;
+      if (sp.redFrom < 1) {
+        ctx.strokeStyle = th.red; ctx.lineWidth = r * 0.12;
+        ctx.beginPath(); ctx.arc(cx, cy, r * 0.74, a0 + (a1 - a0) * sp.redFrom, a1); ctx.stroke();
       }
-      // streepjes en getallen
-      ctx.strokeStyle = '#3d2814'; ctx.fillStyle = '#3d2814';
+      ctx.strokeStyle = th.ink; ctx.fillStyle = th.ink;
+      if (th.glow) { ctx.shadowColor = th.ink; ctx.shadowBlur = 6; }
       ctx.font = `bold ${Math.round(r * 0.16)}px system-ui, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (let i = 0; i <= 20; i++) {
-        const a = a0 + (a1 - a0) * (i / 20);
-        const major = i % 4 === 0;
+      for (let i = 0; i <= n; i++) {
+        const a = a0 + (a1 - a0) * (i / n), major = i % every === 0;
         ctx.lineWidth = major ? 2.5 : 1.2;
         const r1 = r * (major ? 0.7 : 0.76), r2 = r * 0.84;
         ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); ctx.stroke();
-        if (major) ctx.fillText(String(Math.round((max * i) / 20)), cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55);
+        if (major) ctx.fillText(String(Math.round((sp.max * i) / n)), cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55);
       }
+    }
+    // Naald; harder dan de schaal: hij trilt tegen de aanslag.
+    speedNeedle(cx, cy, r, a0, a1, sp, th, len = 0.78) {
+      const ctx = this.ctx;
+      const pegged = sp.kmh > sp.max ? Math.sin(performance.now() / 30) * 0.012 : 0;
+      const na = a0 + (a1 - a0) * (clamp(sp.kmh / sp.max, 0, 1) - Math.abs(pegged));
+      ctx.strokeStyle = th.needle; ctx.lineWidth = Math.max(3, r * 0.04); ctx.lineCap = 'round';
+      if (th.glow) { ctx.shadowColor = th.needle; ctx.shadowBlur = 6; }
+      ctx.beginPath(); ctx.moveTo(cx - Math.cos(na) * r * 0.12, cy - Math.sin(na) * r * 0.12); ctx.lineTo(cx + Math.cos(na) * r * len, cy + Math.sin(na) * r * len); ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = th.ink; ctx.beginPath(); ctx.arc(cx, cy, r * 0.08, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Klassieke ronde klok (of vierkant met schroefjes bij 'square').
+    speedDial(x, y, size, sp, th) {
+      const ctx = this.ctx, r = size / 2, cx = x + r, cy = y + r;
+      const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25; // van linksonder naar rechtsonder
+      if (th.speedo === 'square') {
+        ctx.fillStyle = th.rim; ctx.beginPath(); ctx.roundRect(x, y, size, size, size * 0.12); ctx.fill();
+        ctx.fillStyle = th.face; ctx.beginPath(); ctx.roundRect(x + r * 0.1, y + r * 0.1, size - r * 0.2, size - r * 0.2, size * 0.08); ctx.fill();
+        ctx.fillStyle = th.ink; ctx.strokeStyle = th.face; ctx.lineWidth = 1;
+        for (const [sx, sy] of [[x + 6, y + 6], [x + size - 6, y + 6], [x + 6, y + size - 6], [x + size - 6, y + size - 6]]) {
+          ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(sx - 2, sy - 2); ctx.lineTo(sx + 2, sy + 2); ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = th.rim; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = th.face; ctx.beginPath(); ctx.arc(cx, cy, r * 0.88, 0, Math.PI * 2); ctx.fill();
+      }
+      this.speedScale(cx, cy, r, a0, a1, sp, th);
       ctx.font = `bold ${Math.round(r * 0.13)}px system-ui, sans-serif`;
       ctx.fillText('km/u', cx, cy + r * 0.3);
       ctx.font = `bold ${Math.round(r * 0.2)}px system-ui, sans-serif`;
-      ctx.fillText(String(Math.round(kmh)), cx, cy + r * 0.56);
-      // naald
-      const pegged = kmh > max ? Math.sin(performance.now() / 30) * 0.012 : 0; // tegen de aanslag: trillen
-      const na = a0 + (a1 - a0) * (clamp(kmh / max, 0, 1) - Math.abs(pegged));
-      ctx.strokeStyle = '#d7362b'; ctx.lineWidth = Math.max(3, r * 0.04); ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(cx - Math.cos(na) * r * 0.12, cy - Math.sin(na) * r * 0.12); ctx.lineTo(cx + Math.cos(na) * r * 0.78, cy + Math.sin(na) * r * 0.78); ctx.stroke();
-      ctx.fillStyle = '#3d2814'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.08, 0, Math.PI * 2); ctx.fill();
+      ctx.fillText(String(Math.round(sp.kmh)), cx, cy + r * 0.56);
+      this.speedNeedle(cx, cy, r, a0, a1, sp, th);
+    }
 
-      // --- hoogtemeter: verschuivende strook ---
-      const ax = px + fuelGap + size + 22, ay = py + 12, ah = size;
-      const h = f.inWater ? Math.min(0, f.y) : f.height; // onder water: hoe diep (negatief)
-      ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.roundRect(ax - 4, ay - 4, altW + 8, ah + 8, 10); ctx.fill();
-      ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.roundRect(ax, ay, altW, ah, 7); ctx.fill();
+    // Halve boog (als een regenboog) met het getal in een vakje eronder.
+    speedSemi(x, y, size, sp, th) {
+      const ctx = this.ctx, r = size * 0.5, cx = x + r, cy = y + size * 0.64;
+      const a0 = Math.PI, a1 = Math.PI * 2;
+      ctx.fillStyle = th.rim;
+      ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.lineTo(cx + r, cy + r * 0.1); ctx.lineTo(cx - r, cy + r * 0.1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = th.face; ctx.beginPath(); ctx.arc(cx, cy, r * 0.88, a0, a1); ctx.closePath(); ctx.fill();
+      this.speedScale(cx, cy, r, a0, a1, sp, th, 10, 2);
+      this.speedNeedle(cx, cy, r, a0, a1, sp, th, 0.82);
+      // getal in een vakje
+      const bw = size * 0.62, bh = size * 0.26, bx = cx - bw / 2, by = cy + r * 0.16;
+      ctx.fillStyle = th.rim; ctx.beginPath(); ctx.roundRect(bx - 3, by - 3, bw + 6, bh + 6, 8); ctx.fill();
+      ctx.fillStyle = th.face; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill();
+      ctx.fillStyle = sp.kmh > sp.max * sp.redFrom ? th.needle : th.ink;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      // getal groot, km/u klein erachter; samen altijd binnen het vakje
+      const num = String(Math.round(sp.kmh));
+      let fs = bh * 0.6;
+      const widthAt = (z) => { ctx.font = `bold ${z}px system-ui, sans-serif`; const a = ctx.measureText(num).width; ctx.font = `bold ${z * 0.6}px system-ui, sans-serif`; return a + 3 + ctx.measureText('km/u').width; };
+      while (fs > 8 && widthAt(fs) > bw - 12) fs -= 1;
+      const tw = widthAt(fs), tx = cx - tw / 2;
+      ctx.textAlign = 'left';
+      ctx.font = `bold ${fs}px system-ui, sans-serif`;
+      const nw = ctx.measureText(num).width;
+      ctx.fillText(num, tx, by + bh / 2 + 1);
+      ctx.font = `bold ${fs * 0.6}px system-ui, sans-serif`;
+      ctx.fillText('km/u', tx + nw + 3, by + bh / 2 + fs * 0.12);
+    }
+
+    // Ring van lampjes die oplichten, met een groot getal in het midden.
+    speedBar(x, y, size, sp, th) {
+      const ctx = this.ctx, r = size / 2, cx = x + r, cy = y + r;
+      const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, n = 24;
+      ctx.fillStyle = th.rim; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = th.face; ctx.beginPath(); ctx.arc(cx, cy, r * 0.9, 0, Math.PI * 2); ctx.fill();
+      const lit = clamp(sp.kmh / sp.max, 0, 1) * n, over = sp.kmh > sp.max && Math.sin(performance.now() / 60) > 0;
+      ctx.lineCap = 'butt'; ctx.lineWidth = r * 0.16;
+      for (let i = 0; i < n; i++) {
+        const s0 = a0 + (a1 - a0) * (i / n) + 0.025, s1 = a0 + (a1 - a0) * ((i + 1) / n) - 0.025;
+        const red = (i + 0.5) / n > sp.redFrom, on = i < lit && !(over && red);
+        ctx.strokeStyle = red ? th.red : th.ink; ctx.globalAlpha = on ? 1 : 0.15;
+        if (on && th.glow) { ctx.shadowColor = red ? th.needle : th.ink; ctx.shadowBlur = 8; }
+        ctx.beginPath(); ctx.arc(cx, cy, r * 0.74, s0, s1); ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = sp.kmh > sp.max * sp.redFrom ? th.needle : th.ink;
+      if (th.glow) { ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10; }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `bold ${Math.round(r * 0.42)}px ui-monospace, Consolas, monospace`;
+      ctx.fillText(String(Math.round(sp.kmh)), cx, cy - r * 0.02);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = th.ink;
+      ctx.font = `bold ${Math.round(r * 0.14)}px system-ui, sans-serif`;
+      ctx.fillText('km/u', cx, cy + r * 0.34);
+      ctx.fillText(String(sp.max), cx + r * 0.5, cy + r * 0.66);
+      ctx.fillText('0', cx - r * 0.5, cy + r * 0.66);
+    }
+
+    // Digitaal schermpje: groot getal en een balk eronder.
+    speedDigital(x, y, size, sp, th) {
+      const ctx = this.ctx;
+      ctx.fillStyle = th.rim; ctx.beginPath(); ctx.roundRect(x, y, size, size, 10); ctx.fill();
+      ctx.fillStyle = th.face; ctx.beginPath(); ctx.roundRect(x + 6, y + 6, size - 12, size - 12, 6); ctx.fill();
+      // scanlijntjes
+      ctx.fillStyle = 'rgba(255,255,255,0.04)';
+      for (let yy = y + 8; yy < y + size - 8; yy += 3) ctx.fillRect(x + 7, yy, size - 14, 1);
+      const red = sp.kmh > sp.max * sp.redFrom;
+      ctx.fillStyle = red ? th.needle : th.ink;
+      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+      ctx.font = `bold ${Math.round(size * 0.3)}px ui-monospace, Consolas, monospace`;
+      ctx.fillText(String(Math.round(sp.kmh)).padStart(3, '0'), x + size - 14, y + size * 0.5);
+      ctx.shadowBlur = 0;
+      ctx.font = `bold ${Math.round(size * 0.09)}px system-ui, sans-serif`;
+      ctx.fillStyle = th.ink; ctx.textAlign = 'left';
+      ctx.fillText('SNELHEID', x + 14, y + size * 0.18);
+      ctx.textAlign = 'right'; ctx.fillText('km/u', x + size - 14, y + size * 0.63);
+      // balk met rode zone
+      const bx = x + 14, bw = size - 28, by = y + size * 0.72, bh = size * 0.12;
+      ctx.strokeStyle = th.ink; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = th.red; ctx.fillRect(bx + bw * sp.redFrom, by, bw * (1 - sp.redFrom), bh);
+      const n = 16, frac = clamp(sp.kmh / sp.max, 0, 1);
+      for (let i = 0; i < n * frac; i++) {
+        ctx.fillStyle = (i + 0.5) / n > sp.redFrom ? th.needle : th.ink;
+        ctx.fillRect(bx + 2 + (bw - 4) * i / n, by + 2, (bw - 4) / n - 2, bh - 4);
+      }
+      if (sp.kmh > sp.max && Math.sin(performance.now() / 80) > 0) { // te hard: knipperen
+        ctx.fillStyle = th.needle; ctx.font = `bold ${Math.round(size * 0.09)}px system-ui, sans-serif`; ctx.textAlign = 'center';
+        ctx.fillText('MAX!', x + size / 2, y + size - 6);
+      }
+    }
+
+    // Hoogtemeter als verschuivende strook.
+    altTape(ax, ay, altW, ah, h, f, th) {
+      const ctx = this.ctx;
+      ctx.fillStyle = th.rim; ctx.beginPath(); ctx.roundRect(ax - 4, ay - 4, altW + 8, ah + 8, 10); ctx.fill();
+      ctx.fillStyle = th.face; ctx.beginPath(); ctx.roundRect(ax, ay, altW, ah, 7); ctx.fill();
       ctx.save();
       ctx.beginPath(); ctx.roundRect(ax, ay, altW, ah, 7); ctx.clip();
       // schaal: per streepje 'step' meter, groeit mee met de hoogte
       let step = 5; while (h > step * 12 && step < 1000) step *= 2;
       const pxPerM = ah / (step * 6);
       const mid = ay + ah / 2;
-      ctx.font = `bold ${Math.round(size * 0.13)}px system-ui, sans-serif`;
-      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      // links in het paneel (swap): streepjes en aanwijzer aan de rechterkant, anders aan de linkerkant
+      const R = th.swap, edge = R ? ax + altW : ax, dir = R ? -1 : 1;
+      ctx.font = `bold ${Math.round(ah * 0.13)}px system-ui, sans-serif`;
+      ctx.textAlign = R ? 'left' : 'right'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = th.ink;
+      if (th.glow) { ctx.shadowColor = th.ink; ctx.shadowBlur = 6; }
       const first = Math.floor((h - ah / 2 / pxPerM) / step) - 1;
       for (let i = first; i < first + 9; i++) {
         const m = i * step; // loopt gewoon door onder 0 (−5, −10, …)
         const yy = mid - (m - h) * pxPerM;
-        ctx.fillStyle = '#3d2814';
-        ctx.fillRect(ax, yy - 1, altW * 0.25, 2);
-        ctx.fillRect(ax, yy - pxPerM * step / 2 - 0.5, altW * 0.12, 1);
-        ctx.fillText(String(m), ax + altW - 6, yy);
+        ctx.fillRect(R ? edge - altW * 0.25 : edge, yy - 1, altW * 0.25, 2);
+        ctx.fillRect(R ? edge - altW * 0.12 : edge, yy - pxPerM * step / 2 - 0.5, altW * 0.12, 1);
+        ctx.fillText(String(m), R ? ax + 6 : ax + altW - 6, yy);
       }
       ctx.restore();
       // aanwijzer
-      ctx.fillStyle = '#d7362b';
-      ctx.beginPath(); ctx.moveTo(ax - 10, mid - 8); ctx.lineTo(ax + 6, mid); ctx.lineTo(ax - 10, mid + 8); ctx.fill();
-      ctx.textBaseline = 'alphabetic';
-      if (fuelW) this.drawFuelGauge(f, px + 12, py + 12, fuelW, size, py + panelH - 1);
+      ctx.fillStyle = th.needle;
+      ctx.beginPath(); ctx.moveTo(edge - 10 * dir, mid - 8); ctx.lineTo(edge + 6 * dir, mid); ctx.lineTo(edge - 10 * dir, mid + 8); ctx.fill();
+    }
+
+    // Hoogtemeter als teller met rollende cijfers (zoals een kilometerteller), met een pijltje: stijgen of dalen.
+    altOdo(ax, ay, altW, ah, h, f, th) {
+      const ctx = this.ctx;
+      ctx.fillStyle = th.rim; ctx.beginPath(); ctx.roundRect(ax - 4, ay - 4, altW + 8, ah + 8, 10); ctx.fill();
+      ctx.fillStyle = th.face; ctx.beginPath(); ctx.roundRect(ax, ay, altW, ah, 7); ctx.fill();
+      ctx.fillStyle = th.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `bold ${Math.round(ah * 0.09)}px system-ui, sans-serif`;
+      ctx.fillText('HOOGTE', ax + altW / 2, ay + ah * 0.12);
+      // rollende cijfers
+      const n = 4, dw = (altW - 10) / n, dh = ah * 0.26, dx = ax + 5, dy = ay + ah * 0.5 - dh / 2;
+      const v = Math.min(9999, Math.abs(h));
+      ctx.font = `bold ${Math.round(Math.min(dh * 0.62, dw * 1.15))}px ui-monospace, Consolas, monospace`;
+      for (let i = 0; i < n; i++) {
+        const place = Math.pow(10, n - 1 - i);
+        // het laatste cijfer rolt mee; de andere rollen pas door als alles erachter bijna op 9 staat
+        let d = (v / place) % 10;
+        if (i < n - 1) { const rest = (v % place) / place; d = Math.floor(d) + (rest > 0.9 ? (rest - 0.9) * 10 : 0); }
+        const bx = dx + i * dw;
+        ctx.fillStyle = th.ink; ctx.globalAlpha = 0.12; ctx.fillRect(bx + 1, dy, dw - 2, dh); ctx.globalAlpha = 1;
+        ctx.save(); ctx.beginPath(); ctx.rect(bx + 1, dy, dw - 2, dh); ctx.clip();
+        ctx.fillStyle = th.ink;
+        if (th.glow) { ctx.shadowColor = th.ink; ctx.shadowBlur = 6; }
+        const base = Math.floor(d), frac = d - base;
+        for (let k = -1; k <= 1; k++) ctx.fillText(String((base + k + 10) % 10), bx + dw / 2, dy + dh / 2 + (frac - k) * dh * 0.95);
+        ctx.restore();
+      }
+      ctx.strokeStyle = th.ink; ctx.lineWidth = 1.5; ctx.strokeRect(dx, dy, dw * n, dh);
+      ctx.font = `bold ${Math.round(ah * 0.1)}px system-ui, sans-serif`;
+      ctx.fillStyle = h < 0 ? '#3a8ad0' : th.ink;
+      ctx.fillText(h < 0 ? 'm diep' : 'meter', ax + altW / 2, dy + dh + ah * 0.1);
+      // pijltje: stijgen (omhoog) of dalen (omlaag), groter als het harder gaat
+      const vy = clamp(f.vy / 15, -1, 1), cx = ax + altW / 2, cy = ay + ah * 0.86, s = 4 + Math.abs(vy) * 7;
+      ctx.fillStyle = vy > 0.05 ? th.ink : vy < -0.05 ? th.needle : th.ink;
+      ctx.globalAlpha = Math.abs(vy) > 0.05 ? 1 : 0.3;
+      ctx.beginPath();
+      if (vy >= 0) { ctx.moveTo(cx, cy - s); ctx.lineTo(cx + s, cy + s * 0.6); ctx.lineTo(cx - s, cy + s * 0.6); }
+      else { ctx.moveTo(cx, cy + s); ctx.lineTo(cx + s, cy - s * 0.6); ctx.lineTo(cx - s, cy - s * 0.6); }
+      ctx.fill(); ctx.globalAlpha = 1;
+    }
+
+    // Hoogtemeter als thermometer: bovenaan groot hoeveel meter, daaronder een buis die volloopt tot de maan.
+    altColumn(ax, ay, altW, ah, h, f, th) {
+      const ctx = this.ctx;
+      ctx.fillStyle = th.rim; ctx.beginPath(); ctx.roundRect(ax - 4, ay - 4, altW + 8, ah + 8, 10); ctx.fill();
+      ctx.fillStyle = th.face; ctx.beginPath(); ctx.roundRect(ax, ay, altW, ah, 7); ctx.fill();
+      // getal bovenaan
+      const under = h < 0, fill = under ? '#3a8ad0' : th.needle;
+      ctx.fillStyle = under ? fill : th.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (th.glow) { ctx.shadowColor = th.ink; ctx.shadowBlur = 6; }
+      let fs = ah * 0.16;
+      const label = Math.round(h) + ' m';
+      ctx.font = `bold ${fs}px system-ui, sans-serif`;
+      while (fs > 8 && ctx.measureText(label).width > altW - 8) { fs -= 1; ctx.font = `bold ${fs}px system-ui, sans-serif`; }
+      ctx.fillText(label, ax + altW / 2, ay + ah * 0.11);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = th.ink; ctx.globalAlpha = 0.3; ctx.fillRect(ax + 6, ay + ah * 0.21, altW - 12, 1.5); ctx.globalAlpha = 1;
+      // buis en bol
+      const tw = altW * 0.2, tx = ax + altW * 0.18, top = ay + ah * 0.28, bulbR = tw * 0.8, bulbY = ay + ah - bulbR - 5, bot = bulbY - bulbR * 0.6;
+      const TOPM = KH.config.moonHeight || 5000;
+      const toY = (m) => bot - (bot - top) * Math.log(1 + Math.max(0, m) / 5) / Math.log(1 + TOPM / 5);
+      ctx.fillStyle = th.ink; ctx.globalAlpha = 0.15;
+      ctx.beginPath(); ctx.roundRect(tx, top - 2, tw, bot - top + 4, tw / 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = fill;
+      if (th.glow) { ctx.shadowColor = fill; ctx.shadowBlur = 8; }
+      const ly = toY(h);
+      ctx.beginPath(); ctx.roundRect(tx + tw * 0.2, ly, tw * 0.6, bot - ly + 4, tw * 0.3); ctx.fill();
+      ctx.beginPath(); ctx.arc(tx + tw / 2, bulbY, bulbR, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      // streepjes op het glas van de buis (over de vulling heen)
+      ctx.fillStyle = th.ink; ctx.globalAlpha = 0.45;
+      for (const m of [0, 50, 500, 5000]) ctx.fillRect(tx + 1, toY(m) - 1, tw - 2, 2);
+      for (const m of [10, 20, 100, 200, 1000, 2000]) ctx.fillRect(tx + tw * 0.45, toY(m) - 0.5, tw * 0.55 - 1, 1);
+      ctx.globalAlpha = 1;
+      // schaal: een paar duidelijke getallen
+      ctx.fillStyle = th.ink; ctx.textAlign = 'left';
+      ctx.font = `bold ${Math.round(ah * 0.1)}px system-ui, sans-serif`;
+      for (const m of [0, 50, 500, 5000]) {
+        const yy = toY(m);
+        ctx.fillRect(tx + tw + 2, yy - 1, 7, 2);
+        ctx.fillText(m >= 1000 ? m / 1000 + 'k' : String(m), tx + tw + 12, yy);
+      }
+      for (const m of [10, 20, 100, 200, 1000, 2000]) ctx.fillRect(tx + tw + 2, toY(m) - 0.5, 4, 1);
+      // pijltje bij de buis waar je nu bent
+      ctx.fillStyle = fill;
+      ctx.beginPath(); ctx.moveTo(tx - 1, ly); ctx.lineTo(tx - 8, ly - 5); ctx.lineTo(tx - 8, ly + 5); ctx.fill();
     }
 
     // Brandstoftank: een rode metalen tank met dop en een kijkglas waarin je de brandstof ziet staan.
     // Knallers hebben vier losse vakjes in het glas. Onderaan staat hoeveel er nog over is.
-    drawFuelGauge(f, x, y, w, h, textY) {
+    drawFuelGauge(f, x, y, w, h, textY, labelColor) {
       const ctx = this.ctx;
-      const capH = 10, top = y + capH, bodyH = h - capH, rad = w * 0.32;
+      // kleuren passen bij je raket (gauge-themes.js)
+      if (this.tankThemeOf !== f.rocket) { this.tankThemeOf = f.rocket; this.tankTheme = KH.tankTheme(f.rocket); }
+      const tk = this.tankTheme, now = performance.now();
+      const capH = 10, top = y + capH, bodyH = h - capH, rad = tk.round ? w * 0.6 : w * 0.32;
       // dop en vulhals
-      ctx.fillStyle = '#3a3a40';
+      ctx.fillStyle = tk.cap;
       ctx.beginPath(); ctx.roundRect(x + w * 0.3, y - 2, w * 0.4, capH + 4, 3); ctx.fill();
-      ctx.fillStyle = '#6a6a72'; ctx.fillRect(x + w * 0.3, y + 1, w * 0.4, 2);
-      // tank: rood metaal met glans
+      ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x + w * 0.3, y + 1, w * 0.4, 2);
+      // tank: metaal met glans
       const g = ctx.createLinearGradient(x, 0, x + w, 0);
-      g.addColorStop(0, '#9a2a20'); g.addColorStop(0.25, '#e0574a'); g.addColorStop(0.45, '#c93a2e'); g.addColorStop(1, '#7a1e16');
-      ctx.fillStyle = g; ctx.strokeStyle = '#3a1410'; ctx.lineWidth = 3;
+      g.addColorStop(0, tk.body[0]); g.addColorStop(0.25, tk.body[1]); g.addColorStop(0.45, tk.body[2]); g.addColorStop(1, tk.body[3]);
+      ctx.fillStyle = g; ctx.strokeStyle = tk.line; ctx.lineWidth = 3;
+      if (tk.glow) { ctx.shadowColor = tk.liquid || tk.cells; ctx.shadowBlur = 8 + Math.sin(now / 300) * 4; }
       ctx.beginPath(); ctx.roundRect(x - 3, top, w + 6, bodyH, rad); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0;
+      // strepen (popcornbak)
+      if (tk.stripes) {
+        ctx.save(); ctx.beginPath(); ctx.roundRect(x - 3, top, w + 6, bodyH, rad); ctx.clip();
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        for (let i = 0; i < 3; i++) ctx.fillRect(x - 3 + (w + 6) * (i * 2 + 0.5) / 6, top, (w + 6) / 12, bodyH);
+        ctx.restore();
+      }
       // ribbels boven en onder
-      ctx.strokeStyle = 'rgba(40,10,8,0.55)'; ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 2;
       for (const yy of [top + rad * 0.7, top + bodyH - rad * 0.7]) { ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke(); }
       // klinknagels
-      ctx.fillStyle = '#f0b0a0';
+      ctx.fillStyle = tk.rivet;
       for (const yy of [top + rad * 0.35, top + bodyH - rad * 0.35]) for (const xx of [x + 3, x + w - 3]) { ctx.beginPath(); ctx.arc(xx, yy, 1.6, 0, Math.PI * 2); ctx.fill(); }
       // kijkglas
       const gx = x + w * 0.24, gw = w * 0.52, gy = top + rad * 0.7 + 6, gh = bodyH - rad * 1.4 - 12;
@@ -1835,19 +2092,22 @@
           const yy = gy + gh - (i + 1) * sh - i * gap;
           ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(gx, yy, gw, sh);
           const full = i < f.shotsLeft ? 1 : i === f.shotsLeft && f.shotFuel > 0 ? f.shotFuel / (f.fuelMax / n) : 0;
-          if (full > 0) { ctx.fillStyle = '#c084ff'; ctx.fillRect(gx, yy + sh * (1 - full), gw, sh * full); }
+          if (full > 0) { ctx.fillStyle = tk.cells; ctx.fillRect(gx, yy + sh * (1 - full), gw, sh * full); }
         }
       } else {
         const frac = clamp(f.fuel / f.fuelMax, 0, 1);
         const lvl = gy + gh * (1 - frac);
-        ctx.fillStyle = f.boosting ? '#ffb02e' : '#ff8a1f';
+        ctx.fillStyle = f.boosting ? tk.boost : tk.liquid;
         ctx.fillRect(gx, lvl, gw, gh * frac);
-        // golfje bovenop en belletjes als hij brandt
+        // golfje bovenop en belletjes als hij brandt (bruisende brandstof bruist altijd een beetje)
         if (frac > 0) {
-          ctx.fillStyle = '#ffd27a'; ctx.fillRect(gx, lvl, gw, 2);
-          if (f.boosting) {
-            ctx.fillStyle = 'rgba(255,240,200,0.7)';
-            const t = performance.now() / 400;
+          ctx.fillStyle = tk.top; ctx.fillRect(gx, lvl, gw, 2);
+          if (tk.sparks) { // kruit: twinkelende vonkjes
+            for (let k = 0; k < 4; k++) if (Math.sin(now / 90 + k * 2.3) > 0.4) { ctx.fillStyle = '#fff6c0'; ctx.fillRect(gx + gw * (0.2 + 0.2 * k), lvl + gh * frac * ((k * 0.37) % 1), 2, 2); }
+          }
+          if (f.boosting || tk.fizz) {
+            ctx.fillStyle = 'rgba(255,255,255,0.7)';
+            const t = now / (f.boosting ? 400 : 1100);
             for (let k = 0; k < 3; k++) { const by = lvl + ((t + k / 3) % 1) * gh * frac; ctx.beginPath(); ctx.arc(gx + gw * (0.3 + 0.2 * k), gy + gh - (by - lvl), 1.5, 0, Math.PI * 2); ctx.fill(); }
           }
         }
@@ -1865,7 +2125,7 @@
         : !KH.hasBonus(f.save, 'info') ? '' : `${Math.round((f.fuel / f.fuelMax) * 100)}%`; // procent alleen met de Spiekbril
       ctx.font = `bold ${Math.round(Math.max(10, w * 0.28))}px system-ui, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = '#fff6e0';
+      ctx.fillStyle = labelColor || '#fff6e0';
       ctx.fillText(state, x + w / 2, textY);
     }
 

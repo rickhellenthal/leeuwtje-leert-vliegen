@@ -437,10 +437,10 @@ KH.kmh = (v) => v * 3.6 * KH.config.speedShown;
 // Haal je in één vlucht het doel, dan krijg je de beloning (eenmalig).
 KH.milestones = [
   // de laatste drie per rij zijn voor de echte doorzetters (op zee, hoog in de dunne lucht, met de beste spullen)
-  { key: 'distance', label: 'Afstand', unit: 'm', verb: 'ver', goals: [100, 250, 500, 1000, 2000, 3500, 5000, 7500, 10500, 15000] },
-  { key: 'height', label: 'Hoogte', unit: 'm', verb: 'hoog', goals: [10, 25, 50, 100, 200, 350, 500, 750, 1000, 1500] },
-  { key: 'speed', label: 'Snelheid', unit: 'km/u', verb: 'snel', goals: [25, 45, 70, 100, 130, 160, 200, 250, 320, 400] },
-  { key: 'duration', label: 'Vluchtduur', unit: 's', verb: 'lang in de lucht', goals: [5, 10, 20, 30, 45, 60, 90, 120, 180, 240] },
+  { key: 'distance', label: 'Afstand', unit: 'm', verb: 'ver', goals: [400, 800, 1500, 2500, 4000, 6000, 8000, 10500, 13000, 15000] },
+  { key: 'height', label: 'Hoogte', unit: 'm', verb: 'hoog', goals: [40, 80, 150, 250, 400, 600, 800, 1000, 1250, 1500] },
+  { key: 'speed', label: 'Snelheid', unit: 'km/u', verb: 'snel', goals: [80, 110, 140, 170, 200, 240, 280, 320, 360, 400] },
+  { key: 'duration', label: 'Vluchtduur', unit: 's', verb: 'lang in de lucht', goals: [15, 25, 40, 60, 80, 100, 130, 160, 200, 240] },
 ];
 // 10, 20, 35, 60, 100, 200, 400 … en de lastige drie flink meer: 1.000, 3.500, 10.000
 KH.milestoneReward = (i) => KH.nicePrice(10 * Math.pow(KH.priceStep, i) * (i >= 7 ? Math.pow(1.6, i - 6) : 1));
