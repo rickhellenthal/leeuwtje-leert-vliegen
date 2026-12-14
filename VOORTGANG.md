@@ -114,5 +114,6 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Schade bij een botsing groeit met de derde macht van je snelheid: Termietenheuvel in één klap vanaf ± 125 km/u, Rotsmuur ± 215, IJspaleis ± 470 (alleen met Omega-spullen)
 - [x] Balkje "Totale duw" vergelijkt alle raketten met elkaar en telt mee hoeveel duw je echt gebruikt; eenmalers zuiniger, zodat alle soorten bij gelijke prijs ongeveer even ver komen. Tip bij knallers: wacht tussen de knallen
 - [x] Muntenbuidel kost 100; nieuw gelukspakje Gouden buidel (muntjes 4×, 3.000); afwerpspullen: duurder = altijd meer munten én meer schade
-- [x] Medailles geven 2× zoveel maanmunten (100 / 200 / 300; oude spellen krijgen het verschil erbij); 15 verzamelmedailles (alle spullen van een soort = zilver, van een hele categorie = goud)
+- [x] Medailles geven 2× zoveel maanmunten (100 / 200 / 300; oude spellen krijgen het verschil erbij) en de Zwarte Markt is 2× zo duur (goedkoopste spul 100, Omega-catalogus 2.000); 15 verzamelmedailles (alle spullen van een soort = zilver, van een hele categorie = goud)
 - [x] Medaille Knaller: alle knallen van je knaller; even geen spatie/Enter net na het openen van de werkplaats en het vliegplan; kleine schermen: menupapiertje steekt minder uit, plakbriefje rechtsonder
+- [x] Rekensomkaartje in de Zwarte Markt breder naar rechts, lange namen lopen er niet meer uit

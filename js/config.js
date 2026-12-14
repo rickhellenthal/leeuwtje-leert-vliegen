@@ -456,7 +456,7 @@ KH.milestoneReward = (i) => KH.nicePrice(10 * Math.pow(KH.priceStep, i) * (i >= 
 
 // ---------- Medailles: bijzondere prestaties, eenmalig, leveren maanmunten op ----------
 // check(c) krijgt { res, stats, save } na een vlucht (res = uitslag, stats = vluchtgegevens).
-// Maanmunten per medaille (de Zwarte Markt rekent in dezelfde maat: het goedkoopste spul kost 50).
+// Maanmunten per medaille (de Zwarte Markt rekent in dezelfde maat: het goedkoopste spul kost 100).
 // Was 50 / 100 / 150; oude spellen krijgen het verschil erbij voor de medailles die ze al hadden (save.js, moonRate).
 KH.medalTiers = { brons: { points: 100, label: 'Brons' }, zilver: { points: 200, label: 'Zilver' }, goud: { points: 300, label: 'Goud' } };
 KH.oldMedalPoints = { brons: 50, zilver: 100, goud: 150 };
@@ -523,31 +523,31 @@ KH.ownsAll = (save, cat, kind) => KH.catalog[cat].items.every((it) => it.omega |
 // what = waarop het effect werkt; sign = '+' of '−'. flight.js leest het effect met KH.bonusPct.
 KH.bonusSteps = [0, 5, 10, 15];
 KH.bonusShop = [
-  { id: 'geluk', icon: '🐾', name: 'Gouden pootje', desc: 'Een gelukspootje: elke vlucht levert meer munten op.', what: 'munten', sign: '+', cost: [100, 150, 200] },
-  { id: 'vacht', icon: '🧴', name: 'Glimvet', desc: 'Smeer je vacht in en je zoeft harder van de schans.', what: 'schanssnelheid', sign: '+', cost: [50, 100, 150] },
-  { id: 'stroomlijn', icon: '💨', name: 'Gekamde manen', desc: 'Manen strak naar achteren: minder luchtweerstand.', what: 'luchtweerstand', sign: '−', cost: [100, 150, 200] },
-  { id: 'tank', icon: '🛢️', name: 'Geheime tank', desc: 'Een extra tankje, verstopt onder je sjaal: meer brandstof.', what: 'brandstof', sign: '+', cost: [50, 100, 150] },
-  { id: 'magneet', icon: '🧲', name: 'Muntmagneet', desc: 'Muntjes, ballonnen en vogels pak je al van verder weg.', what: 'pakafstand', sign: '+', cost: [100, 150, 200] },
-  { id: 'kop', icon: '⛑️', name: 'IJzeren helm', desc: 'Obstakels krijgen meer schade als je ertegenaan knalt.', what: 'schade', sign: '+', cost: [100, 150, 200] },
-  { id: 'honing', icon: '🍯', name: 'Wilde honing', desc: 'Plakkerige honing op je vlieger: hij draagt je beter, dus je zweeft langer.', what: 'lift', sign: '+', cost: [100, 150, 200] },
-  { id: 'peper', icon: '🌶️', name: 'Vuurpeper', desc: 'Eén hapje en je raket spuwt vuur: hij duwt harder.', what: 'raketkracht', sign: '+', cost: [100, 150, 200] },
-  { id: 'staart', icon: '🌀', name: 'Kronkelstaart', desc: 'Een getrainde staart: je kantelt sneller in de lucht.', what: 'draaisnelheid', sign: '+', cost: [50, 100, 150] },
+  { id: 'geluk', icon: '🐾', name: 'Gouden pootje', desc: 'Een gelukspootje: elke vlucht levert meer munten op.', what: 'munten', sign: '+', cost: [200, 300, 400] },
+  { id: 'vacht', icon: '🧴', name: 'Glimvet', desc: 'Smeer je vacht in en je zoeft harder van de schans.', what: 'schanssnelheid', sign: '+', cost: [100, 200, 300] },
+  { id: 'stroomlijn', icon: '💨', name: 'Gekamde manen', desc: 'Manen strak naar achteren: minder luchtweerstand.', what: 'luchtweerstand', sign: '−', cost: [200, 300, 400] },
+  { id: 'tank', icon: '🛢️', name: 'Geheime tank', desc: 'Een extra tankje, verstopt onder je sjaal: meer brandstof.', what: 'brandstof', sign: '+', cost: [100, 200, 300] },
+  { id: 'magneet', icon: '🧲', name: 'Muntmagneet', desc: 'Muntjes, ballonnen en vogels pak je al van verder weg.', what: 'pakafstand', sign: '+', cost: [200, 300, 400] },
+  { id: 'kop', icon: '⛑️', name: 'IJzeren helm', desc: 'Obstakels krijgen meer schade als je ertegenaan knalt.', what: 'schade', sign: '+', cost: [200, 300, 400] },
+  { id: 'honing', icon: '🍯', name: 'Wilde honing', desc: 'Plakkerige honing op je vlieger: hij draagt je beter, dus je zweeft langer.', what: 'lift', sign: '+', cost: [200, 300, 400] },
+  { id: 'peper', icon: '🌶️', name: 'Vuurpeper', desc: 'Eén hapje en je raket spuwt vuur: hij duwt harder.', what: 'raketkracht', sign: '+', cost: [200, 300, 400] },
+  { id: 'staart', icon: '🌀', name: 'Kronkelstaart', desc: 'Een getrainde staart: je kantelt sneller in de lucht.', what: 'draaisnelheid', sign: '+', cost: [100, 200, 300] },
   // Eenmalige spullen (kind: 'unlock'): één keer kopen, daarna van jou.
-  { id: 'schanshoek', kind: 'unlock', icon: '📐', name: 'Schansvijl', cost: [150],
+  { id: 'schanshoek', kind: 'unlock', icon: '📐', name: 'Schansvijl', cost: [300],
     desc: 'Vijl het laatste stukje van de schans bij: zelf kiezen hoe schuin je eraf schiet.',
     owned: 'Klik erop om de hoek van je schans aan te passen.' },
-  { id: 'info', kind: 'unlock', icon: '🔍', name: 'Spiekbril', cost: [100],
+  { id: 'info', kind: 'unlock', icon: '🔍', name: 'Spiekbril', cost: [200],
     desc: 'Laat stiekeme weetjes zien tijdens het vliegen: hoe vaak je een obstakel al gesloopt hebt, hoe ver het nog is tot je record, de levenspunten van een obstakel en hoeveel procent brandstof je nog hebt.',
     owned: 'Je ziet nu alle weetjes tijdens het vliegen.' },
   // Bovenste plankje (shelf: 'top'): de nieuwste eenmalige spullen
-  { id: 'omega', kind: 'unlock', shelf: 'top', icon: 'Ω', name: 'Omega-catalogus', cost: [1000],
+  { id: 'omega', kind: 'unlock', shelf: 'top', icon: 'Ω', name: 'Omega-catalogus', cost: [2000],
     desc: 'Een geheime catalogus uit de toekomst. Daarin staat van elke soort uitrusting een Omega-versie: het allerbeste wat er bestaat.',
     owned: 'In elke catalogus staat nu achteraan elke soort een Omega-versie te koop.' },
   // Extra vakjes: naast je gewone lading (die je met Shift gebruikt) nog iets dat vanzelf werkt
-  { id: 'extrageluk', kind: 'unlock', shelf: 'top', icon: '🍀', name: 'Geluksvakje', cost: [150],
+  { id: 'extrageluk', kind: 'unlock', shelf: 'top', icon: '🍀', name: 'Geluksvakje', cost: [300],
     desc: 'Een geheim vakje in je rugzak: naast je gewone lading neem je voortaan ook altijd een gelukspakje mee.',
     owned: 'Kies je extra gelukspakje op het briefje onder je werkplaats.' },
-  { id: 'extraknal', kind: 'unlock', shelf: 'top', icon: '💣', name: 'Knalriem', cost: [150],
+  { id: 'extraknal', kind: 'unlock', shelf: 'top', icon: '💣', name: 'Knalriem', cost: [300],
     desc: 'Een riem om je buik voor een springlading: naast je gewone lading neem je voortaan ook altijd een springlading mee.',
     owned: 'Kies je extra springlading op het briefje onder je werkplaats.' },
 ];

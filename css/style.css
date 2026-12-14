@@ -1102,8 +1102,8 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .mk-cabinet { position: relative; }
 /* prijskaart bovenop de kast: vaste maat, de som staat onder elkaar en schuift zacht in/uit */
 .mk-pricebar {
-  position: absolute; right: 24px; bottom: 100%; z-index: 3; margin-bottom: 14px;
-  width: 300px; height: 168px; box-sizing: border-box; padding: 10px 20px 8px;
+  position: absolute; right: -36px; bottom: 100%; z-index: 3; margin-bottom: 14px;
+  width: 360px; height: 168px; box-sizing: border-box; padding: 10px 20px 8px;
   display: grid; grid-template-rows: 22px 34px 34px 34px 1fr; align-items: center; justify-items: end;
   background: #e9dcb8; color: #2a1a10; border: 2px solid #6a4a2a; border-radius: 10px; box-shadow: 0 6px 14px rgba(0,0,0,0.6);
   font: bold 18px Georgia, serif; white-space: nowrap; pointer-events: none;
@@ -1114,8 +1114,8 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .mk-pricebar .pb-line { font-size: 28px; line-height: 32px; height: 32px; transition: opacity 0.2s ease, transform 0.2s ease; }
 .mk-pricebar .pb-moon { font-size: 20px; margin-right: 6px; vertical-align: 2px; }
 .mk-pricebar .pb-have b { color: #1a0e06; }
-.mk-pricebar .pb-cost { color: #c22a1c; border-bottom: 2px solid #3d2814; justify-self: stretch; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.mk-pricebar .pb-what { font-size: 17px; font-variant: small-caps; color: #4a2a6a; overflow: hidden; text-overflow: ellipsis; }
+.mk-pricebar .pb-cost { color: #c22a1c; border-bottom: 2px solid #3d2814; justify-self: stretch; min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.mk-pricebar .pb-what { font-size: 17px; font-variant: small-caps; color: #4a2a6a; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
 .mk-pricebar .pb-rest { color: #2d6a1a; }
 .mk-pricebar.neg .pb-rest { color: #c22a1c; }
 .mk-pricebar .pb-cost, .mk-pricebar .pb-rest { opacity: 0; transform: translateY(-6px); }
