@@ -560,7 +560,7 @@ KH.bonusShop = [
     desc: 'Een machine met een slinger onder het laatste stukje van je schans: zelf kiezen hoe schuin je eraf schiet. Omhoog, recht vooruit, of zelfs omlaag.',
     owned: 'Klik erop om de hoek van je schans aan te passen.' },
   { id: 'info', kind: 'unlock', icon: '🔍', name: 'Spiekbril', cost: [150],
-    desc: 'Laat stiekeme weetjes zien tijdens het vliegen: hoe vaak je een obstakel al gesloopt hebt, hoe ver het nog is tot je record, de levenspunten van een obstakel en hoeveel procent brandstof je nog hebt.',
+    desc: 'Laat stiekeme weetjes zien tijdens het vliegen: hoe vaak je een obstakel al gesloopt hebt, hoe ver het nog is tot je record, en de levenspunten van een obstakel.',
     owned: 'Je ziet nu alle weetjes tijdens het vliegen.' },
   // Bovenste plankje (shelf: 'top'): de nieuwste eenmalige spullen
   { id: 'omega', kind: 'unlock', shelf: 'top', icon: 'Ω', name: 'Omega-catalogus', cost: [1000],

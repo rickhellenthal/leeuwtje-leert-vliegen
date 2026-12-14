@@ -133,3 +133,4 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Zwarte Markt in een geheimzinnige grot (druipstenen, ogen in het donker, gloeiende kristallen, olielamp, mist); de hyena praat alleen bij binnenkomst of na 3 seconden niets aanwijzen, en het tekstwolkje vervaagt na het aanwijzen
 - [x] Schansvijl heet nu Schansmachine en kan van -25° (rand omlaag) tot 75°; 0° (recht vooruit) is een echte keuze; wijst de rand omlaag, dan ligt de kom hoger zodat de rand altijd boven de grond blijft
 - [x] Knalriem op de Zwarte Markt: een leren riem met gesp en drie staven dynamiet in plaats van een bom
+- [x] Spiekbril laat geen brandstofpercentage meer zien (ook niet meer in de beschrijving)

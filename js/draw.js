@@ -2136,8 +2136,7 @@
       // status onderaan
       const state = f.rocketKind === 'toggle' ? (f.rocketOn && f.fuel > 0 ? 'AAN' : 'uit')
         : f.rocketKind === 'oneshot' ? (f.rocketOn ? (f.fuel > 0 ? 'brandt' : 'op') : 'klaar')
-        : f.fuel <= 0 ? 'op' : f.rocketKind === 'shots' ? '' // knallen zie je al aan de vakjes in het glas
-        : !KH.hasBonus(f.save, 'info') ? '' : `${Math.round((f.fuel / f.fuelMax) * 100)}%`; // procent alleen met de Spiekbril
+        : f.fuel <= 0 ? 'op' : ''; // knallers: zie je aan de vakjes in het glas; anders zie je het aan de vulling
       ctx.font = `bold ${Math.round(Math.max(10, w * 0.28))}px system-ui, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = labelColor || '#fff6e0';
