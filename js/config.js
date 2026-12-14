@@ -12,11 +12,15 @@ KH.config = {
   // Proberen zonder iets aan te passen: index.html?leeuw=knuffel
   lionDesign: new URLSearchParams(location.search).get('leeuw') || 'stoerCartoon',
   lionRadius: 0.95,      // afstand van Leeuwtjes middelpunt tot zijn buik (m)
-  rotateSpeed: 2.6,      // rad/s bij indrukken van de pijltjes
+  rotateSpeed: 1.6,      // rad/s: hoe snel Leeuwtje hooguit kantelt met de pijltjes
+  rotateAccel: 4,        // hoe vlot hij op draaisnelheid komt (laag = zwaarder, draait met aanloop)
+  rotateDamp: 5,         // hoe vlot het draaien uitloopt als je loslaat
   weathervane: 0.15,     // hoe sterk Leeuwtje vanzelf met de wind mee draait (laag = je houdt je hoek vast)
-  liftScale: 3,          // lift van vliegers × dit (de getallen in de catalogus blijven vergelijkbaar)
+  liftScale: 2.6,        // lift van vliegers × dit (de getallen in de catalogus blijven vergelijkbaar)
+  maxLoad: 2,            // lift trekt hooguit zoveel × de zwaartekracht: geen plotselinge zwiepen omhoog
   stallAngle: 0.42,      // rad: boven deze invalshoek neemt de lift af (overtrekken)
   inducedDrag: 0.02,     // extra weerstand als je schuin tegen de wind in hangt
+  stallDrag: 0.01,       // extra weerstand per radiaal voorbij de overtrekhoek (je remt hard af)
   rampBase: 12,          // hoogte van de bovenkant van het schansblok (m)
   rampKneeRadius: 5,     // straal van de bocht onderaan de wand (m): kort en scherp
   rampCurl: 1.8,         // hoe laat de kom omhoog krult (1 = gelijkmatig, hoger = vlakker en dan steil aan het eind)

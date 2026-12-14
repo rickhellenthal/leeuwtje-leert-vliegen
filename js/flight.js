@@ -172,11 +172,14 @@
       const phi = Math.atan2(this.vy, this.vx);
       const canControl = !this.crashed;
 
-      // Kantelen: je hoek blijft staan waar je hem zet (als een zweefvliegtuig).
-      if (canControl && input.noseUp) this.angle += C.rotateSpeed * dt;
-      else if (canControl && input.noseDown) this.angle -= C.rotateSpeed * dt;
-      else if (speed > 1) this.angle += wrapAngle(phi - this.angle) * C.weathervane * dt;
-      if (this.onGround && !this.boosting) this.angle += wrapAngle(0 - this.angle) * 6 * dt;
+      // Kantelen: Leeuwtje heeft massa, dus het draaien komt op gang en loopt weer uit.
+      // Je hoek blijft staan waar je hem zet (als een zweefvliegtuig).
+      const turn = canControl ? (input.noseUp ? 1 : input.noseDown ? -1 : 0) : 0;
+      this.pitchRate = this.pitchRate || 0;
+      this.pitchRate += (turn * C.rotateSpeed - this.pitchRate) * Math.min(1, (turn ? C.rotateAccel : C.rotateDamp) * dt);
+      this.angle += this.pitchRate * dt;
+      if (!turn && speed > 1) this.angle += wrapAngle(phi - this.angle) * C.weathervane * dt;
+      if (this.onGround && !this.boosting) { this.pitchRate = 0; this.angle += wrapAngle(0 - this.angle) * 6 * dt; }
       this.angle = wrapAngle(this.angle);
 
       let ax = 0, ay = -g;
@@ -203,13 +206,16 @@
         else cl = Math.sign(aoa) * Math.sin(2 * C.stallAngle) * Math.max(0, 1 - (abs - C.stallAngle) / 0.7);
         const m = this.mass;
         const wl = this.wings.lift * (this.wings.look.type === 'none' ? 1 : C.liftScale); // vliegers dragen echt
-        const lift = (wl * speed * speed * cl) / m;
+        // begrensd: een vlieger buigt je baan, maar rukt je niet ineens de lucht in
+        const rawLift = (wl * speed * speed * cl) / m;
+        const lift = Math.sign(rawLift) * Math.min(Math.abs(rawLift), C.maxLoad * g);
         ax += (-this.vy / speed) * lift;
         ay += (this.vx / speed) * lift;
 
-        // Luchtweerstand tegen de bewegingsrichting in
+        // Luchtweerstand tegen de bewegingsrichting in (overtrokken = flink afremmen)
         const sinA = Math.sin(aoa);
-        const cd = (C.body.drag + this.wings.drag + C.inducedDrag * sinA * sinA * (0.3 + wl * 25)) * (1 - this.bonus.stroomlijn);
+        const stall = abs > C.stallAngle ? C.stallDrag * (abs - C.stallAngle) : 0;
+        const cd = (C.body.drag + this.wings.drag + C.inducedDrag * sinA * sinA * (0.3 + wl * 25) + stall) * (1 - this.bonus.stroomlijn);
         const drag = (cd * speed * speed) / m;
         ax -= (this.vx / speed) * drag;
         ay -= (this.vy / speed) * drag;
