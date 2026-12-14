@@ -414,20 +414,37 @@
     renderMedals() {
       const save = currentSave;
       const grid = $('medal-grid');
+      const info = $('medal-info');
       grid.innerHTML = '';
-      let got = 0;
-      for (const m of KH.medals) {
+      const order = { brons: 0, zilver: 1, goud: 2 };
+      const list = [...KH.medals].sort((a, b) => order[a.tier] - order[b.tier]);
+      const got = list.filter((m) => save.medals[m.id]).length;
+      const showInfo = (m) => {
+        if (!m) { info.innerHTML = '<p class="medal-info-hint">Wijs een medaille aan om te zien wat je ervoor moet doen.</p>'; info.className = 'medal-info'; return; }
         const day = save.medals[m.id];
-        if (day) got++;
-        const tier = KH.medalTiers[m.tier];
-        const el = document.createElement('div');
+        info.className = `medal-info ${m.tier}` + (day ? ' got' : '');
+        info.innerHTML = `<div class="medal-face">${m.icon}</div>
+          <div><b>${m.name}</b><small class="medal-tier">${KH.medalTiers[m.tier].label}</small>
+          <p>${m.desc}</p><em>${day ? `Behaald op dag ${day}` : 'Nog niet behaald'}</em></div>`;
+      };
+      let lastTier = null;
+      for (const m of list) {
+        const day = save.medals[m.id];
+        // elke soort (brons, zilver, goud) begint op een nieuwe rij
+        if (lastTier && m.tier !== lastTier) grid.appendChild(Object.assign(document.createElement('i'), { className: 'medal-break' }));
+        lastTier = m.tier;
+        const el = document.createElement('button');
+        el.type = 'button';
         el.className = `medal ${m.tier}` + (day ? ' got' : '');
-        el.title = day ? `Behaald op dag ${day}` : 'Nog niet behaald';
-        el.innerHTML = `<div class="medal-disc"><span class="medal-ribbon"></span><span class="medal-face">${day ? m.icon : '?'}</span></div>
-          <b>${m.name}</b><small>${m.desc}</small><em>${tier.label} · 🌙 ${tier.points}</em>`;
+        el.setAttribute('aria-label', m.name);
+        el.innerHTML = `<span class="medal-ribbon"></span><span class="medal-face"><span>${m.icon}</span></span>`;
+        el.onmouseenter = el.onfocus = () => showInfo(m);
+        el.onmouseleave = () => showInfo(null);
+        el.onclick = () => showInfo(m);
         grid.appendChild(el);
       }
-      $('medal-sub').textContent = `${got} van de ${KH.medals.length} · 🌙 ${fmt(save.moon || 0)} maanmunten`;
+      showInfo(null);
+      $('medal-sub').textContent = `${got} van de ${list.length}`;
     },
 
     // ---------- Zwarte Markt ----------
@@ -488,15 +505,11 @@
       list.innerHTML = '';
       for (const ob of KH.obstacles) {
         const times = (save.timesBroken && save.timesBroken[ob.id]) || 0;
-        const dmg = (save.damage && save.damage[ob.id]) || 0;
         const li = document.createElement('li');
         li.className = times ? 'done' : '';
         li.appendChild(KH.obstacleIcon(ob, 56));
-        const zone = KH.zoneAt(ob.x).name.replace(/^De /, '');
-        const note = times ? `al ${times}× gesloopt` : dmg ? `heeft al schade: ${Math.round((dmg / ob.hp) * 100)}%` : 'nog nooit gesloopt';
-        li.insertAdjacentHTML('beforeend', `<div class="plan-ob"><b class="hand">${ob.name}</b>
-          <small>${fmt(ob.x)} m · ${zone.toLowerCase()} · ${fmt(ob.height)} m hoog</small></div>
-          <div class="plan-note"><span>${note}</span><em>+${fmt(ob.bonus)}</em></div>`);
+        li.insertAdjacentHTML('beforeend', `<b class="plan-ob hand">${ob.name}</b>
+          <span class="plan-note">${times ? `al ${times}× gesloopt` : ''}</span>`);
         list.appendChild(li);
       }
     },

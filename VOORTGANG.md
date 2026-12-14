@@ -89,3 +89,6 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Spatie start geen vlucht meer als de catalogus, mijlpalen, medailles of Zwarte Markt open zijn
 - [x] Zwarte Markt als schermvullend donker achterkamertje: kast met planken, prijskaartjes, hyena in jas met hoed en zonnebril die uitlegt wat je aanwijst
 - [x] Werkplaatskaart mag bijna de hele schermhoogte gebruiken; scrollt pas als het echt niet past
+- [x] Zwarte Markt sluit soepel: kamer fadet weg, hyena zakt omlaag, kast schuift weg (aparte keyframes voor open en dicht)
+- [x] Vliegplan versimpeld: alleen plaatje, naam en hoe vaak gesloopt, zonder randjes
+- [x] Medaillekistje: rijen medailles per soort (brons rond, zilver achthoekig, goud groter), niet behaald = donker silhouet; uitleg alleen van de medaille die je aanwijst, zonder maanmunten
