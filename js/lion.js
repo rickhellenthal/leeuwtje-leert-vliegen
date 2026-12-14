@@ -358,9 +358,11 @@
     const P = KH.lionParts, wl = looks && looks.wings && looks.wings.type !== 'none' ? looks.wings : null;
     const left = wl ? Math.min(-76, P.wingX(8 - wl.len - (wl.tail ? 16 : 0), wl) - 6) : -76;
     const right = wl ? Math.max(64, P.wingX(8, wl) + 6) : 64;
-    const k = Math.min(w / (right - left), h / 90);
+    // hoogte: standaard y = -71 … 19, hoger als de vlieger erboven uitsteekt
+    const top = wl && P.wingTop ? Math.min(-71, P.wingTop(wl) - 4) : -71, bottom = 19;
+    const k = Math.min(w / (right - left), h / (bottom - top));
     ctx.save();
-    ctx.translate(w / 2 - ((left + right) / 2) * k, h / 2 + 26 * k);
+    ctx.translate(w / 2 - ((left + right) / 2) * k, h / 2 - ((top + bottom) / 2) * k);
     ctx.scale(k, k);
     KH.drawLionFigure(ctx, { t, ...looks, boosting });
     ctx.restore();
@@ -384,7 +386,8 @@
       // vlieger: alleen de vleugel (met staartje), passend in het plaatje
       const P = KH.lionParts, span = (look.len || 60) + (look.tail ? 16 : 0);
       const x0 = P.wingX(8 - span, look), x1 = P.wingX(8, look);
-      box = [(x0 + x1) / 2, -50, x1 - x0 + 12, 40];
+      const top = P.wingTop ? Math.min(-70, P.wingTop(look) - 3) : -70, bottom = -34;
+      box = [(x0 + x1) / 2, (top + bottom) / 2, x1 - x0 + 12, bottom - top];
       draw = () => KH.lionParts.drawWings(ctx, look, 0, false);
     } else { box = [2, -22, 100, 60]; draw = () => KH.drawLionFigure(ctx, { t }); }
     const k = Math.min(w / box[2], h / box[3]) * 0.85;

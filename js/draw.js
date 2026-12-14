@@ -1548,6 +1548,44 @@
         crashed: f.crashed,
       });
       ctx.restore();
+      this.drawWingTrail(f, lx, ly, pvx, pvy, k);
+    }
+
+    // Windsliert achter de punt van je vlieger: alleen in de lucht, en vooral als je een bocht maakt
+    // (hoe harder je draait en hoe sneller je gaat, hoe duidelijker). Hij hangt vast in de lucht en vervaagt.
+    drawWingTrail(f, lx, ly, pvx, pvy, k) {
+      const wl = f.looks.wings, P = KH.lionParts;
+      if (this.trailFlight !== f) { this.trailFlight = f; this.trail = []; this.trailAngle = f.angle; this.trailTime = f.time; this.trailTurn = 0; }
+      const dt = f.time - this.trailTime;
+      if (dt > 0) {
+        const turn = Math.abs(f.angle - this.trailAngle) / dt; // draaisnelheid in radialen per seconde
+        this.trailTurn += (turn - this.trailTurn) * Math.min(1, dt * 8);
+        this.trailAngle = f.angle; this.trailTime = f.time;
+        if (wl && wl.type !== 'none' && P.wingTip && f.phase === 'air' && !f.crashed && !f.stuck) {
+          // punt van de vlieger: ontwerp-eenheden → scherm (zelfde stappen als in drawLion) → wereld
+          const [dx, dy] = P.wingTip(wl);
+          const vx = (dx - 4) * k - pvx, vy = (dy + 18) * k - pvy, c = Math.cos(-f.angle), s = Math.sin(-f.angle);
+          const sx = lx + pvx + vx * c - vy * s, sy = ly + pvy + vx * s + vy * c;
+          const wx = (sx - this.W / 2 - this.ox) / this.cam.s + this.cam.x, wy = this.cam.y - (sy - this.H / 2 - this.oy) / this.cam.s;
+          const fast = clamp((f.speed - 12) / 20, 0, 1);
+          const a = clamp(this.trailTurn * 0.8 + Math.max(0, (f.speed - 70) / 80), 0, 0.85) * fast;
+          this.trail.push({ x: wx, y: wy, t: f.time, a });
+        }
+      }
+      const life = 0.8;
+      while (this.trail.length && f.time - this.trail[0].t > life) this.trail.shift();
+      if (this.trail.length < 2) return;
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, 1.8 * k);
+      for (let i = 1; i < this.trail.length; i++) {
+        const p0 = this.trail[i - 1], p1 = this.trail[i];
+        const alpha = Math.min(p0.a, p1.a) * (1 - (f.time - p1.t) / life);
+        if (alpha < 0.02) continue;
+        ctx.strokeStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+        ctx.beginPath(); ctx.moveTo(this.sx(p0.x), this.sy(p0.y)); ctx.lineTo(this.sx(p1.x), this.sy(p1.y)); ctx.stroke();
+      }
+      ctx.restore();
     }
 
     // ---------- snelheidsmeter en hoogtemeter (rechtsonder) ----------

@@ -102,129 +102,433 @@
   }
 
   // ---------- vliegers: een stijve vleugel op stokjes boven Leeuwtjes rug (zijaanzicht) ----------
-  // look: { type: 'glider', skin, len, color, dark, c1, c2, light, tail }
+  // look: { type: 'glider', shape, skin, len, color, dark, c1, c2, light, tail }
   // Achter het lijf (back = true) komen de stokjes, vóór het lijf de vleugel zelf.
   const GLIDE_Y = -47;      // hoogte van de vleugel boven de buik
   const MOUNT = [[-16, -20], [-3, -21]]; // waar de stokjes op de rug staan
   const WING_SCALE = 1.6, WING_PIVOT = [-8, GLIDE_Y + 1];
-  // schuift de vleugel naar voren, zodat Leeuwtje (met staart) midden onder de vlieger hangt, ook bij de grote
-  const wingShift = (look) => (look.len || 60) / 2 - 6 + (look.tail ? 4 : 0);
-  function wingShape(look) {
-    const L = look.len, front = 8, back = front - L;
-    // zwevers: dik en bol; snelvliegers (dart): plat en dun, scherp naar achteren
-    let th = look.dart ? 2.2 + L * 0.03 : 4 + L * 0.055;
-    let camber = look.dart ? L * 0.012 : L * 0.05;
-    const form = look.form;
-    if (form === 'thin') { th *= 0.6; camber *= 0.7; }     // lang en dun (albatros)
-    if (form === 'crescent') camber = L * 0.1;             // sikkel: sterk gebogen
-    if (form === 'box') th *= 0.7;
-    const up = [], low = [];
-    const n = 16;
-    for (let i = 0; i <= n; i++) {
-      const u = i / n;
-      const x = front - u * L;
-      const c = GLIDE_Y - camber * Math.sin(Math.PI * u);
-      const f = look.dart
-        ? 2.6 * Math.sqrt(u) * Math.pow(1 - u, 1.6) + (u === 0 ? 0 : 0.02) // dikste punt voorin, lange spitse achterkant
-        : 2.3 * Math.sqrt(u) * (1 - u) + (u === 0 ? 0 : 0.02);
-      const curl = form === 'curl' ? -Math.max(0, 0.22 - u) * L * 0.35 : 0;          // neus omhoog gekruld
-      const sc = form === 'scallop' && u > 0.25 && u < 0.97 && i % 2 ? 2.4 : 0;        // veerpuntjes aan de onderkant
-      up.push([x, c - th * f + curl]);
-      low.push([x, c + th * 0.55 * f + curl + sc]);
-    }
-    return { pts: flat([sharp(up[0]), ...up.slice(1, -1), sharp(up[n]), ...low.slice(1, -1).reverse()]), up, low, front, back, th };
-  }
+  // schuift de vlieger zo, dat zijn midden recht boven Leeuwtjes zwaartepunt (x ≈ -2, midden van het lijf) zit
+  const wingShift = (look) => (look.len || 60) / 2 - 12;
+  // ---- hulpjes voor de vliegervormen ----
   function clipTo(ctx, pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.clip(); }
-
-  // één vleugelvlak met patroon (ook gebruikt voor de bovenste vleugel van een dubbeldekker)
-  function wingBody(ctx, S, look, W) {
-    const pts = W.pts;
-    shape(ctx, S, pts, look.color);
-    ctx.save();
-    clipTo(ctx, pts);
-    const L = look.len;
-    switch (look.skin) {
-      case 'leaf': // groot blad over een stokje: nerf in het midden, zijnerven schuin
-        line(ctx, S, W.up.map(([x], i) => [x, (W.up[i][1] + W.low[i][1]) / 2]), 0.9);
-        for (let x = W.front - 8; x > W.back + 4; x -= 7) line(ctx, S, [[x, GLIDE_Y - 3], [x - 5, GLIDE_Y - 8]], 0.6);
-        break;
-      case 'palm': // palmbladeren: veel schuine strepen
-        ctx.strokeStyle = look.dark; ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        for (let x = W.front; x > W.back - 10; x -= 3) { ctx.moveTo(x, GLIDE_Y + 4); ctx.lineTo(x - 6, GLIDE_Y - 10); }
-        ctx.stroke();
-        break;
-      case 'feather': // witte veren: rijen schubbetjes
-        ctx.strokeStyle = look.dark; ctx.lineWidth = 0.7;
-        for (let r = 0; r < 2; r++) {
-          ctx.beginPath();
-          for (let x = W.front - 4 - r * 3; x > W.back; x -= 6) { ctx.moveTo(x, GLIDE_Y - 2 + r * 3); ctx.arc(x - 3, GLIDE_Y - 2 + r * 3, 3, 0, Math.PI); }
-          ctx.stroke();
-        }
-        break;
-      case 'butterfly': // oranje met een zwarte rand en witte stippen
-        ctx.fillStyle = look.c2;
-        ctx.beginPath(); ctx.rect(W.back - 2, GLIDE_Y - 20, 14, 30); ctx.fill();
-        ctx.beginPath(); ctx.rect(W.back - 2, GLIDE_Y + 0.8, L + 4, 6); ctx.fill();
-        ctx.strokeStyle = look.c2; ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let x = W.front - 10; x > W.back + 14; x -= 9) { ctx.moveTo(x, GLIDE_Y + 1); ctx.lineTo(x - 6, GLIDE_Y - 6); }
-        ctx.stroke();
-        ctx.fillStyle = '#fff';
-        for (let x = W.back + 3; x < W.back + 12; x += 4.5) { ctx.beginPath(); ctx.arc(x, GLIDE_Y - 2, 1.2, 0, Math.PI * 2); ctx.fill(); }
-        break;
-      case 'stripes': // gestreept zeildoek
-        for (let i = 0, x = W.back - 4; x < W.front + 4; i++, x += 9) { ctx.fillStyle = i % 2 ? look.c2 : look.c1; ctx.fillRect(x, GLIDE_Y - 20, 9, 30); }
-        break;
-      case 'paper': // krantenpapier: rijtjes tekst en een kopje
-        ctx.fillStyle = look.dark;
-        ctx.fillRect(W.back + 6, GLIDE_Y - 5, 14, 2.2);
-        for (let x = W.back + 4; x < W.front - 4; x += 9) for (let y = -1.5; y < 4; y += 2) ctx.fillRect(x, GLIDE_Y + y, 7, 0.7);
-        break;
-      case 'reed': // gevlochten riet: kruisjes
-        ctx.strokeStyle = look.dark; ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        for (let x = W.front; x > W.back - 4; x -= 4) { ctx.moveTo(x, GLIDE_Y - 4); ctx.lineTo(x - 3, GLIDE_Y + 3); ctx.moveTo(x - 3, GLIDE_Y - 4); ctx.lineTo(x, GLIDE_Y + 3); }
-        ctx.stroke();
-        break;
-      case 'swallow': // donkerblauw met een lichte buik en een rood vlekje voorop
-        ctx.fillStyle = look.light; ctx.fillRect(W.back - 4, GLIDE_Y + 0.3, L + 10, 8);
-        ctx.fillStyle = '#c8402a'; ctx.beginPath(); ctx.arc(W.front - 2, GLIDE_Y, 2.4, 0, Math.PI * 2); ctx.fill();
-        break;
-      case 'falcon': // bruin met donkere dwarsbandjes en een lichte voorrand
-        ctx.fillStyle = look.light; ctx.fillRect(W.front - 10, GLIDE_Y - 10, 14, 20);
-        ctx.fillStyle = look.dark;
-        for (let x = W.front - 14; x > W.back + 2; x -= 7) { ctx.beginPath(); ctx.moveTo(x, GLIDE_Y - 6); ctx.lineTo(x - 3, GLIDE_Y - 6); ctx.lineTo(x - 6, GLIDE_Y + 4); ctx.lineTo(x - 3, GLIDE_Y + 4); ctx.fill(); }
-        break;
-      case 'vulture': // bruine gierenveren met een lichte voorrand
-        ctx.fillStyle = look.light;
-        ctx.beginPath(); ctx.rect(W.front - 14, GLIDE_Y - 20, 20, 30); ctx.fill();
-        ctx.strokeStyle = look.dark; ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        for (let x = W.front - 16; x > W.back; x -= 6) { ctx.moveTo(x, GLIDE_Y + 3); ctx.lineTo(x - 7, GLIDE_Y - 5); }
-        ctx.stroke();
-        break;
+  // aaneengesloten bezierbochten: curve(p0, [c1, c2, p1, scherp?], ...)
+  function curve(p0, ...segs) {
+    const out = [p0];
+    for (const [c1, c2, p1, sh] of segs) {
+      out.push(...bez(out[out.length - 1], c1, c2, p1, 12));
+      if (sh) out.push(p1);
     }
-    ctx.restore();
-    shade(ctx, S, pts, GLIDE_Y + 0.5);
-    shine(ctx, S, W.up.slice(2, 10).map(([x, y]) => [x, y + 1.2]).concat(W.up.slice(2, 10).reverse().map(([x, y]) => [x, y + 2.2])));
-    shape(ctx, S, pts, null); // inktrand nog een keer over het patroon
-    if (look.dart) { // vaartstreepjes achter de snelvlieger
-      ctx.strokeStyle = 'rgba(29,20,14,0.35)'; ctx.lineWidth = 0.8; ctx.lineCap = 'round';
-      ctx.beginPath();
-      for (const [dy, len] of [[-4, 9], [1, 13], [5, 7]]) { const x0 = W.back - 3 - (look.tail ? 10 : 0); ctx.moveTo(x0, GLIDE_Y + dy); ctx.lineTo(x0 - len, GLIDE_Y + dy); }
-      ctx.stroke();
-    }
+    return out;
   }
+  // band rond een middellijn; wa/wb = halve breedte aan elke kant (u = 0..1 langs de lijn)
+  // loopt de lijn naar achteren (naar links), dan is kant a de bovenkant
+  function ribbon(c, wa, wb = wa) {
+    const A = [], B = [], n = c.length - 1;
+    for (let i = 0; i <= n; i++) {
+      const p = c[Math.max(0, i - 1)], q = c[Math.min(n, i + 1)];
+      let tx = q[0] - p[0], ty = q[1] - p[1];
+      const d = Math.hypot(tx, ty) || 1; tx /= d; ty /= d;
+      const u = i / n, a = wa(u, i), b = wb(u, i);
+      A.push([c[i][0] - ty * a, c[i][1] + tx * a]);
+      B.push([c[i][0] + ty * b, c[i][1] - tx * b]);
+    }
+    return [...A, ...B.reverse()];
+  }
+  const line2 = (p0, p1, n = 12) => Array.from({ length: n + 1 }, (_, i) => [p0[0] + (p1[0] - p0[0]) * i / n, p0[1] + (p1[1] - p0[1]) * i / n]);
+  const poly = (...pts) => flat(pts.map(sharp));
+  function inside(ctx, pts, fn) { ctx.save(); clipTo(ctx, pts); fn(); ctx.restore(); }
+  function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  function strokes(ctx, lw, color, segs) {
+    ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (const s of segs) s.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+  }
+  // vlak met inktrand, schaduw onderin en (optioneel) een patroon erin
+  function part(ctx, S, pts, color, { shadeY, pattern, lw } = {}) {
+    shape(ctx, S, pts, color, lw ? { lw } : {});
+    if (pattern) inside(ctx, pts, pattern);
+    if (shadeY != null) shade(ctx, S, pts, shadeY);
+    if (pattern) shape(ctx, S, pts, null, lw ? { lw } : {});
+  }
+  function eye(ctx, x, y, r = 1.3, ring) {
+    if (ring) dot(ctx, x, y, r + 0.9, ring);
+    dot(ctx, x, y, r, '#1d140e');
+    dot(ctx, x + r * 0.35, y - r * 0.35, r * 0.35, '#fff');
+  }
+  // lat waar de stokjes op Leeuwtjes rug aan vastzitten (voor vliegers die hoog boven de lijn zweven)
+  const spar = (ctx, x0, x1, y, color) => inkStroke(ctx, [[x0, y], [x1, y]], 1.2, color || '#7a5a3a');
+
+  // een paar vleugels aan iets dat zelf niet vliegt: de verre vleugel schuin omhoog naar achteren (achter het lijf),
+  // de nabije kort omlaag (vóór het lijf). u0/u1 = waar de vleugel aan het lijf vastzit; feathers = veren aan de achterrand.
+  function wingPair(ctx, S, { X, Y }, { u0, u1, h = 14, color, far, feathers, lines }) {
+    const make = (dir, hh, y0) => {
+      const A = [X(u0), Y + y0], T = [X(u0 + 0.34), Y + y0 + dir * hh], T2 = [X(u1 + 0.22), Y + y0 + dir * (hh - 2)], B = [X(u1), Y + y0];
+      const pts = [A, A, ...quad(A, [X(u0 + 0.08), Y + y0 + dir * hh * 0.85], T, 6), T];
+      if (feathers) {
+        const n = 4;
+        for (let i = 1; i <= n; i++) {
+          const s0 = (i - 1) / n, s = i / n, p0 = [T2[0] + (B[0] - T2[0]) * s0, T2[1] + (B[1] - T2[1]) * s0], p1 = [T2[0] + (B[0] - T2[0]) * s, T2[1] + (B[1] - T2[1]) * s];
+          if (i === 1) pts.push(p0, p0);
+          pts.push(...quad(p0, [(p0[0] + p1[0]) / 2 - 2.5, (p0[1] + p1[1]) / 2 - dir * 2.5], p1, 4), p1);
+        }
+      } else pts.push(T2, T2);
+      pts.push(B, B);
+      return { pts, A, T, T2, B };
+    };
+    const deco = (w) => () => {
+      if (lines) strokes(ctx, 0.6, lines, [0.25, 0.5, 0.75].map((s) => [[w.A[0] + (w.B[0] - w.A[0]) * s, w.A[1]], [w.T[0] + (w.T2[0] - w.T[0]) * s, w.T[1] + (w.T2[1] - w.T[1]) * s]]));
+    };
+    const back = make(-1, h, -2), front = make(1, 5.5, 0.8);
+    return {
+      far: () => part(ctx, S, back.pts, far || color, { shadeY: Y - 4, pattern: deco(back) }),
+      near: () => part(ctx, S, front.pts, color, { pattern: deco(front) }),
+    };
+  }
+
+  // ---------- elke vlieger een eigen vorm ----------
+  // Zijaanzicht, neus naar rechts. X(u): u = 0 is de voorkant (x = 8), u = 1 de achterkant.
+  // top: hoe ver de vorm boven de draaglijn (Y) uitsteekt, voor de plaatjes in de winkel.
+  const KITES = {
+    // groot blad met een steeltje voorop
+    leaf: { top: 16, draw(ctx, S, look, { X, Y }) {
+      inkStroke(ctx, [[X(0.03), Y + 0.5], [X(-0.03), Y - 1], [X(-0.05), Y - 4]], 1.3, look.dark);
+      const base = [X(0.03), Y + 0.5], tip = [X(1), Y - 8];
+      const out = curve(base, [[X(0.2), Y - 17], [X(0.72), Y - 16], tip, true], [[X(0.72), Y + 3], [X(0.3), Y + 6], base, true]);
+      const mid = (t) => [base[0] + (tip[0] - base[0]) * t, base[1] + (tip[1] - base[1]) * t - Math.sin(Math.PI * t) * 3.5];
+      part(ctx, S, out, look.color, { shadeY: Y - 1, pattern: () => {
+        ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(X(1.1), Y - 30, look.len * 1.2, 24 - (Y - mid(0.5)[1]) * 0);
+        const veins = [];
+        for (let t = 0.16; t < 0.9; t += 0.14) { const [x, y] = mid(t); veins.push([[x, y], [x - 6, y - 8]], [[x, y], [x - 6, y + 6]]); }
+        strokes(ctx, 0.8, look.dark, veins);
+        strokes(ctx, 1.3, look.dark, [Array.from({ length: 13 }, (_, i) => mid(i / 12))]);
+      } });
+    } },
+
+    // waaier van palmbladeren met gekartelde randjes, vast aan een kokosnoot
+    palm: { top: 21, draw(ctx, S, look, { X, Y, L }) {
+      const hub = [X(0.04), Y];
+      const fronds = [[0.42, 0.86, look.dark], [0.24, 0.98, look.color], [0.08, 1, look.dark], [-0.05, 0.8, look.color]];
+      for (const [a, k, col] of fronds) {
+        const len = L * k, c = [];
+        for (let i = 0; i <= 22; i++) { const s = i / 22; c.push([hub[0] - Math.cos(a) * s * len, hub[1] - Math.sin(a) * s * len + s * s * 5]); }
+        const w = (u, i) => 3.8 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.05)), 0.7) * (i % 2 ? 1.7 : 0.8);
+        part(ctx, S, ribbon(c, w, w), col, { lw: 1.2, pattern: () => strokes(ctx, 0.9, 'rgba(29,20,14,0.6)', [c]) });
+      }
+      part(ctx, S, ellipsePts(hub[0], hub[1], 4, 3.6, 0, 12), '#7a5a3a', { shadeY: hub[1] + 1 });
+    } },
+
+    // doosvlieger: twee kranten-doosjes aan vier latten
+    box: { top: 17, draw(ctx, S, look, { X, Y }) {
+      const top = Y - 13, bot = Y + 3, dx = 4, dy = -3;
+      const cells = [[X(1), X(0.7)], [X(0.32), X(0.06)]];
+      strokes(ctx, 1.4, '#7a5a3a', [[[cells[0][1], top], [cells[1][0], top]], [[cells[0][1], bot], [cells[1][0], bot]], [[cells[0][1] + dx, top + dy], [cells[1][0] + dx, top + dy]], [[cells[0][1], bot], [cells[1][0], top]]]);
+      for (const [x0, x1] of cells) {
+        part(ctx, S, poly([x1, top], [x1 + dx, top + dy], [x1 + dx, bot + dy], [x1, bot]), look.dark, { lw: 1.1 });
+        part(ctx, S, poly([x0, top], [x0 + dx, top + dy], [x1 + dx, top + dy], [x1, top]), '#d8d2c0', { lw: 1.1 });
+        const face = poly([x0, top], [x1, top], [x1, bot], [x0, bot]);
+        part(ctx, S, face, look.color, { shadeY: bot - 4, pattern: () => {
+          ctx.fillStyle = '#3a342c'; ctx.fillRect(x0 + 2, top + 2, x1 - x0 - 4, 2.4);
+          ctx.fillStyle = '#b8b2a2'; ctx.fillRect(x0 + 2, top + 6, 6, 5);
+          ctx.fillStyle = look.dark;
+          for (let y = top + 6; y < bot - 1; y += 1.8) ctx.fillRect(x0 + (y < top + 11.5 ? 9.5 : 2), y, x1 - x0 - (y < top + 11.5 ? 11.5 : 4), 0.6);
+        } });
+      }
+    } },
+
+    // vlinder: grote voor- en achtervleugel met zwarte rand, witte stippen en voelsprieten
+    butterfly: { top: 26, draw(ctx, S, look, { X, Y, L }) {
+      const wing = (pts) => {
+        const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+        part(ctx, S, pts, look.color, { pattern: () => {
+          strokes(ctx, 1, look.c2, pts.filter((_, i) => i % 6 === 3).map((p) => [[X(0.3), Y], p]));
+          ctx.strokeStyle = look.c2; ctx.lineWidth = 6; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke();
+          pts.forEach(([x, y], i) => { if (i % 3 === 0) dot(ctx, x + (cx - x) * 0.09, y + (cy - y) * 0.09, 0.8, '#fff'); });
+        } });
+      };
+      wing(curve([X(0.42), Y], [[X(0.45), Y - 10], [X(0.58), Y - 15], [X(0.72), Y - 14]], [[X(0.86), Y - 13], [X(1), Y - 6], [X(0.98), Y + 1]], [[X(0.85), Y + 5], [X(0.65), Y + 5], [X(0.42), Y]]));
+      wing(curve([X(0.14), Y - 1], [[X(0.1), Y - 14], [X(0.25), Y - 25], [X(0.42), Y - 24]], [[X(0.52), Y - 25], [X(0.64), Y - 23], [X(0.62), Y - 19]], [[X(0.58), Y - 12], [X(0.5), Y - 5], [X(0.46), Y - 1]], [[X(0.3), Y + 1], [X(0.2), Y + 1], [X(0.14), Y - 1]]));
+      for (const k of [1, -1]) {
+        const end = [X(-0.06), Y - 10 - k * 1.5];
+        strokes(ctx, 0.9, look.c2, [curve([X(0.06), Y - 2], [[X(0.04), Y - 6], [X(0.0), Y - 9 - k], end])]);
+        dot(ctx, end[0], end[1], 1.2, look.c2);
+      }
+      part(ctx, S, ellipsePts(X(0.4), Y + 0.5, L * 0.32, 2.3, 0, 16), look.c2, { lw: 1 });
+      part(ctx, S, ellipsePts(X(0.06), Y - 0.5, 3, 3, 0, 10), look.c2, { lw: 1 });
+    } },
+
+    // matrasvlieger: een gestreepte boog aan dunne lijntjes boven een latje
+    parafoil: { top: 24, draw(ctx, S, look, { X, Y, L }) {
+      const n = 20, out = [], inn = [];
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, s = Math.sin(Math.PI * u), x = X(0.02 + 0.96 * u);
+        const yo = Y - 5 - 18 * Math.pow(s, 0.8);
+        out.push([x, yo]); inn.push([x, yo + 2 + 4.5 * s]);
+      }
+      spar(ctx, X(0.08), X(0.82), Y, look.frame);
+      strokes(ctx, 0.5, '#1d140e', [0.04, 0.22, 0.4, 0.6, 0.78, 0.96].map((u) => [inn[Math.round(u * n)], [X(0.3 + 0.32 * u), Y]]));
+      const band = flat([sharp(out[0]), ...out.slice(1, -1), sharp(out[n]), sharp(inn[n]), ...inn.slice(1, -1).reverse(), sharp(inn[0])]);
+      part(ctx, S, band, look.c1, { shadeY: Y - 10, pattern: () => {
+        for (let i = 0, x = X(1); x < X(0) + 2; i++, x += L / 9) { ctx.fillStyle = i % 2 ? look.c2 : look.c1; ctx.fillRect(x, Y - 30, L / 9, 32); }
+        strokes(ctx, 0.6, look.dark, out.filter((_, i) => i % 2).map((p, k) => [p, inn[k * 2 + 1]]));
+      } });
+    } },
+
+    // zeshoek van zijde met een rond embleem en twee lange, wapperende linten
+    rokkaku: { top: 20, draw(ctx, S, look, { X, Y, t }) {
+      const cy = Y - 8, Dp = [X(0.86), cy];
+      for (const [dy, col] of [[-2, look.c1], [2, look.c2]]) {
+        const c = Array.from({ length: 15 }, (_, i) => { const s = i / 14; return [Dp[0] - s * 24, cy + dy + s * dy + Math.sin(s * 7 - t * 9 + dy) * 2.4 * s]; });
+        part(ctx, S, ribbon(c, () => 1.1), col, { lw: 0.9 });
+      }
+      const A = [X(0.02), cy], B = [X(0.2), Y - 19], C = [X(0.68), Y - 19], E = [X(0.68), Y + 3], Fp = [X(0.2), Y + 3];
+      const hex = poly(A, B, C, Dp, E, Fp);
+      part(ctx, S, hex, look.c1, { shadeY: Y - 1, pattern: () => {
+        ctx.strokeStyle = look.c2; ctx.lineWidth = 4; ctx.beginPath(); [A, B, C, Dp, E, Fp].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke();
+        strokes(ctx, 0.9, 'rgba(29,20,14,0.45)', [[A, Dp], [B, Fp], [C, E]]);
+        const ex = X(0.44);
+        dot(ctx, ex, cy, 7, look.c2); dot(ctx, ex + 1.5, cy - 1, 4.5, look.c1); dot(ctx, ex + 2.5, cy - 1.8, 2, look.c2);
+      } });
+    } },
+
+    // rietruitje met kruislatjes, gevlochten
+    diamond: { top: 10, draw(ctx, S, look, { X, Y }) {
+      const N = [X(-0.01), Y - 1], T = [X(0.38), Y - 9.5], Bk = [X(1), Y - 2.5], Bt = [X(0.38), Y + 3.5];
+      part(ctx, S, poly(N, T, Bk, Bt), look.color, { shadeY: Y, pattern: () => {
+        const segs = [];
+        for (let x = X(1) - 6; x < X(0) + 6; x += 3.4) segs.push([[x, Y - 12], [x - 6, Y + 5]], [[x - 6, Y - 12], [x, Y + 5]]);
+        strokes(ctx, 0.7, look.dark, segs);
+        strokes(ctx, 1.3, '#7a5a3a', [[N, Bk], [T, Bt]]);
+      } });
+    } },
+
+    // papieren vliegtuigje van bamboelatjes
+    plane: { top: 13, draw(ctx, S, look, { X, Y }) {
+      const N = [X(-0.03), Y - 0.5], W = [X(1), Y - 12.5], R = [X(0.9), Y - 0.5], K = [X(0.96), Y + 4];
+      part(ctx, S, poly(N, R, K), look.dark, { lw: 1.1 });
+      part(ctx, S, poly(N, W, R), look.color, { pattern: () => {
+        const segs = [];
+        for (let k = 1; k < 6; k++) { const s = k / 6; segs.push([N, [W[0] + (R[0] - W[0]) * s, W[1] + (R[1] - W[1]) * s]]); }
+        strokes(ctx, 0.7, look.dark, segs);
+        const nodes = [];
+        for (let x = X(0.85); x < X(0.2); x += 9) nodes.push([[x, Y - 13], [x + 2, Y]]);
+        strokes(ctx, 1.1, 'rgba(60,80,20,0.55)', nodes);
+      } });
+    } },
+
+    // één grote veer: spits voorop, schacht steekt achter uit
+    feather: { top: 10, draw(ctx, S, look, { X, Y }) {
+      const q = [X(-0.02), Y - 2, X(0.5), Y - 6, X(1), Y + 1];
+      const at = (t) => { const u = 1 - t; return [u * u * q[0] + 2 * u * t * q[2] + t * t * q[4], u * u * q[1] + 2 * u * t * q[3] + t * t * q[5]]; };
+      const c = Array.from({ length: 23 }, (_, i) => at(i / 22 * 0.86));
+      const wa = (u, i) => 15 * Math.pow(u, 0.55) * Math.pow(1 - u, 0.35) * (i === 9 || i === 15 ? 0.6 : 1);
+      const wb = (u, i) => 7 * Math.pow(u, 0.55) * Math.pow(1 - u, 0.35) * (i === 12 ? 0.55 : 1);
+      part(ctx, S, ribbon(c, wa, wb), look.color, { shadeY: Y + 0.5, pattern: () => strokes(ctx, 0.45, look.dark, c.filter((_, i) => i % 3 === 1 && i > 1).flatMap(([x, y]) => [[[x, y], [x + 4, y - 9]], [[x, y], [x + 3, y + 5]]])) });
+      inkStroke(ctx, Array.from({ length: 13 }, (_, i) => at(0.05 + i / 12 * 0.95)), 0.6, '#efe6d2');
+    } },
+
+    // haai: grote rugvin, halvemaanstaart, witte buik en een glimlach
+    shark: { top: 16, draw(ctx, S, look, K) {
+      const { X, Y } = K;
+      const fins = wingPair(ctx, S, K, { u0: 0.16, u1: 0.36, h: 11, color: look.color, far: look.dark });
+      fins.far();
+      part(ctx, S, poly([X(0.8), Y - 2], [X(1.02), Y - 13], [X(0.93), Y - 1.5], [X(1.01), Y + 4.5], [X(0.84), Y + 0.5]), look.dark, { lw: 1.1 });
+      part(ctx, S, curve([X(0.3), Y - 5], [[X(0.36), Y - 9], [X(0.44), Y - 14], [X(0.5), Y - 16], true], [[X(0.48), Y - 11], [X(0.5), Y - 7], [X(0.56), Y - 4]]), look.color, { shadeY: Y - 8 });
+      const c = line2([X(0), Y - 2], [X(0.86), Y - 1.5], 20);
+      const w = (k) => (u) => (u < 0.14 ? k * Math.sqrt(Math.max(0, 1 - Math.pow(1 - u / 0.14, 2))) : k * Math.pow(1 - (u - 0.14) / 0.86, 0.85)) + 0.05;
+      part(ctx, S, ribbon(c, w(5.2), w(4.4)), look.color, { pattern: () => {
+        ctx.fillStyle = look.light; ctx.beginPath(); ctx.ellipse(X(0.35), Y + 3.2, 20, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+        strokes(ctx, 0.7, look.dark, [0.2, 0.235, 0.27].map((u) => [[X(u), Y - 4], [X(u) - 1, Y + 1]]));
+        strokes(ctx, 0.8, '#1d140e', [[[X(0.03), Y + 0.5], [X(0.08), Y + 1.4], [X(0.13), Y + 0.6]]]);
+      } });
+      fins.near();
+      eye(ctx, X(0.07), Y - 3, 0.9);
+    } },
+
+    // zwaluw: sikkelvleugel naar achteren en een lange gespleten staart
+    swallow: { top: 16, draw(ctx, S, look, { X, Y }) {
+      for (const [dy, end] of [[-1, Y - 7], [0.5, Y + 3.5]]) {
+        const c = curve([X(0.52), Y + dy * 0.5], [[X(0.7), Y + dy], [X(0.9), (Y + end) / 2], [X(1.14), end]]);
+        part(ctx, S, ribbon(c, (u) => 1.5 * (1 - u) + 0.05), look.dark, { lw: 1 });
+      }
+      part(ctx, S, ellipsePts(X(0.3), Y - 1, look.len * 0.27, 4, 0, 18), look.color, { pattern: () => {
+        ctx.fillStyle = look.light; ctx.beginPath(); ctx.ellipse(X(0.32), Y + 2.6, 13, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+        dot(ctx, X(0.07), Y + 0.5, 2.8, '#c8402a');
+      } });
+      part(ctx, S, poly([X(0.04), Y - 2.2], [X(-0.04), Y - 1], [X(0.04), Y]), '#2a2a2a', { lw: 0.8 });
+      eye(ctx, X(0.09), Y - 2.4, 0.9);
+      const w = curve([X(0.22), Y - 3], [[X(0.36), Y - 12], [X(0.6), Y - 16], [X(0.94), Y - 13]]);
+      part(ctx, S, ribbon(w, (u) => 3 * Math.pow(1 - u, 0.7) + 0.05, (u) => 1.6 * Math.pow(1 - u, 0.8) + 0.05), look.dark, { pattern: () => strokes(ctx, 0.5, 'rgba(255,255,255,0.3)', w.filter((_, i) => i % 3 === 2).map(([x, y]) => [[x, y], [x - 3, y + 2]])) });
+    } },
+
+    // bliksemschicht, punt naar voren
+    bolt: { top: 19, draw(ctx, S, look, { X, Y }) {
+      const m = ([a, b]) => [X(0.1 + 0.85 * (1 - b / 16)), Y - 15 + a * 2];
+      spar(ctx, X(0.12), X(0.7), Y + 0.5);
+      strokes(ctx, 1.1, '#7a5a3a', [[[X(0.24), Y + 0.5], m([7, 12.2])], [[X(0.6), Y + 0.5], m([8, 6.4])]]);
+      const pts = [[6, 0], [0, 9], [4.2, 9], [2, 16.5], [9.3, 6], [5.2, 6], [8, 0]].map(m);
+      for (const [a, b, c] of [[[-1, 6], [-3, 4.5], [-2.2, 3]], [[10.5, 9], [12, 8], [12.2, 10]]]) strokes(ctx, 0.9, look.dark, [[m(a), m(b), m(c)]]);
+      part(ctx, S, poly(...pts), look.color, { shadeY: Y - 2, pattern: () => {
+        ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); [[6.6, 1.4], [2.2, 8], [3.5, 8]].map(m).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.fill();
+      } });
+    } },
+
+    // supersnelle boemerang: één dikke, naar achteren geveegde V van koolstof, vlammenstreep en gloeiende punten
+    boomerang: { top: 17, draw(ctx, S, look, { X, Y, t }) {
+      const F = [X(1), Y - 15], N = [X(0.96), Y + 4], A = [X(-0.03), Y - 4], C = [X(0.32), Y - 4];
+      const out = curve(F, [[X(0.62), Y - 14.5], [X(0.1), Y - 12.5], A], [[X(0.1), Y + 3], [X(0.6), Y + 5.5], N, true], [[X(0.62), Y + 0.5], [X(0.42), Y - 2.6], C, true], [[X(0.44), Y - 5.6], [X(0.66), Y - 10.5], F]);
+      out.unshift(F);
+      const farMid = curve([X(0.06), Y - 6], [[X(0.3), Y - 10.5], [X(0.6), Y - 12], [X(0.92), Y - 13.6]]);
+      const nearMid = curve([X(0.06), Y - 2], [[X(0.3), Y + 1.5], [X(0.6), Y + 2.6], [X(0.9), Y + 3.2]]);
+      part(ctx, S, out, look.color, { shadeY: Y + 1, pattern: () => {
+        ctx.fillStyle = look.dark; ctx.beginPath(); out.forEach(([x, y], i) => { if (y < Y - 4.5 || i === 0) ctx.lineTo(x, y); }); ctx.fill();
+        strokes(ctx, 2.2, look.light, [farMid, nearMid]);
+        strokes(ctx, 0.7, look.c2, [farMid.map(([x, y]) => [x, y - 0.5]), nearMid.map(([x, y]) => [x, y - 0.5])]);
+        strokes(ctx, 0.6, 'rgba(255,255,255,0.3)', [out.slice(1, 14).map(([x, y]) => [x + 0.6, y + 1.2])]);
+      } });
+      for (const [x, y] of [F, N]) { dot(ctx, x, y, 3.4 + Math.sin(t * 20) * 0.4, 'rgba(255,160,50,0.35)'); dot(ctx, x, y, 1.4, '#ffe9a8'); }
+      part(ctx, S, ellipsePts(X(0.07), Y - 4, 2.4, 2.4, 0, 10), look.light, { lw: 0.9, pattern: () => dot(ctx, X(0.07), Y - 4, 1, look.c2) });
+    } },
+
+    // straaljager: deltavleugels, staartvin, eendvleugeltjes en een cockpit
+    jet: { top: 16, draw(ctx, S, look, { X, Y }) {
+      part(ctx, S, poly([X(0.34), Y - 2], [X(0.84), Y - 9.5], [X(0.95), Y - 9], [X(0.92), Y - 2]), look.dark, { lw: 1.1 });
+      part(ctx, S, poly([X(0.8), Y - 3], [X(0.98), Y - 15], [X(1.04), Y - 15], [X(1.02), Y - 3]), look.color, { shadeY: Y - 9 });
+      const c = line2([X(-0.05), Y - 1], [X(1.02), Y - 1], 24);
+      const w = (k) => (u) => (u < 0.24 ? k * Math.pow(u / 0.24, 0.6) : k) + 0.05;
+      part(ctx, S, ribbon(c, w(3.3), w(2.7)), look.color, { pattern: () => {
+        ctx.fillStyle = look.light; ctx.fillRect(X(1.1), Y, look.len * 1.2, 4);
+        ctx.fillStyle = look.c2; ctx.fillRect(X(0.06), Y - 5, 2.5, 8); ctx.fillRect(X(0.9), Y - 5, 3, 8);
+        strokes(ctx, 0.6, look.dark, [[[X(0.5), Y - 4], [X(0.5), Y + 2]], [[X(0.7), Y - 4], [X(0.7), Y + 2]]]);
+      } });
+      part(ctx, S, curve([X(0.12), Y - 3.5], [[X(0.15), Y - 8], [X(0.26), Y - 8], [X(0.32), Y - 3.5]]), '#9fd8f0', { pattern: () => { ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(X(0.2), Y - 8, 2, 5); } });
+      part(ctx, S, poly([X(0.36), Y + 0.5], [X(0.86), Y + 4.2], [X(0.97), Y + 3], [X(0.94), Y + 0.5]), look.dark, { lw: 1.1 });
+      part(ctx, S, poly([X(0.34), Y - 1.5], [X(0.4), Y - 5], [X(0.42), Y - 1.5]), look.dark, { lw: 0.9 });
+    } },
+
+    // paraplu: bolle kap met baleinen, gekartelde rand en een krulhandvat
+    umbrella: { top: 25, draw(ctx, S, look, { X, Y }) {
+      const mx = X(0.5), topY = Y - 21, n = 6, rim = [];
+      spar(ctx, X(0.06), X(0.62), Y, look.c2);
+      for (let k = 0; k <= n; k++) { const s = k / n; rim.push([X(0.04 + 0.92 * s), Y - 6 + Math.pow(Math.abs(s - 0.5) * 2, 2) * 1.5]); }
+      inkStroke(ctx, [[mx, topY], [mx, Y + 1]], 1.2, '#5a4a3a');
+      inkStroke(ctx, [[mx, Y + 1], ...quad([mx, Y + 1], [mx + 0.5, Y + 4.5], [mx + 3.5, Y + 3.8], 5), ...quad([mx + 3.5, Y + 3.8], [mx + 5, Y + 3], [mx + 4.5, Y + 1.5], 4)], 1.6, look.c2);
+      const arc = [];
+      for (let i = 0; i <= 24; i++) { const s = i / 24, x = rim[0][0] + (rim[n][0] - rim[0][0]) * s; arc.push([x, Y - 6 - 15.5 * Math.pow(Math.sin(Math.PI * s), 0.65)]); }
+      const pts = [rim[0], rim[0], ...arc.slice(1, -1), rim[n], rim[n]];
+      for (let k = n; k > 0; k--) pts.push(...quad(rim[k], [(rim[k][0] + rim[k - 1][0]) / 2, rim[k][1] - 3.5], rim[k - 1], 5).slice(0, -1), rim[k - 1], rim[k - 1]);
+      part(ctx, S, pts, look.color, { shadeY: Y - 9, pattern: () => {
+        for (let k = 0; k < n; k += 2) { ctx.fillStyle = look.light; ctx.beginPath(); ctx.moveTo(mx, topY); ctx.lineTo(rim[k][0], rim[k][1]); ctx.lineTo(rim[k + 1][0], rim[k + 1][1]); ctx.fill(); }
+        strokes(ctx, 0.7, look.dark, rim.map((p) => [[mx, topY], p]));
+      } });
+      part(ctx, S, poly([mx - 1, topY + 0.5], [mx, topY - 3.5], [mx + 1, topY + 0.5]), '#5a4a3a', { lw: 0.8 });
+    } },
+
+    // wolk met een blij gezichtje
+    cloud: { top: 26, draw(ctx, S, look, { X, Y, L }) {
+      const puffs = [[0.47, -3, L * 0.43, 5.5], [0.12, -5, 6.5, 6], [0.27, -11, 9.5, 9], [0.47, -14, 11, 11], [0.67, -11, 9, 9], [0.84, -6, 7, 6.5]]
+        .map(([u, dy, rx, ry]) => ellipsePts(X(u), Y + dy, rx, ry, 0, 18));
+      for (const p of puffs) shape(ctx, S, p, look.color, { lw: 2 });
+      for (const p of puffs) shape(ctx, S, p, look.color, { ink: false });
+      inside(ctx, puffs[0], () => { ctx.fillStyle = 'rgba(120,145,180,0.3)'; ctx.fillRect(X(1.1), Y - 1.5, L * 1.3, 8); });
+      shine(ctx, S, ellipsePts(X(0.44), Y - 20, 5, 1.6, -0.15, 10));
+      const fx = X(0.22), fy = Y - 6;
+      strokes(ctx, 0.9, '#1d140e', [[[fx - 1.5, fy], ...quad([fx - 1.5, fy], [fx, fy - 1.6], [fx + 1.5, fy], 4)], [[fx - 6.5, fy], ...quad([fx - 6.5, fy], [fx - 5, fy - 1.6], [fx - 3.5, fy], 4)], [[fx - 4, fy + 2.5], ...quad([fx - 4, fy + 2.5], [fx - 2.5, fy + 4.5], [fx - 0.5, fy + 2.5], 5)]]);
+      dot(ctx, fx + 1.5, fy + 2.5, 1.3, 'rgba(240,120,140,0.45)'); dot(ctx, fx - 7, fy + 2.5, 1.3, 'rgba(240,120,140,0.45)');
+    } },
+
+    // vliegend tapijt: golvend, met rand, medaillon en kwastjes
+    carpet: { top: 15, draw(ctx, S, look, { X, Y, t }) {
+      const n = 18, near = [], far = [];
+      for (let i = 0; i <= n; i++) {
+        const s = i / n, wv = Math.sin(s * Math.PI * 3 - t * 5) * 1.4;
+        near.push([X(0.02 + s * 0.98), Y + 1.5 + wv]); far.push([X(0.02 + s * 0.98) + 7, Y - 11 + wv]);
+      }
+      for (const [a, b] of [[near[0], far[0]], [near[n], far[n]]]) {
+        const tas = [];
+        for (let k = 0; k <= 4; k++) { const p = [a[0] + (b[0] - a[0]) * k / 4, a[1] + (b[1] - a[1]) * k / 4]; const dir = a === near[0] ? 1 : -1; tas.push([p, [p[0] + dir * 2.6, p[1] + 0.6]]); }
+        strokes(ctx, 1, look.c2, tas);
+      }
+      const edge = [...near, ...near.slice().reverse().map(([x, y]) => [x, y + 1.8])];
+      part(ctx, S, edge, look.dark, { lw: 1 });
+      const top = [...near, ...far.slice().reverse()];
+      part(ctx, S, top, look.color, { pattern: () => {
+        const ring = (k) => [...near.map(([x, y], i) => [x + 1.6 * k + (far[i][0] - x) * 0.18 * k, y + (far[i][1] - y) * 0.18 * k])];
+        const ring2 = (k) => [...far.map(([x, y], i) => [x - (x - near[i][0]) * 0.18 * k, y - (y - near[i][1]) * 0.18 * k])];
+        strokes(ctx, 1.6, look.c2, [ring(1).slice(1, -1), ring2(1).slice(1, -1)]);
+        const m = near[9], f = far[9], cx = (m[0] + f[0]) / 2, cy = (m[1] + f[1]) / 2;
+        ctx.fillStyle = look.light; ctx.beginPath(); ctx.moveTo(cx + 12, cy); ctx.lineTo(cx + 2, cy - 4); ctx.lineTo(cx - 12, cy); ctx.lineTo(cx - 2, cy + 4); ctx.fill();
+        dot(ctx, cx, cy, 1.6, look.c2);
+        for (const i of [4, 14]) { const a = near[i], b = far[i]; const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; ctx.fillStyle = look.c2; ctx.beginPath(); ctx.moveTo(x + 3.5, y); ctx.lineTo(x + 0.5, y - 2); ctx.lineTo(x - 3.5, y); ctx.lineTo(x - 0.5, y + 2); ctx.fill(); }
+      } });
+    } },
+
+    // zeppelin: zilveren sigaar met vinnen, rode band en een gondel eronder
+    zeppelin: { top: 24, draw(ctx, S, look, { X, Y, L }) {
+      const cy = Y - 11;
+      part(ctx, S, poly([X(0.76), cy - 4], [X(0.94), cy - 13], [X(0.99), cy - 12], [X(0.92), cy - 2]), look.c2, { lw: 1.1 });
+      part(ctx, S, poly([X(0.76), cy + 4], [X(0.94), cy + 14], [X(0.99), cy + 13], [X(0.92), cy + 2]), look.c2, { lw: 1.1 });
+      inkStroke(ctx, [[X(0.12), Y - 4], [X(0.1), cy + 5]], 1, '#5d6670');
+      inkStroke(ctx, [[X(0.28), Y - 4], [X(0.3), cy + 6]], 1, '#5d6670');
+      const gon = rrect(X(0.3), Y - 4, L * 0.2, 6, 2.5);
+      part(ctx, S, gon, '#8a5a3a', { shadeY: Y, pattern: () => { for (let x = X(0.28); x < X(0.12); x += 3.6) { ctx.fillStyle = '#ffe9a8'; ctx.fillRect(x, Y - 2.6, 2.2, 2); } } });
+      const c = line2([X(0.01), cy], [X(0.9), cy], 24);
+      const w = (u) => 8.5 * Math.pow(Math.sin(Math.PI * u), 0.5) * (1 - u * 0.3) + 0.05;
+      part(ctx, S, ribbon(c, w, w), look.color, { shadeY: cy + 3, pattern: () => {
+        ctx.fillStyle = look.c2; ctx.fillRect(X(0.24), cy - 10, 4, 20); ctx.fillRect(X(0.21), cy - 10, 1.2, 20);
+        strokes(ctx, 0.6, look.dark, [c.map(([x, y], i) => [x, y - w(i / 24) * 0.5]), c.map(([x, y], i) => [x, y + w(i / 24) * 0.5])]);
+        strokes(ctx, 0.5, 'rgba(29,20,14,0.3)', [0.4, 0.5, 0.6, 0.7].map((u) => [[X(u), cy - 10], [X(u), cy + 10]]));
+      } });
+      part(ctx, S, poly([X(0.78), cy], [X(0.97), cy - 1.5], [X(0.97), cy + 1.5]), look.c2, { lw: 1 });
+      shine(ctx, S, ellipsePts(X(0.4), cy - 5, L * 0.22, 1.4, 0, 12));
+    } },
+
+    // reuzenpotlood: geslepen punt voorop, gummetje achter
+    pencil: { top: 15, draw(ctx, S, look, K) {
+      const { X, Y } = K;
+      const wings = wingPair(ctx, S, K, { u0: 0.36, u1: 0.6, h: 14, color: '#f7f4ec', far: '#dcd6c6', lines: '#8fb3d9' });
+      wings.far();
+      const t0 = Y - 5.5, b0 = Y + 3;
+      part(ctx, S, rrect(X(1.02), t0, X(0.95) - X(1.02) + 2, b0 - t0, 2), '#f08bb0', { shadeY: Y + 1 });
+      part(ctx, S, poly([X(0.95), t0 - 0.4], [X(0.87), t0 - 0.4], [X(0.87), b0 + 0.4], [X(0.95), b0 + 0.4]), '#c9ced4', { shadeY: Y + 1, pattern: () => strokes(ctx, 0.6, '#6e7680', [0.89, 0.91, 0.93].map((u) => [[X(u), t0], [X(u), b0]])) });
+      const zig = [];
+      for (let k = 0; k <= 4; k++) zig.push([X(0.2) + (k % 2 ? -1.6 : 0), t0 + (b0 - t0) * k / 4]);
+      part(ctx, S, poly([X(0.87), t0], ...zig, [X(0.87), b0]), look.color, { shadeY: Y + 0.5, pattern: () => {
+        ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(X(0.87), t0, X(0.2) - X(0.87), 2);
+        strokes(ctx, 0.6, look.dark, [[[X(0.87), Y - 2.5], [X(0.2), Y - 2.5]], [[X(0.87), Y + 0.5], [X(0.2), Y + 0.5]]]);
+      } });
+      part(ctx, S, poly(...zig.slice().reverse(), [X(0.06), Y - 0.7]), '#f0c890', { lw: 1.1 });
+      part(ctx, S, poly([X(0.095), Y - 2.2], [X(-0.03), Y - 0.9], [X(0.095), Y + 0.6]), '#3a3a3a', { lw: 0.9 });
+      wings.near();
+    } },
+
+    // zwaard: glimmend lemmet, gouden gevest met een rode steen
+    sword: { top: 15, draw(ctx, S, look, K) {
+      const { X, Y } = K;
+      const wings = wingPair(ctx, S, K, { u0: 0.42, u1: 0.66, h: 15, color: '#fbf8f2', far: '#e4ddcf', feathers: true, lines: 'rgba(29,20,14,0.25)' });
+      wings.far();
+      part(ctx, S, poly([X(-0.04), Y - 1], [X(0.1), Y - 4], [X(0.7), Y - 4], [X(0.7), Y + 2], [X(0.1), Y + 2]), look.color, { shadeY: Y + 0.2, pattern: () => {
+        strokes(ctx, 0.8, look.dark, [[[X(0.14), Y - 1], [X(0.66), Y - 1]]]);
+        ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(X(0.66), Y - 3.6, X(0.14) - X(0.66), 1.2);
+      } });
+      const g = rrect(X(0.93), Y - 2.6, X(0.73) - X(0.93), 4.2, 1.5);
+      part(ctx, S, g, '#6a3a1a', { pattern: () => strokes(ctx, 0.7, '#3a1f0e', [0.76, 0.8, 0.84, 0.88].map((u) => [[X(u), Y - 3], [X(u) - 2, Y + 2]])) });
+      part(ctx, S, curve([X(0.7), Y - 11], [[X(0.67), Y - 12], [X(0.66), Y - 10], [X(0.68), Y - 9]], [[X(0.7), Y - 4], [X(0.7), Y + 2], [X(0.68), Y + 3]], [[X(0.66), Y + 4], [X(0.67), Y + 6], [X(0.7), Y + 5], true], [[X(0.75), Y + 3], [X(0.74), Y - 9], [X(0.7), Y - 11]]), look.light, { shadeY: Y });
+      part(ctx, S, ellipsePts(X(0.95), Y - 0.5, 3.4, 3.4, 0, 12), look.light, { shadeY: Y + 0.5 });
+      dot(ctx, X(0.95), Y - 0.5, 1.5, '#d7362b');
+      dot(ctx, X(0.715), Y - 0.8, 1.2, '#d7362b');
+      wings.near();
+    } },
+  };
+
   function drawWings(ctx, look, t, back) {
     if (!look || look.type === 'none') return;
     const S = pen((look.skin || 'x').length * 11 + look.len, t);
-    const W = wingShape(look);
-    const sway = Math.sin(t * 3) * 0.6; // vleugel deint heel licht mee
+    const sway = Math.sin(t * 3) * 0.6; // vlieger deint heel licht mee
     ctx.save();
     ctx.translate(0, sway);
     if (back) {
-      // stokjes van de rug naar de vleugel (en een staartje bij de grote vliegers)
+      // stokjes van de rug naar de vlieger
       const frame = look.frame || '#7a5a3a';
       for (const [mx, my] of MOUNT) inkStroke(ctx, [[mx, my - sway], [mx + 3, GLIDE_Y + 1]], 1.4, frame);
       ctx.restore();
@@ -234,48 +538,19 @@
     ctx.translate(WING_PIVOT[0], WING_PIVOT[1]);
     ctx.scale(WING_SCALE, WING_SCALE);
     ctx.translate(-WING_PIVOT[0] + wingShift(look), -WING_PIVOT[1]); // midden boven de rug
-    if (look.tail && look.dart) {
-      // snelvlieger: korte staartboom met een scherp, schuin vinnetje (zwaluw: gespleten)
-      const tx = W.back - 6;
-      inkStroke(ctx, [[W.back + 10, GLIDE_Y + 0.5], [tx, GLIDE_Y]], 1.2, look.frame || '#4a3a2a');
-      shape(ctx, S, flat([sharp([tx + 6, GLIDE_Y]), sharp([tx - 4, GLIDE_Y - 9]), sharp([tx - 1, GLIDE_Y - 0.5])]), look.dark);
-      if (look.skin === 'swallow') shape(ctx, S, flat([sharp([tx + 6, GLIDE_Y + 0.5]), sharp([tx - 5, GLIDE_Y + 6]), sharp([tx - 1, GLIDE_Y + 0.5])]), look.dark);
-    } else if (look.tail) {
-      // staartboom met een klein staartvlak achter de vleugel
-      const tx = W.back - 10;
-      inkStroke(ctx, [[W.back + 8, GLIDE_Y + 1], [tx, GLIDE_Y - 1]], 1.3, look.frame || '#7a5a3a');
-      shape(ctx, S, flat([sharp([tx + 5, GLIDE_Y - 1]), sharp([tx - 2, GLIDE_Y - 10]), sharp([tx - 6, GLIDE_Y - 9]), sharp([tx - 3, GLIDE_Y])]), look.dark);
+    const L = look.len, K = { L, Y: GLIDE_Y, X: (u) => 8 - u * L, t };
+    (KITES[look.shape] || KITES.leaf).draw(ctx, S, look, K);
+    // klemmetjes waar de stokjes de vlieger vasthouden (de stokjes eindigen op x = mx + 3 in Leeuwtjes maat)
+    for (const [mx] of MOUNT) {
+      const cx = (mx + 3 - WING_PIVOT[0]) / WING_SCALE + WING_PIVOT[0] - wingShift(look);
+      shape(ctx, S, rrect(cx - 1.6, GLIDE_Y - 0.3, 3.2, 2.4, 0.8), look.frame || '#7a5a3a', { lw: 0.9 });
     }
-    const form = look.form;
-    if (form === 'biplane' || form === 'box') {
-      // tweede vleugel erboven (dubbeldekker) of een doosvlieger met wandjes
-      const up = form === 'box' ? 13 : 12;
-      const top = form === 'box' ? look : { ...look, len: Math.round(look.len * 0.78), tail: false };
-      const T = wingShape(top);
-      const dx = form === 'box' ? 0 : -look.len * 0.06;
-      ctx.save(); ctx.translate(dx, -up); wingBody(ctx, S, top, T); ctx.restore();
-      if (form === 'box') {
-        for (const x of [W.front - 9, W.back + 4]) shape(ctx, S, rrect(x, GLIDE_Y - up - 1, 6, up + 1, 1), look.c2 || look.dark, { lw: 1 });
-      } else {
-        for (const x of [W.front - 10, W.back + look.len * 0.3]) inkStroke(ctx, [[x, GLIDE_Y - 1], [x + dx, GLIDE_Y - up + 1]], 1.1, look.frame || '#7a5a3a');
-      }
-    }
-    if (form === 'sail') {
-      // zeilvlieger: een driehoekig zeil rechtop op de vleugel
-      const h = look.len * 0.32;
-      const sail = flat([sharp([W.front - 6, GLIDE_Y - 2]), sharp([W.front - look.len * 0.45, GLIDE_Y - 2 - h]), sharp([W.back + 8, GLIDE_Y - 2])]);
-      shape(ctx, S, sail, look.c2 || look.light || '#fff');
-      shade(ctx, S, sail, GLIDE_Y - 4);
-    }
-    wingBody(ctx, S, look, W);
-    if (form === 'arrow') {
-      // pijlpunt voorop
-      shape(ctx, S, flat([sharp([W.front - 3, GLIDE_Y - 3]), sharp([W.front + 9, GLIDE_Y - 0.5]), sharp([W.front - 3, GLIDE_Y + 2])]), look.frame || look.dark, { lw: 1 });
-    }
-    // klemmetjes waar de stokjes de vleugel vasthouden
-    for (const [mx] of MOUNT) shape(ctx, S, rrect(mx + 1.5, GLIDE_Y - 0.5, 3.5, 2.6, 0.8), look.frame || '#7a5a3a', { lw: 0.9 });
     ctx.restore();
   }
+  // bovenkant van de vlieger (ontwerp-eenheden van Leeuwtje), voor de plaatjes in de winkel
+  // achterste punt van de vlieger, voor de windsliert (ontwerp-eenheden van Leeuwtje)
+  const wingTip = (look) => [wingX(8 - look.len, look), WING_PIVOT[1] + (GLIDE_Y - ((KITES[look.shape] || KITES.leaf).top) * 0.4 - WING_PIVOT[1]) * WING_SCALE];
+  const wingTop = (look) => WING_PIVOT[1] + (GLIDE_Y - ((KITES[look.shape] || KITES.leaf).top) - WING_PIVOT[1]) * WING_SCALE;
   // sharp()-paren en losse punten tot één lijst
   function flat(list) {
     const out = [];
@@ -393,30 +668,223 @@
         line(ctx, S, [[18, -1], [21, -4]], 1); // steeltje
         break;
       }
-      case 'quad': { // vier korte buizen in een blokje
-        for (let i = 0; i < 4; i++) {
-          const y = (i - 1.5) * 4.6;
-          if (boosting && i === Math.floor(t * 8) % 4) flame(ctx, S, -13, 22, t + i, y);
-          const tube = rrect(-13, y - 2.2, 22, 4.4, 1.5);
-          shape(ctx, S, tube, look.color, { lw: 1 });
-          shape(ctx, S, flat([sharp([9, y - 2.2]), sharp([13, y]), sharp([9, y + 2.2])]), look.tip, { lw: 0.9 });
-        }
-        shape(ctx, S, rrect(-4, -10, 3, 20, 0.6), '#c9a14a', { lw: 0.9 }); // band eromheen
+      case 'turbofan': { // straalmotor: gondel met een draaiende waaier voorin en een uitlaatkegel
+        if (boosting) flame(ctx, S, -19, 16, t);
+        part(ctx, S, poly([-10, -5], [-18, -3.6], [-18, 3.6], [-10, 5]), look.dark, { lw: 1.1 });
+        part(ctx, S, poly([-17.5, -2], [-22, 0], [-17.5, 2]), '#4a5058', { lw: 0.9 });
+        const body = flat([sharp([-11, -6]), ...quad([-11, -6], [0, -8.6], [13, -7.6], 6), sharp([13, 7.6]), ...quad([13, 7.6], [0, 8.6], [-11, 6], 6)]);
+        part(ctx, S, body, look.color, { shadeY: 2.5, pattern: () => strokes(ctx, 0.6, look.dark, [[[1, -9], [1, 9]], [[-6, -9], [-6, 9]]]) });
+        shine(ctx, S, rrect(-8, -6, 18, 1.4, 0.7));
+        const fan = ellipsePts(13.5, 0, 2.8, 7.6, 0, 18);
+        part(ctx, S, fan, '#3a3f46', { pattern: () => {
+          const a0 = boosting ? t * 40 : 0.3, segs = [];
+          for (let i = 0; i < 10; i++) { const a = a0 + (i / 10) * Math.PI * 2; segs.push([[13.5, 0], [13.5 + Math.cos(a) * 2.8, Math.sin(a) * 7.6]]); }
+          strokes(ctx, 0.9, '#aab3bd', segs);
+        } });
+        part(ctx, S, ellipsePts(14.6, 0, 1.3, 2, 0, 8), '#e8ecef', { lw: 0.8 });
         break;
       }
-      case 'tube': {
-        const len = look.len;
-        if (boosting) flame(ctx, S, -len / 2 - 2, 16 + len * 0.3, t);
-        // vinnen achteraan
-        const finCol = look.tip === '#333' ? '#d7362b' : look.tip;
-        for (const k of [-1, 1]) shape(ctx, S, flat([sharp([-len / 2 + 2, 5 * k]), sharp([-len / 2 - 3, 11 * k]), sharp([-len / 2 + 7, 5 * k])]), finCol);
-        const body = rrect(-len / 2, -5.5, len, 11, 4);
-        shape(ctx, S, body, look.color);
-        shade(ctx, S, body, 2);
-        shine(ctx, S, rrect(-len / 2 + 3, -4, len - 8, 1.6, 0.8));
-        shape(ctx, S, rrect(-2, -5.5, 3, 11, 0.5), '#fff', { lw: 0.8 });
-        shape(ctx, S, flat([sharp([len / 2 - 1, -5.5]), [len / 2 + 4, -3], sharp([len / 2 + 7, 0]), [len / 2 + 4, 3], sharp([len / 2 - 1, 5.5])]), look.tip);
-        shape(ctx, S, rrect(-len / 2 - 3, -3.5, 3.5, 7, 1), '#555', { lw: 1 }); // uitlaat
+      case 'comet': { // brok ruimte-ijs met een blauwe staart (altijd een beetje, met gas heel lang)
+        const k = boosting ? 1 : 0.35;
+        for (const [dy, len, col] of [[-4, 22, '#5ab0d8'], [4, 20, '#9fd8f0'], [0, 30, '#e4f6ff']]) {
+          const L2 = len * k + Math.sin(t * 30 + dy) * 2 * k;
+          shape(ctx, S, flat([sharp([-3, dy - 2.6]), [-3 - L2 * 0.5, dy - 1.6], sharp([-3 - L2, dy]), [-3 - L2 * 0.5, dy + 1.6], sharp([-3, dy + 2.6])]), col, { lw: 0.9 });
+        }
+        const rock = [];
+        for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, r = 9 + Math.sin(i * 2.7) * 1.2 - (i % 3 ? 0 : 0.8); rock.push([3 + Math.cos(a) * r * 1.05, Math.sin(a) * r * 0.9]); }
+        part(ctx, S, rock, '#dceef8', { shadeY: 2.5, pattern: () => {
+          for (const [x, y, r] of [[0, -3, 2.3], [7, 2, 1.7], [-2, 4, 1.3], [8.5, -4.5, 1.1]]) dot(ctx, x, y, r, 'rgba(60,110,160,0.35)');
+        } });
+        strokes(ctx, 0.8, '#fff', [[[13, -10], [13, -6]], [[11, -8], [15, -8]], [[-1, -11], [-1, -8.5]], [[-2.2, -9.7], [0.2, -9.7]]]);
+        break;
+      }
+      case 'balloon': { // reuzenballon die leegblaast
+        const w = boosting ? Math.sin(t * 35) * 0.8 : 0;
+        if (boosting) {
+          strokes(ctx, 0.9, 'rgba(29,20,14,0.4)', [0, 1, 2].map((i) => { const y = (i - 1) * 3.5, x0 = -16 - ((t * 60 + i * 7) % 8); return [[x0, y], [x0 - 9, y + Math.sin(t * 40 + i)]]; }));
+          for (let i = 0; i < 3; i++) { const k2 = (t * 4 + i / 3) % 1; shape(ctx, S, ellipsePts(-15 - k2 * 12, Math.sin(i * 2.3) * 3, 1.5 + k2 * 2.5, 1.2 + k2 * 2, 0, 8), `rgba(255,255,255,${0.9 - k2 * 0.6})`, { lw: 0.6 }); }
+        }
+        part(ctx, S, poly([-7, -1.8], [-13, -3], [-13, 3], [-7, 1.8]), look.color, { lw: 1 });
+        part(ctx, S, ellipsePts(3, -0.5, 11 + w, 9.5 - w, 0, 22), look.color, { shadeY: 3.5 });
+        shine(ctx, S, ellipsePts(7, -5.5, 3.6, 1.8, -0.5, 10));
+        break;
+      }
+      case 'extinguisher': { // brandblusser: schuim uit de slang naar achteren
+        if (boosting) for (let i = 0; i < 7; i++) {
+          const k2 = (t * 4 + i / 7) % 1, r = 2 + k2 * 4.5;
+          shape(ctx, S, ellipsePts(-19 - k2 * 16, -7.5 + k2 * 7 * Math.sin(i * 1.7), r, r * 0.85, 0, 9), `rgba(255,255,255,${0.97 - k2 * 0.5})`, { lw: 0.7 });
+        }
+        inkStroke(ctx, [[12, -4], ...quad([12, -4], [6, -13], [-8, -10], 8), [-14, -8.5]], 1.4, '#2a2a2a');
+        part(ctx, S, poly([-13, -10], [-19, -9.2], [-19, -6.8], [-13, -7]), '#2a2a2a', { lw: 0.9 });
+        part(ctx, S, rrect(-13, -5.5, 24, 11, 5), look.color, { shadeY: 2, pattern: () => {
+          ctx.fillStyle = '#fff'; ctx.fillRect(-6, -6, 7, 12);
+          ctx.fillStyle = look.color; ctx.beginPath(); ctx.moveTo(-2.5, -3); ctx.lineTo(-4.3, 2); ctx.lineTo(-0.7, 2); ctx.fill();
+        } });
+        shine(ctx, S, rrect(-10, -4, 17, 1.4, 0.7));
+        part(ctx, S, rrect(10, -4, 5, 8, 1.5), '#3a3a3a', { lw: 1 });
+        part(ctx, S, poly([12, -4], [18, -8.5], [19.2, -7], [14.5, -3.5]), '#c9ced4', { lw: 0.9 });
+        part(ctx, S, ellipsePts(16.5, 1, 2.2, 2.2, 0, 10), '#fff6e0', { lw: 0.8 });
+        strokes(ctx, 0.6, '#d7362b', [[[16.5, 1], [17.6, -0.2]]]);
+        break;
+      }
+      case 'volcano': { // vulkaantje op z'n kant: krater naar achteren, lava eruit
+        if (boosting) {
+          flame(ctx, S, -12, 24, t);
+          for (let i = 0; i < 4; i++) { const k2 = (t * 3 + i / 4) % 1; part(ctx, S, ellipsePts(-14 - k2 * 20, Math.sin(i * 2.1) * 7 * k2 - 1, 1.5, 1.3, 0, 6), '#3a2a22', { lw: 0.6 }); }
+        }
+        const cone = flat([sharp([-12, -3.5]), ...quad([-12, -3.5], [2, -5], [11, -10.5], 6), [13.5, -8], [14.2, 0], [13.5, 8], ...quad([11, 10.5], [2, 5], [-12, 3.5], 6).slice(0, -1), sharp([-12, 3.5])]);
+        part(ctx, S, cone, '#6a5a4e', { shadeY: 3.5, pattern: () => {
+          for (const [x, y, r] of [[4, -5, 1.2], [9, 4, 1.4], [0, 3, 0.9], [11, -3, 1]]) dot(ctx, x, y, r, 'rgba(40,25,15,0.35)');
+          strokes(ctx, 1.7, '#ff7a1a', [[[-12, -1], [-6, -2.2], [-2, 0.4], [3, -1.2], [6, -0.2]], [[-12, 1.5], [-8, 3.2], [-4, 2.6]]]);
+          strokes(ctx, 0.7, '#ffe066', [[[-12, -1], [-6, -2.2], [-2, 0.4]]]);
+        } });
+        part(ctx, S, ellipsePts(-12, 0, 1.9, 3.7, 0, 10), '#ffb02e', { lw: 1 });
+        dot(ctx, -12, 0, 1.2, '#e0482f');
+        break;
+      }
+      case 'afterburner': { // zonnevlam: titanium straalmotor met naverbrander en schokdiamanten in de vlam
+        if (boosting) {
+          const L2 = 34 + Math.sin(t * 45) * 3;
+          shape(ctx, S, flat([sharp([-15, -5.5]), [-15 - L2 * 0.45, -6.5], sharp([-15 - L2, 0]), [-15 - L2 * 0.45, 6.5], sharp([-15, 5.5])]), 'rgba(110,120,255,0.55)', { lw: 0.8 });
+          shape(ctx, S, flat([sharp([-15, -3.5]), [-15 - L2 * 0.4, -3], sharp([-15 - L2 * 0.8, 0]), [-15 - L2 * 0.4, 3], sharp([-15, 3.5])]), '#ffb02e', { ink: false });
+          shape(ctx, S, flat([sharp([-15, -2]), sharp([-15 - L2 * 0.55, 0]), sharp([-15, 2])]), '#fff6d0', { ink: false });
+          for (let i = 0; i < 4; i++) {
+            const x = -21 - i * 6.5 - ((t * 30) % 1) * 0.8, s = 2.2 - i * 0.35;
+            ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.moveTo(x + s * 1.4, 0); ctx.lineTo(x, -s); ctx.lineTo(x - s * 1.4, 0); ctx.lineTo(x, s); ctx.fill();
+          }
+        }
+        // straalpijp: blauw-paars aangelopen door de hitte, met bladen
+        const heat = ctx.createLinearGradient(-6, 0, -15, 0);
+        heat.addColorStop(0, '#c9a14a'); heat.addColorStop(0.45, '#8a5ac8'); heat.addColorStop(1, '#3a5ad9');
+        const nozzle = poly([-5, -6.8], [-15, -5.6], [-15, 5.6], [-5, 6.8]);
+        part(ctx, S, nozzle, heat, { pattern: () => strokes(ctx, 0.6, 'rgba(20,20,40,0.6)', [-4.5, -2, 0.5, 3, 5.5].map((y) => [[-5, y * 1.2], [-15, y]])) });
+        part(ctx, S, ellipsePts(-15, 0, 1.6, 5.4, 0, 12), boosting ? '#fff6d0' : '#ff7a1a', { lw: 0.9 });
+        // romp
+        const body = flat([sharp([-6, -7.2]), ...quad([-6, -7.2], [5, -9.4], [15, -8], 6), sharp([15, 8]), ...quad([15, 8], [5, 9.4], [-6, 7.2], 6)]);
+        part(ctx, S, body, '#3a3f48', { shadeY: 3, pattern: () => {
+          ctx.fillStyle = '#d7362b'; ctx.fillRect(0, -10, 2.4, 20);
+          ctx.fillStyle = '#ffd23f';
+          for (const x of [7, 10]) { ctx.beginPath(); ctx.moveTo(x, -9); ctx.lineTo(x + 2, -9); ctx.lineTo(x + 0.5, 0); ctx.lineTo(x + 2, 9); ctx.lineTo(x, 9); ctx.lineTo(x - 1.5, 0); ctx.fill(); }
+          strokes(ctx, 0.5, 'rgba(255,255,255,0.25)', [[[-5, -3], [14, -3.6]], [[-5, 3], [14, 3.6]]]);
+        } });
+        shine(ctx, S, rrect(-3, -7.4, 16, 1.2, 0.6));
+        // inlaat met een gloeiende ring en een spitse neuskegel
+        part(ctx, S, ellipsePts(15.4, 0, 2.6, 8, 0, 18), '#1d1f24', { pattern: () => {
+          ctx.strokeStyle = boosting ? '#ffb02e' : 'rgba(255,140,40,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(15.4, 0, 1.6, 5.6, 0, 0, Math.PI * 2); ctx.stroke();
+        } });
+        part(ctx, S, poly([15.5, -2.4], [21, 0], [15.5, 2.4]), '#c9ced4', { lw: 0.9 });
+        break;
+      }
+      case 'crackers': { // vier knalbonbons: elke tik gaat er één open
+        const cols = ['#d7362b', '#3f9a4a', '#3a7ad9', '#8a5ac8'];
+        const pos = [[-6, -4.4], [7, -4.4], [-6, 4.4], [7, 4.4]];
+        if (boosting) { const i = Math.floor(t * 8) % 4; burst(ctx, S, pos[i][0] - 11, pos[i][1], t); }
+        pos.forEach(([x, y], i) => {
+          for (const k of [-1, 1]) part(ctx, S, poly([x + k * 3.5, y - 1.5], [x + k * 7, y - 3.8], [x + k * 6, y], [x + k * 7, y + 3.8], [x + k * 3.5, y + 1.5]), cols[i], { lw: 0.9 });
+          part(ctx, S, rrect(x - 4.5, y - 3, 9, 6, 1.5), cols[i], { lw: 1, pattern: () => {
+            ctx.fillStyle = '#f5c03b'; ctx.fillRect(x - 1, y - 3, 2, 6);
+            dot(ctx, x - 3, y - 1, 0.6, '#fff'); dot(ctx, x + 2.8, y + 1, 0.6, '#fff');
+          } });
+        });
+        break;
+      }
+      case 'popcorn': { // bak popcorn op z'n kant, opening naar achteren: elke tik ploft er een handvol uit
+        if (boosting) {
+          burst(ctx, S, -17, 0, t);
+          for (let i = 0; i < 6; i++) { const k2 = (t * 3 + i / 6) % 1; part(ctx, S, ellipsePts(-12 - k2 * 22, Math.sin(i * 2.4) * (2 + k2 * 8), 1.9, 1.6, 0, 7), '#fff3c4', { lw: 0.6 }); }
+        }
+        ctx.save();
+        ctx.rotate(-Math.PI / 2); // een kwartslag naar links: wat boven zat, wijst nu naar achteren
+        for (const [x, y, r] of [[-6, -8, 3], [7, -8, 3], [-2, -11.5, 3.3], [3.5, -11, 3.2], [0, -7.5, 3], [-4.5, -6, 2.6], [5, -6, 2.6]]) {
+          part(ctx, S, ellipsePts(x, y, r, r * 0.9, 0, 9), '#fff3c4', { lw: 0.9 });
+          dot(ctx, x + 0.6, y + 0.8, 0.7, '#f5c03b');
+        }
+        const tub = poly([-9, -5], [9, -5], [7, 9], [-7, 9]);
+        part(ctx, S, tub, '#d7362b', { pattern: () => { ctx.fillStyle = '#fff'; for (let x = -9; x < 10; x += 6) ctx.fillRect(x, -6, 3, 16); ctx.fillStyle = 'rgba(90,40,10,0.22)'; ctx.fillRect(2, -6, 10, 16); } });
+        part(ctx, S, rrect(-10, -6.5, 20, 2.6, 1), '#fff', { lw: 0.9 });
+        ctx.restore();
+        break;
+      }
+      case 'boxer': { // duveltje-uit-een-doosje: een bokshandschoen op een veer stoot naar achteren
+        const ext = boosting ? 9 + Math.max(0, Math.sin(t * 30)) * 6 : 1.5;
+        const gx = -4 - ext; // achterkant van de veer
+        if (boosting && Math.sin(t * 30) > 0.6) burst(ctx, S, gx - 12, 0, t);
+        // veer
+        const coil = [[2, 0]];
+        for (let i = 1; i < 9; i++) coil.push([2 + (gx - 2) * i / 9, i % 2 ? -3.2 : 3.2]);
+        coil.push([gx, 0]);
+        inkStroke(ctx, coil, 1.1, '#c9ced4');
+        // bokshandschoen (vuist naar achteren)
+        part(ctx, S, rrect(gx - 1, -3.2, 4, 6.4, 1.2), '#fff', { lw: 0.9 });
+        const glove = flat([[gx - 1, -5.5], ...bez([gx - 1, -5.5], [gx - 6, -7.5], [gx - 12, -6], [gx - 12, 0], 8), ...bez([gx - 12, 0], [gx - 12, 6], [gx - 6, 7], [gx - 1, 5], 8)]);
+        part(ctx, S, glove, '#d7362b', { shadeY: 2 });
+        part(ctx, S, ellipsePts(gx - 5, 3.6, 3, 2, -0.3, 10), '#d7362b', { lw: 0.9 });
+        shine(ctx, S, ellipsePts(gx - 7, -3.5, 2.6, 1.1, -0.3, 8));
+        // doos met een open klepje
+        part(ctx, S, poly([2, -7], [-3, -12.5], [-1, -13.5], [3.5, -7]), look.color, { lw: 1 });
+        part(ctx, S, rrect(2, -7, 13, 14, 1.5), look.color, { shadeY: 3, pattern: () => {
+          ctx.fillStyle = '#ffd23f';
+          for (const [x, y] of [[5.5, -3.5], [11, 2.5]]) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 1.1 : 2.6; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.fill(); }
+          ctx.fillStyle = '#fff'; ctx.fillRect(2, -7, 13, 1.6);
+        } });
+        part(ctx, S, rrect(14.5, -2, 3.5, 4, 1), '#c9a14a', { lw: 0.8 }); // slingertje
+        break;
+      }
+      case 'cannon': { // piratenkanon op een houten onderstel
+        if (boosting) { flame(ctx, S, -17, 20, t, -1); steam(ctx, S, -18, -1, t, true); }
+        part(ctx, S, poly([-6, 2], [12, 2], [13, 7], [-4, 7]), '#7a4e2a', { shadeY: 5 });
+        part(ctx, S, ellipsePts(-1, 7.5, 3.4, 3.4, 0, 12), '#5a3a20', { lw: 1, pattern: () => strokes(ctx, 0.7, '#3a2410', [[[-4.4, 7.5], [2.4, 7.5]], [[-1, 4.1], [-1, 10.9]]]) });
+        dot(ctx, -1, 7.5, 0.9, '#c9a14a');
+        const barrel = poly([-16, -4.8], [-13, -4.8], [-13, -3.9], [9, -5.8], [12, -5.1], [13.2, -3], [13.2, 1], [12, 3.1], [9, 3.8], [-13, 1.9], [-13, 2.8], [-16, 2.8]);
+        part(ctx, S, barrel, '#2e2e33', { shadeY: 1, pattern: () => strokes(ctx, 1.2, '#55555e', [[[-6, -6], [-6, 4]], [[4, -6], [4, 5]]]) });
+        shine(ctx, S, rrect(-10, -4.4, 18, 1.1, 0.5));
+        part(ctx, S, ellipsePts(15, -1, 1.9, 1.9, 0, 8), '#2e2e33', { lw: 0.9 });
+        strokes(ctx, 0.8, '#7a5a3a', [[[9.5, -5.8], [10.5, -8.5]]]);
+        if (boosting || Math.sin(t * 20) > 0) burst(ctx, S, 10.6, -9, t * 0.2);
+        break;
+      }
+      case 'plasma': { // teslaspoel met een gloeiende bliksembol: altijd een beetje knetteren, bij elke knal een flits
+        const ox = 7, oy = -1, R = 7.5, pulse = 0.5 + 0.5 * Math.sin(t * 9);
+        const zig = (x0, y0, x1, y1, seed, n = 6, amp = 1.8) => {
+          const pts = [[x0, y0]];
+          for (let j = 1; j < n; j++) { const s = j / n; pts.push([x0 + (x1 - x0) * s + Math.sin(t * 41 + seed * 7.3 + j * 3.1) * amp, y0 + (y1 - y0) * s + Math.cos(t * 37 + seed * 5.1 + j * 2.3) * amp]); }
+          pts.push([x1, y1]);
+          return pts;
+        };
+        const bolt = (segs, w) => { strokes(ctx, w + 1.6, 'rgba(90,200,255,0.55)', segs); strokes(ctx, w, '#ffffff', segs); };
+        // gloed eromheen
+        const halo = ctx.createRadialGradient(ox, oy, R * 0.6, ox, oy, R + 7 + pulse * 2 + (boosting ? 5 : 0));
+        halo.addColorStop(0, 'rgba(120,220,255,0.55)'); halo.addColorStop(1, 'rgba(120,220,255,0)');
+        ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(ox, oy, R + 14, 0, Math.PI * 2); ctx.fill();
+        if (boosting) {
+          ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(-8, 0, 13, 0, Math.PI * 2); ctx.fill();
+          bolt([zig(-14, -3, -30, -9, 1), zig(-14, 0, -32, 1, 2), zig(-14, 3, -28, 10, 3)], 1);
+        }
+        // twee polen achter met een boogje ertussen
+        for (const y of [-5, 5]) part(ctx, S, poly([-12, y - 1], [-16, y - 0.6], [-16, y + 0.6], [-12, y + 1]), '#8d99a6', { lw: 0.8 });
+        bolt([zig(-16, -5, -16, 5, 9, 4, 1.6)], 0.6);
+        // spoel: donkere voet, koperen wikkelingen, ring om de bol
+        part(ctx, S, rrect(-13, -5.5, 15, 11, 2), '#c9823a', { shadeY: 2.5, pattern: () => {
+          strokes(ctx, 0.55, '#7d4f22', Array.from({ length: 12 }, (_, i) => [[-12 + i * 1.2, -6], [-11.4 + i * 1.2, 6]]));
+          ctx.fillStyle = 'rgba(255,230,170,0.5)'; ctx.fillRect(-13, -4.5, 15, 1.2);
+        } });
+        for (const x of [-14.5, 1.5]) part(ctx, S, rrect(x, -7, 2.4, 14, 1), '#2e2e33', { lw: 1 });
+        // bol
+        const orb = ctx.createRadialGradient(ox - 2, oy - 2, 0.5, ox, oy, R);
+        orb.addColorStop(0, '#ffffff'); orb.addColorStop(0.35, '#aef0ff'); orb.addColorStop(0.75, '#3aa8e8'); orb.addColorStop(1, '#1a3a8a');
+        part(ctx, S, ellipsePts(ox, oy, R, R, 0, 22), orb, { pattern: () => {
+          const segs = [];
+          for (let k2 = 0; k2 < 5; k2++) { const a = (k2 / 5) * Math.PI * 2 + t * 3 + Math.sin(t * 7 + k2); segs.push(zig(ox, oy, ox + Math.cos(a) * R, oy + Math.sin(a) * R, k2, 4, 1.2)); }
+          strokes(ctx, 0.7, 'rgba(255,255,255,0.9)', segs);
+        } });
+        // vonken die van de bol af springen
+        const out = [];
+        for (let k2 = 0; k2 < (boosting ? 4 : 2); k2++) {
+          const a = -Math.PI * 0.5 + Math.sin(t * 5.3 + k2 * 2.1) * 1.6 + k2 * 1.3, r1 = R + 5 + Math.sin(t * 23 + k2) * 2;
+          out.push(zig(ox + Math.cos(a) * R, oy + Math.sin(a) * R, ox + Math.cos(a) * r1, oy + Math.sin(a) * r1, k2 + 4, 3, 1.2));
+        }
+        bolt(out, 0.6);
+        shine(ctx, S, ellipsePts(ox - 2.6, oy - 3.6, 2.4, 1.1, -0.6, 8));
         break;
       }
     }
@@ -549,15 +1017,6 @@
         shape(ctx, S, ellipsePts(0, 0, 1.6, 1.6, 0, 6), '#3f7a2a', { lw: 0.8 });
         break;
       }
-      case 'compass': {
-        shape(ctx, S, ellipsePts(0, 0, 9, 9, 0, 18), '#c9a14a');
-        shape(ctx, S, ellipsePts(0, 0, 7, 7, 0, 16), '#fff6e0', { lw: 0.9 });
-        const a = Math.sin(t * 2) * 0.3;
-        shape(ctx, S, flat([sharp([Math.cos(a) * 6, Math.sin(a) * 6]), sharp([-Math.sin(a) * 1.6, Math.cos(a) * 1.6]), sharp([Math.sin(a) * 1.6, -Math.cos(a) * 1.6])]), '#d7362b', { lw: 0.8 });
-        shape(ctx, S, flat([sharp([-Math.cos(a) * 6, -Math.sin(a) * 6]), sharp([-Math.sin(a) * 1.6, Math.cos(a) * 1.6]), sharp([Math.sin(a) * 1.6, -Math.cos(a) * 1.6])]), '#4a5560', { lw: 0.8 });
-        shape(ctx, S, rrect(-1.5, -11.5, 3, 3, 1), '#c9a14a', { lw: 0.8 });
-        break;
-      }
       case 'goldfeather': {
         const f = flat([sharp([-12, 6]), ...quad([-12, 6], [-4, -10], [12, -8], 8), sharp([12, -8]), ...quad([12, -8], [2, 4], [-12, 6], 8)]);
         shape(ctx, S, f, '#f5c03b');
@@ -674,5 +1133,5 @@
 
   // x-positie van een vleugelpunt na het groter maken
   const wingX = (x, look) => WING_PIVOT[0] + (x + wingShift(look) - WING_PIVOT[0]) * WING_SCALE;
-  Object.assign(P, { wingX, drawChuteOpen, drawSled, drawWings, drawRocket, rocketShape, drawPayload, payloadShape, fruitShape: (ctx, fruit) => fruitShape(ctx, pen(4), fruit) });
+  Object.assign(P, { wingX, wingTop, wingTip, drawChuteOpen, drawSled, drawWings, drawRocket, rocketShape, drawPayload, payloadShape, fruitShape: (ctx, fruit) => fruitShape(ctx, pen(4), fruit) });
 })();
