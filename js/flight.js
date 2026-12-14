@@ -58,6 +58,8 @@
       this.ramp = buildRamp(KH.meterValue(save, 'height'), KH.meterValue(save, 'length'));
       this.sled = KH.gear(save, 'sled');
       this.wings = KH.gear(save, 'wings');
+      // topsnelheid van de vlieger in m/s (de catalogus noemt getoonde km/u); daarboven zit je in het rood
+      this.topSpeed = (this.wings.top || 100) / (3.6 * C.speedShown);
       this.rocket = KH.gear(save, 'rocket');
       this.payload = KH.gear(save, 'payload');
       this.looks = KH.looks(save);
@@ -212,10 +214,16 @@
         ax += (-this.vy / speed) * lift;
         ay += (this.vx / speed) * lift;
 
-        // Luchtweerstand tegen de bewegingsrichting in (overtrokken = flink afremmen)
+        // Luchtweerstand tegen de bewegingsrichting in.
+        // Gewone weerstand: licht onder de topsnelheid van je vlieger, in het rood groeit hij hard.
+        const over = speed / this.topSpeed;
+        const parasite = (C.body.drag + this.wings.drag) * (over <= 1 ? C.cruiseDrag : C.cruiseDrag + C.overDrag * (over * over - 1));
+        // Weerstand van de schuine vlieger hoort bij de lift die hij echt geeft (ook als die begrensd is).
+        const liftShare = rawLift ? lift / rawLift : 1;
         const sinA = Math.sin(aoa);
-        const stall = abs > C.stallAngle ? C.stallDrag * (abs - C.stallAngle) : 0;
-        const cd = (C.body.drag + this.wings.drag + C.inducedDrag * sinA * sinA * (0.3 + wl * 25) + stall) * (1 - this.bonus.stroomlijn);
+        const induced = C.inducedDrag * sinA * sinA * (0.3 + wl * 25) * liftShare * liftShare;
+        const stall = abs > C.stallAngle ? C.stallDrag * (abs - C.stallAngle) : 0; // overtrokken = flink afremmen
+        const cd = (parasite + induced + stall) * (1 - this.bonus.stroomlijn);
         const drag = (cd * speed * speed) / m;
         ax -= (this.vx / speed) * drag;
         ay -= (this.vy / speed) * drag;

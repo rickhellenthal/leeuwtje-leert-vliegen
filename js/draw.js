@@ -844,9 +844,12 @@
       const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25; // van linksonder naar rechtsonder
       ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();   // koperen rand
       ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.88, 0, Math.PI * 2); ctx.fill();
-      // rode zone (laatste kwart)
-      ctx.strokeStyle = 'rgba(224,72,47,0.55)'; ctx.lineWidth = r * 0.12;
-      ctx.beginPath(); ctx.arc(cx, cy, r * 0.74, a0 + (a1 - a0) * 0.8, a1); ctx.stroke();
+      // rode zone: vanaf de topsnelheid van je vlieger (daarboven remt de lucht je hard af)
+      const redFrom = clamp(KH.kmh(f.topSpeed) / max, 0, 1);
+      if (redFrom < 1) {
+        ctx.strokeStyle = 'rgba(224,72,47,0.55)'; ctx.lineWidth = r * 0.12;
+        ctx.beginPath(); ctx.arc(cx, cy, r * 0.74, a0 + (a1 - a0) * redFrom, a1); ctx.stroke();
+      }
       // streepjes en getallen
       ctx.strokeStyle = '#3d2814'; ctx.fillStyle = '#3d2814';
       ctx.font = `bold ${Math.round(r * 0.16)}px system-ui, sans-serif`;
