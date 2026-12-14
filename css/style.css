@@ -1455,3 +1455,6 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .touch .booklet .page-turn, .touch .booklet .page-turn:hover:not(:disabled), .touch .booklet .page-turn:active:not(:disabled) { width: 70px; height: 70px; font-size: 34px; }
 .touch .booklet .page-turn#cat-prev { left: -64px; }
 .touch .booklet .page-turn#cat-next { right: -64px; }
+/* aanraakknoppen: raket en lading alleen als je ze hebt (js/main.js zet pad-rocket / pad-payload) */
+body:not(.pad-rocket) #touch-pad .tp-btn[data-code="Space"],
+body:not(.pad-payload) #touch-pad .tp-btn[data-code="KeyE"] { display: none; }

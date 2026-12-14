@@ -364,6 +364,9 @@
     flight.x = real.x; flight.y = real.y; flight.angle = real.angle;
     if (state === 'shop') KH.ui.animate(now / 1000);
     document.body.classList.toggle('flying', state === 'flight'); // aanraakknoppen alleen tijdens het vliegen (js/touch.js)
+    // raketknop alleen met een raket; ladingknop alleen met lading die je zelf loslaat, zolang er nog iets in zit
+    document.body.classList.toggle('pad-rocket', flight.rocket.thrust > 0);
+    document.body.classList.toggle('pad-payload', (flight.payload.kind === 'drop' || flight.payload.kind === 'trick') && flight.payloadLeft > 0);
     updateMusic();
     requestAnimationFrame(frame);
   }
