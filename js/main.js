@@ -49,6 +49,16 @@
     KH.ui.renderShop(save);
   }
 
+  // Testhulp, typ in de console van de browser (F12): KH.geef(10000, 5) = 10.000 munten en 5 maanmunten erbij.
+  // Werkt alleen in de werkplaats van een geopend spel; het wordt meteen opgeslagen.
+  KH.geef = (munten = 0, maan = 0) => {
+    if (state !== 'shop') return 'Open eerst een spel (in de werkplaats).';
+    save.money += munten;
+    save.moon = (save.moon || 0) + maan;
+    refresh();
+    return `🪙 ${save.money.toLocaleString('nl-NL')} · 🌙 ${save.moon}`;
+  };
+
   KH.ui.setHandlers({
     // Meerdere stappen tegelijk: van het huidige niveau tot 'toLevel'.
     buyMeter(key, toLevel) {

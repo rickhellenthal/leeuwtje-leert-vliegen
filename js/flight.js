@@ -13,7 +13,7 @@
   // tot een scherpe rand. H = schanshoogte, L = schanslengte (uit de meters).
   function buildRamp(H, L, angleDeg = C.rampAngle) {
     const a = (angleDeg * Math.PI) / 180;   // afzethoek van het schansje aan het eind
-    const r = C.rampKneeRadius;                // straal van de bocht onderaan de wand
+    const r = Math.min(C.rampKneeRadius, H * 0.45); // straal van de bocht onderaan de wand
     const base = C.rampBase;                   // hoogte van de bovenkant van het blok
     const run = L * C.rampRunShare;            // lengte van de kom
     const step = 0.5;
@@ -24,11 +24,11 @@
       if (p) length += Math.hypot(x - p.x, y - p.y);
       points.push({ x, y, s: length });
     };
-    const top = base + r + H;                  // de wand is H hoog boven de bocht
+    const top = base + 5 + H;                  // vaste totale hoogte: een zachtere bocht maakt de schans niet hoger
     // 0) de vlakke bovenkant van de rots (even breed als de toren), met een ronde rand naar de wand.
     //    Leeuwtje begint rampStartFlat meter voor de rand en glijdt er rustig af.
     const topW = 16 + H * 0.12;              // breedte van de rotstoren (ook in draw.js gebruikt)
-    const rc = Math.min(C.rampTopRadius, H * 0.4);
+    const rc = Math.min(C.rampTopRadius, H * 0.35);
     const flat = Math.max(C.rampStartFlat, topW * 0.85 - rc);
     const nFlat = Math.max(2, Math.ceil(flat / step));
     for (let i = 0; i <= nFlat; i++) add(-rc - flat + (flat * i) / nFlat, top);
@@ -38,8 +38,9 @@
       add(-rc + rc * Math.sin(th), top - rc + rc * Math.cos(th));
     }
     // 1) hoogte-deel: recht naar beneden
-    const nDrop = Math.max(1, Math.ceil((H - rc) / step));
-    for (let i = 1; i <= nDrop; i++) add(0, top - rc - ((H - rc) * i) / nDrop);
+    const wall = Math.max(0, top - rc - (base + r)); // recht stuk tussen de twee bochten
+    const nDrop = Math.max(1, Math.ceil(wall / step));
+    for (let i = 1; i <= nDrop; i++) add(0, top - rc - (wall * i) / nDrop);
     const dropEndIndex = points.length - 1;
     // 2) bocht van recht omlaag naar vlak (kwartcirkel, middelpunt rechts)
     const nKnee = Math.max(6, Math.ceil((r * Math.PI) / 2 / (step * 0.5)));
@@ -126,7 +127,11 @@
     get speed() { return Math.hypot(this.vx, this.vy); }
     get height() { return Math.max(0, this.y - R); } // hoogte van de buik boven de grond
     // werkt dit gelukspakje-effect (gewone lading of het extra vakje)?
-    hasCharm(fx) { return this.payload.effect === fx || (!!this.extraCharm && this.extraCharm.effect === fx); }
+    // (het Omega-kristal telt als elk gelukspakje tegelijk)
+    hasCharm(fx) {
+      const has = (it) => !!it && (it.effect === fx || (it.kind === 'charm' && it.effect === 'omega'));
+      return has(this.payload) || has(this.extraCharm);
+    }
 
     // Zet Leeuwtje op de schans op afstand s; zijn middelpunt ligt R boven de baan (loodrecht).
     placeOnRamp(s) {
@@ -706,7 +711,7 @@
     }
     spawnSplat(d, n) {
       const col = { coconut: ['#7a4e2a', '#f4efe2'], melon: ['#e0482f', '#3f8a3a'], peanut: ['#d8b071', '#a07a40'],
-        pineapple: ['#f5c03b', '#4f8a2a'], egg: ['#fbf3dc', '#f5c03b'], pumpkin: ['#e8781f', '#f5c03b'] }[this.looks.payload.fruit] || ['#888', '#aaa'];
+        pineapple: ['#f5c03b', '#4f8a2a'], egg: ['#fbf3dc', '#f5c03b'], pumpkin: ['#e8781f', '#f5c03b'], omega: ['#38f2ff', '#ff3ad8'] }[this.looks.payload.fruit] || ['#888', '#aaa'];
       for (let i = 0; i < n; i++) {
         const a = rand(0.2, Math.PI - 0.2), v = rand(3, 9);
         this.particles.push({ x: d.x, y: Math.max(0.3, d.y), vx: Math.cos(a) * v + d.vx * 0.2, vy: Math.sin(a) * v, life: rand(0.5, 1), maxLife: 1, size: rand(0.2, 0.45), color: col[i % 2], g: 12, ground: true, square: true });

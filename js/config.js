@@ -36,9 +36,9 @@ KH.config = {
   overDrag: 1.5,         // boven de topsnelheid (in het rood): weerstand groeit hard mee met (v/top)² − 1
   rampBase: 12,          // hoogte van de bovenkant van het schansblok (m)
   rampStartFlat: 3,      // Leeuwtje begint zoveel meter voor de rand van de vlakke bovenkant
-  rampTopRadius: 3,      // straal (m) van de ronde rand tussen de bovenkant en de wand
+  rampTopRadius: 7,      // straal (m) van de ronde rand tussen de bovenkant en de wand (zacht afgerond)
   rampStartPush: 1,      // zacht duwtje (m/s) waarmee hij bovenaan op gang komt
-  rampKneeRadius: 5,     // straal van de bocht onderaan de wand (m): kort en scherp
+  rampKneeRadius: 12,    // straal van de bocht onderaan de wand (m): een zachte bocht (de schans wordt er niet hoger van)
   rampCurl: 1.8,         // hoe laat de kom omhoog krult (1 = gelijkmatig, hoger = vlakker en dan steil aan het eind)
   rampRunShare: 0.6,     // het vlakke lengte-deel is zo'n deel van de schanslengte
   rampAngle: 28,         // hoek (graden) van de rand aan het eind = waarmee je van de schans af schiet
@@ -335,6 +335,41 @@ KH.catalog = {
 };
 // Totale duw van een raket: kracht × hoe lang een tank meegaat. Bij gelijke prijs is die per soort ongeveer gelijk;
 // het verschil zit in hoe je hem gebruikt (vasthouden, één keer aan, of losse knallen).
+// ---------- Omega: de allerbeste spullen, één per soort. Pas te koop als je de Omega-catalogus hebt (Zwarte Markt). ----------
+// Ze hangen achteraan hun soort in de catalogus. look.omega = hypertechnologisch getekend (gear-ink.js).
+KH.omegaItems = {
+  sled: [
+    { id: 'omegaglijder', kind: 'glide', name: 'Omega-zweefplank', cost: 15000, boost: 1.7, hop: 0,
+      desc: 'Een zwevende plank op twee straalkussens. Raakt de schans niet eens: je schiet eraf als een komeet.', look: { type: 'omega', omega: true, style: 'glide' } },
+    { id: 'omegaspringer', kind: 'hop', name: 'Omega-katapult', cost: 20000, boost: 1.32, hop: 20,
+      desc: 'Twee magnetische zuigers vol opgeslagen energie. Aan de rand: KLANG, je wordt de lucht in geschoten.', look: { type: 'omega', omega: true, style: 'hop' } },
+  ],
+  wings: [
+    { id: 'omegazwever', kind: 'glide', name: 'Omega-zonnezeil', cost: 40000, lift: 0.078, drag: 0.0005, top: 185,
+      desc: 'Een zeil van gloeiend licht tussen titanium ribben. Draagt je alsof de lucht van stroop is.', look: { type: 'glider', omega: true, shape: 'omegaGlide', skin: 'omega', len: 96, frame: '#3a4366', tail: true } },
+    { id: 'omegasnel', kind: 'speed', name: 'Omega-straalpijl', cost: 50000, lift: 0.018, drag: -0.0015, top: 430,
+      desc: 'Een naald van zwart titanium met neonranden. Breekt de geluidsmuur zonder er iets van te merken.', look: { type: 'glider', omega: true, shape: 'omegaSpeed', dart: true, skin: 'omega', len: 76, frame: '#3a4366', tail: true } },
+  ],
+  rocket: [
+    { id: 'omegareactor', kind: 'hold', name: 'Omega-reactor', cost: 20000, thrust: 54, burn: 0.62,
+      desc: 'Een kernfusiereactor met een gloeiende kern. Spuit een blauwe plasmastraal zolang je drukt, en is superzuinig.', look: { type: 'omegaHold', omega: true } },
+    { id: 'omeganova', kind: 'oneshot', name: 'Omega-supernova', cost: 30000, thrust: 95, burn: 0.9,
+      desc: 'Een gevangen sterretje in een kooi. Eén tik en hij ontploft naar achteren, tot de ster op is.', look: { type: 'omegaOne', omega: true } },
+    { id: 'omegapuls', kind: 'shots', name: 'Omega-pulskanon', cost: 30000, thrust: 130, burn: 1.2, shots: 6,
+      desc: 'Een railkanon met zes geladen cellen. Elke tik: een schokgolf die je vooruit lanceert.', look: { type: 'omegaShots', omega: true } },
+  ],
+  payload: [
+    { id: 'omegabollen', kind: 'drop', name: 'Omega-bollen', cost: 15000, power: 10, count: 3, pay: 3, dmg: 2000,
+      does: 'Drie gloeiende energiebollen: heel veel munten en een gigantische klap.', desc: 'Bollen vol gevangen bliksem. Niet schudden.', look: { type: 'net', fruit: 'omega', omega: true } },
+    { id: 'omegakristal', kind: 'charm', name: 'Omega-kristal', cost: 20000, power: 10, effect: 'omega',
+      does: 'Alles tegelijk: dubbele munten, meer muntjes, vogels en ballonnen, en je zweeft beter.', desc: 'Een zwevend kristal dat alle geluk van de wereld opzuigt.', look: { type: 'omegaCharm', omega: true } },
+    { id: 'omegasprong', kind: 'trick', name: 'Omega-sprongschijf', cost: 20000, power: 10, count: 4, effect: 'jump', jump: 32,
+      does: 'Vier gigantische sprongen omhoog, ook vanaf de grond.', desc: 'Een antizwaartekrachtschijf. Druk en de aarde duwt je weg.', look: { type: 'omegaTrick', omega: true } },
+    { id: 'omegabom', kind: 'boom', name: 'Omega-implosiebom', cost: 25000, power: 10, count: 3, blast: 3500,
+      does: 'Drie implosiebommen: bij elke botsing een verwoestende klap.', desc: 'Zuigt eerst alles naar binnen… en dan KABLAM.', look: { type: 'omegaBoom', omega: true } },
+  ],
+};
+for (const [cat, list] of Object.entries(KH.omegaItems)) for (const it of list) KH.catalog[cat].items.push({ ...it, omega: true });
 for (const it of KH.catalog.rocket.items) it.push = it.thrust ? Math.round(it.thrust / it.burn) : 0;
 // Bij welke soort (sectie) hoort een item? Items zonder soort (zoals "geen") staan in de eerste.
 KH.sections = (cat) => {
@@ -391,12 +426,14 @@ KH.kmh = (v) => v * 3.6 * KH.config.speedShown;
 // ---------- Mijlpalen: doelen per vlucht, met een beloning in munten ----------
 // Haal je in één vlucht het doel, dan krijg je de beloning (eenmalig).
 KH.milestones = [
-  { key: 'distance', label: 'Afstand', unit: 'm', verb: 'ver', goals: [100, 250, 500, 1000, 2000, 3500, 5000] },
-  { key: 'height', label: 'Hoogte', unit: 'm', verb: 'hoog', goals: [10, 25, 50, 100, 200, 350, 500] },
-  { key: 'speed', label: 'Snelheid', unit: 'km/u', verb: 'snel', goals: [25, 45, 70, 100, 130, 160, 200] },
-  { key: 'duration', label: 'Vluchtduur', unit: 's', verb: 'lang in de lucht', goals: [5, 10, 20, 30, 45, 60, 90] },
+  // de laatste drie per rij zijn voor de echte doorzetters (op zee, hoog in de dunne lucht, met de beste spullen)
+  { key: 'distance', label: 'Afstand', unit: 'm', verb: 'ver', goals: [100, 250, 500, 1000, 2000, 3500, 5000, 7500, 10500, 15000] },
+  { key: 'height', label: 'Hoogte', unit: 'm', verb: 'hoog', goals: [10, 25, 50, 100, 200, 350, 500, 750, 1000, 1500] },
+  { key: 'speed', label: 'Snelheid', unit: 'km/u', verb: 'snel', goals: [25, 45, 70, 100, 130, 160, 200, 250, 320, 400] },
+  { key: 'duration', label: 'Vluchtduur', unit: 's', verb: 'lang in de lucht', goals: [5, 10, 20, 30, 45, 60, 90, 120, 180, 240] },
 ];
-KH.milestoneReward = (i) => KH.nicePrice(10 * Math.pow(KH.priceStep, i)); // 10, 19, 35, 65, 120, 220, 400
+// 10, 20, 35, 60, 100, 200, 400 … en de lastige drie flink meer: 1.000, 3.500, 10.000
+KH.milestoneReward = (i) => KH.nicePrice(10 * Math.pow(KH.priceStep, i) * (i >= 7 ? Math.pow(1.6, i - 6) : 1));
 
 // ---------- Medailles: bijzondere prestaties, eenmalig, leveren maanmunten op ----------
 // check(c) krijgt { res, stats, save } na een vlucht (res = uitslag, stats = vluchtgegevens).
@@ -434,7 +471,7 @@ KH.medals = [
   { id: 'duik2', tier: 'zilver', icon: '🐠', name: 'Diepzeeduiker', desc: `Duik ${KH.dives[1]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[1] },
   { id: 'duik3', tier: 'goud', icon: '🐙', name: 'Zeebodemknaller', desc: `Duik ${KH.dives[2]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[2] },
   { id: 'mol', tier: 'goud', secret: true, icon: '🕳️', name: 'Mol', desc: 'Graaf jezelf in: boost over de grond tot je vastzit in je eigen zandhoop.', check: (c) => c.stats.dug },
-  { id: 'verzamelaar', tier: 'goud', icon: '🪁', name: 'Verzamelaar', desc: 'Heb alle vliegers.', check: (c) => c.save.owned.wings.length >= KH.catalog.wings.items.length },
+  { id: 'verzamelaar', tier: 'goud', icon: '🪁', name: 'Verzamelaar', desc: 'Heb alle vliegers.', check: (c) => KH.catalog.wings.items.every((it) => it.omega || c.save.owned.wings.includes(it.id)) },
 ];
 
 // ---------- Zwarte Markt: permanente upgrades voor maanmunten ----------
@@ -458,11 +495,15 @@ KH.bonusShop = [
   { id: 'info', kind: 'unlock', icon: '🔍', name: 'Spiekbril', cost: [2],
     desc: 'Laat stiekeme weetjes zien tijdens het vliegen: hoe vaak je een obstakel al gesloopt hebt, hoe ver het nog is tot je record, de levenspunten van een obstakel en hoeveel procent brandstof je nog hebt.',
     owned: 'Je ziet nu alle weetjes tijdens het vliegen.' },
+  // Bovenste plankje (shelf: 'top'): de nieuwste eenmalige spullen
+  { id: 'omega', kind: 'unlock', shelf: 'top', icon: 'Ω', name: 'Omega-catalogus', cost: [8],
+    desc: 'Een geheime catalogus uit de toekomst. Daarin staat van elke soort uitrusting een Omega-versie: het allerbeste wat er bestaat.',
+    owned: 'In elke catalogus staat nu achteraan elke soort een Omega-versie te koop.' },
   // Extra vakjes: naast je gewone lading (die je met Shift gebruikt) nog iets dat vanzelf werkt
-  { id: 'extrageluk', kind: 'unlock', icon: '🍀', name: 'Geluksvakje', cost: [3],
+  { id: 'extrageluk', kind: 'unlock', shelf: 'top', icon: '🍀', name: 'Geluksvakje', cost: [3],
     desc: 'Een geheim vakje in je rugzak: naast je gewone lading neem je voortaan ook altijd een gelukspakje mee.',
     owned: 'Kies je extra gelukspakje op het briefje onder je werkplaats.' },
-  { id: 'extraknal', kind: 'unlock', icon: '💣', name: 'Knalriem', cost: [3],
+  { id: 'extraknal', kind: 'unlock', shelf: 'top', icon: '💣', name: 'Knalriem', cost: [3],
     desc: 'Een riem om je buik voor een springlading: naast je gewone lading neem je voortaan ook altijd een springlading mee.',
     owned: 'Kies je extra springlading op het briefje onder je werkplaats.' },
 ];

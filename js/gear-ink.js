@@ -58,6 +58,7 @@
   }
   function drawSled(ctx, look) {
     if (!look || look.type === 'none') return;
+    if (look.omega) return omegaSled(ctx, look);
     const S = pen(look.type.length * 7 + 3);
     if (look.spring) sledSpring(ctx, look, look.type === 'cushion' ? 7 : look.curl ? 7.5 : 4);
     if (look.type === 'shell') {
@@ -584,6 +585,7 @@
   }
 
   function rocketShape(ctx, look, boosting, t) {
+    if (look.omega) return omegaRocket(ctx, look, boosting, t);
     const S = pen(look.type.length * 17, t);
     switch (look.type) {
       case 'coconut': {
@@ -911,11 +913,13 @@
     pineapple: { r: 4.4, color: '#f5c03b' },
     egg: { r: 4.4, color: '#fbf3dc' },
     pumpkin: { r: 8, color: '#e8781f' },
+    omega: { r: 4.6, color: '#141826' },
   };
-  const FRUIT_COUNT = { coconut: 3, melon: 2, peanut: 6, pineapple: 3, egg: 4, pumpkin: 1 };
+  const FRUIT_COUNT = { coconut: 3, melon: 2, peanut: 6, pineapple: 3, egg: 4, pumpkin: 1, omega: 3 };
   // één stuk afwerp-lading rond (0,0)
   function fruitShape(ctx, S, fruit, x = 0, y = 0) {
     const f = FRUIT[fruit] || FRUIT.coconut;
+    if (fruit === 'omega') return omegaOrb(ctx, x, y, f.r);
     if (fruit === 'melon') {
       const m = ellipsePts(x, y, f.r * 1.15, f.r, 0, 16);
       shape(ctx, S, m, f.color);
@@ -949,6 +953,7 @@
   }
   // het voorwerp zelf rond (0,0); n = hoeveel stuks er (nog) in het netje zitten
   function payloadShape(ctx, look, t, n) {
+    if (look.omega && look.type !== 'net') return omegaPayload(ctx, look, t, n);
     const S = pen((look.type + (look.fruit || '')).length * 13, t);
     switch (look.type) {
       case 'net': {
@@ -1106,6 +1111,273 @@
       }
     }
   }
+  // ---------- Omega: hypertechnologische spullen (zwart titanium, neonranden, gloed en een Ω) ----------
+  const OM = { body: '#141826', panel: '#262d4a', edge: '#4d5a8c', neon: '#38f2ff', pink: '#ff3ad8', core: '#eafcff' };
+  const omNow = (t) => t || performance.now() / 1000;
+  // gloed: shadowBlur werkt in schermpixels, dus omrekenen met de huidige schaal
+  function glow(ctx, color, units, fn) {
+    const m = ctx.getTransform();
+    ctx.save();
+    ctx.shadowColor = color; ctx.shadowBlur = units * Math.hypot(m.a, m.b);
+    fn();
+    ctx.restore();
+  }
+  // neonlijn: gekleurde gloed met een wit hart
+  function neon(ctx, segs, w, color = OM.neon, units = 2.5) {
+    glow(ctx, color, units, () => strokes(ctx, w, color, segs));
+    strokes(ctx, w * 0.35, 'rgba(255,255,255,0.9)', segs);
+  }
+  function omegaMark(ctx, x, y, size, color = OM.neon) {
+    glow(ctx, color, 2.2, () => {
+      ctx.fillStyle = color; ctx.font = `bold ${size}px system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Ω', x, y);
+    });
+  }
+  function glowBall(ctx, x, y, r, inner, outer) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, inner); g.addColorStop(1, outer);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  // regenboog-licht van cyaan naar paars naar roze (voor zeilen en kristallen)
+  function holo(ctx, x0, y0, x1, y1, a = 0.6) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, `rgba(56,242,255,${a})`); g.addColorStop(0.5, `rgba(140,96,255,${a * 0.85})`); g.addColorStop(1, `rgba(255,58,216,${a})`);
+    return g;
+  }
+
+  // slee: zwevende plank op straalkussens (glide) of op magnetische zuigers (hop)
+  function omegaSled(ctx, look) {
+    const t = performance.now() / 1000, S = pen(77), p = 0.5 + 0.5 * Math.sin(t * 6);
+    if (look.style === 'hop') {
+      for (const x of [-13, 11]) {
+        const ext = 1.2 + Math.sin(t * 5 + x) * 0.8;
+        part(ctx, S, rrect(x - 3.2, 4, 6.4, 4.2 + ext, 1), OM.panel, { lw: 0.9 });
+        part(ctx, S, rrect(x - 1.5, 7.6 + ext, 3, 2.6, 0.6), '#9aa6b8', { lw: 0.8 });
+        neon(ctx, [[[x - 3.4, 5.4], [x + 3.4, 5.4]], [[x - 3.4, 7.2], [x + 3.4, 7.2]]], 0.7, OM.pink);
+      }
+      part(ctx, S, rrect(-19, 11.4, 36, 2.2, 1), OM.body, { lw: 0.9 });
+      neon(ctx, [[[-17, 12.5], [15, 12.5]]], 0.5, OM.pink, 2);
+    } else {
+      for (const x of [-14, 12]) {
+        const g = ctx.createRadialGradient(x, 7, 0.4, x, 8.5, 9);
+        g.addColorStop(0, 'rgba(210,255,255,0.95)'); g.addColorStop(0.35, `rgba(56,242,255,${0.35 + 0.25 * p})`); g.addColorStop(1, 'rgba(56,242,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, 8.5, 10, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+        part(ctx, S, ellipsePts(x, 5, 4.6, 1.9, 0, 12), OM.panel, { lw: 0.9 });
+        neon(ctx, [[[x - 3, 6], [x + 3, 6]]], 0.6);
+      }
+    }
+    // dek: zwart titanium met panelen en een scherpe neus
+    const deck = poly([-29, 1.5], [-25, -2], [18, -2.6], [27.5, 1.2], [18, 5], [-25, 5]);
+    part(ctx, S, deck, OM.body, { pattern: () => {
+      ctx.fillStyle = OM.panel; ctx.fillRect(-22, -3, 11, 3.2); ctx.fillRect(-7, -3, 17, 3.2);
+      strokes(ctx, 0.4, OM.edge, [[[-11, -3], [-11, 6]], [[-7, -3], [-7, 6]], [[10, -3], [10, 6]]]);
+    } });
+    const c = look.style === 'hop' ? OM.pink : OM.neon;
+    neon(ctx, [[[-26, 1.7], [24, 1.7]]], 0.9, c);
+    part(ctx, S, poly([-24, -2], [-33, -11.5], [-29.5, -11.5], [-17, -2]), OM.panel, { lw: 0.9 });
+    neon(ctx, [[[-32.5, -11], [-23.5, -2.2]]], 0.6, OM.pink);
+    omegaMark(ctx, 1.5, -0.2, 4.2, c);
+    glow(ctx, c, 3, () => dot(ctx, 25.5, 1.3, 0.9 + p * 0.4, '#ffffff'));
+  }
+
+  // vlieger: zeil van licht tussen titanium ribben
+  KITES.omegaGlide = { top: 33, draw(ctx, S, look, K) {
+    const { X, Y } = K, t = omNow(K.t);
+    // groot gebold zeil: een sikkel van licht
+    const out = curve([X(0), Y + 1], [[X(0.04), Y - 28], [X(0.5), Y - 38], [X(1), Y - 22], true], [[X(0.78), Y - 7], [X(0.4), Y - 1], [X(0), Y + 1], true]);
+    part(ctx, S, out, holo(ctx, X(0), Y, X(1), Y - 10, 0.62), { pattern: () => {
+      // ribben en een lichtgolf die over het zeil loopt
+      strokes(ctx, 0.9, 'rgba(20,24,38,0.75)', [0.18, 0.36, 0.54, 0.72, 0.88].map((u) => [[X(u * 0.85 + 0.04), Y + 2], [X(u), Y - 40]]));
+      const sx = X(1 - ((t * 0.45) % 1.4) + 0.2);
+      const band = ctx.createLinearGradient(sx - 8, 0, sx + 8, 0);
+      band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(0.5, 'rgba(255,255,255,0.55)'); band.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = band; ctx.fillRect(sx - 8, Y - 40, 16, 46);
+    } });
+    neon(ctx, [out.slice(0, Math.ceil(out.length / 2))], 0.9, OM.neon);
+    part(ctx, S, rrect(X(0.97), Y + 0.4, X(0.03) - X(0.97), 2.6, 1.2), OM.body, { lw: 1 });
+    neon(ctx, [[[X(0.95), Y + 1.7], [X(0.05), Y + 1.7]]], 0.5, OM.pink, 2);
+    omegaMark(ctx, X(0.45), Y - 17, 13);
+    for (const [u, dy] of [[0.02, 0], [1, -22]]) glow(ctx, OM.pink, 3, () => dot(ctx, X(u), Y + dy, 1.2, '#ffffff'));
+  } };
+
+  // vlieger: zwarte naald met neonranden, delta-vleugels en een gloeiende uitlaat
+  KITES.omegaSpeed = { top: 15, draw(ctx, S, look, K) {
+    const { X, Y } = K, t = omNow(K.t), p = 0.5 + 0.5 * Math.sin(t * 14);
+    const wings = wingPair(ctx, S, K, { u0: 0.42, u1: 0.78, h: 15, color: OM.panel, far: OM.body, lines: 'rgba(56,242,255,0.7)' });
+    // uitlaatgloed achteraan
+    glowBall(ctx, X(1.06), Y - 1.2, 7 + p * 2, 'rgba(255,255,255,0.95)', 'rgba(255,58,216,0)');
+    wings.far();
+    part(ctx, S, poly([X(0.8), Y - 4.3], [X(1.03), Y - 14], [X(1.09), Y - 14], [X(1), Y - 4.3]), OM.panel, { lw: 1 });
+    neon(ctx, [[[X(0.82), Y - 4.6], [X(1.03), Y - 13.6]]], 0.6, OM.pink);
+    const body = poly([X(-0.08), Y - 0.6], [X(0.22), Y - 4.2], [X(0.86), Y - 4.6], [X(1), Y - 5.5], [X(1), Y + 3.2], [X(0.86), Y + 2.6], [X(0.22), Y + 2.6]);
+    part(ctx, S, body, OM.body, { pattern: () => {
+      ctx.fillStyle = OM.panel; ctx.fillRect(X(0.8), Y - 5, X(0.5) - X(0.8), 3);
+      strokes(ctx, 0.4, OM.edge, [[[X(0.5), Y - 5], [X(0.5), Y + 3]], [[X(0.7), Y - 5], [X(0.7), Y + 3]]]);
+    } });
+    neon(ctx, [[[X(0.02), Y - 0.4], [X(0.95), Y - 0.4]]], 0.7);
+    // cockpit met gloeiend vizier
+    const v = ellipsePts(X(0.3), Y - 3.6, 4.6, 1.9, 0, 12);
+    part(ctx, S, v, holo(ctx, X(0.4), Y - 5, X(0.2), Y - 2, 0.95), { lw: 0.9 });
+    omegaMark(ctx, X(0.93), Y - 8.5, 4.6, OM.pink);
+    wings.near();
+  } };
+
+  // raketten rond (0,0), neus naar rechts, straal naar links
+  function omegaRocket(ctx, look, boosting, t) {
+    t = omNow(t);
+    const S = pen(91, t), p = 0.5 + 0.5 * Math.sin(t * 9);
+    if (look.type === 'omegaHold') { // fusiereactor met een blauwe plasmastraal
+      if (boosting) {
+        const L = 32 + Math.sin(t * 40) * 3;
+        const beam = (h, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-16, -h); ctx.lineTo(-16 - L, -h * 0.35); ctx.lineTo(-16 - L, h * 0.35); ctx.lineTo(-16, h); ctx.fill(); };
+        glow(ctx, OM.neon, 5, () => beam(5.5, 'rgba(56,242,255,0.45)'));
+        beam(3.2, 'rgba(120,250,255,0.85)');
+        beam(1.3, '#ffffff');
+        for (let i = 0; i < 3; i++) {
+          const x = -20 - ((t * 60 + i * 11) % 30);
+          ctx.strokeStyle = `rgba(160,250,255,${0.8 - (x + 20) / -40})`; ctx.lineWidth = 0.7;
+          ctx.beginPath(); ctx.ellipse(x, 0, 1.2, 4.5 - ((-x - 20) / 30) * 2, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+      } else glowBall(ctx, -17, 0, 6, `rgba(56,242,255,${0.4 + 0.3 * p})`, 'rgba(56,242,255,0)');
+      part(ctx, S, poly([-11, -5], [-17, -7], [-17, 7], [-11, 5]), OM.panel, { lw: 1 });
+      part(ctx, S, rrect(-12, -7.5, 26, 15, 3.2), OM.body, { pattern: () => {
+        ctx.fillStyle = OM.panel; ctx.fillRect(-12, -7.5, 26, 3.4);
+      } });
+      neon(ctx, [[[-7, -7], [-7, 7]], [[9, -7], [9, 7]]], 0.6);
+      // venster met de kern
+      part(ctx, S, ellipsePts(1, 0.6, 4.4, 4.4, 0, 16), '#0b0d16', { lw: 1 });
+      glowBall(ctx, 1, 0.6, 4 + p, '#ffffff', 'rgba(56,242,255,0.15)');
+      glow(ctx, OM.neon, 3, () => { ctx.strokeStyle = OM.neon; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.ellipse(1, 0.6, 3, 1.2, t * 4, 0, Math.PI * 2); ctx.stroke(); });
+      part(ctx, S, poly([14, -6.6], [23, 0], [14, 6.6]), OM.panel, { lw: 1 });
+      neon(ctx, [[[14.5, -6], [22, 0], [14.5, 6]]], 0.6, OM.pink);
+      omegaMark(ctx, -2.5, -5.6, 3.4);
+      return;
+    }
+    if (look.type === 'omegaOne') { // gevangen sterretje in een kooi
+      const sx = 2, R = 6.5;
+      if (boosting) {
+        const L = 34 + Math.sin(t * 50) * 4;
+        for (const [h, c, l] of [[8, 'rgba(255,58,216,0.45)', 1], [5, 'rgba(255,200,250,0.85)', 0.8], [2.2, '#ffffff', 0.6]]) {
+          ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-6, -h); ctx.quadraticCurveTo(-6 - L * l * 0.5, -h * 1.3, -6 - L * l, 0); ctx.quadraticCurveTo(-6 - L * l * 0.5, h * 1.3, -6, h); ctx.fill();
+        }
+        glow(ctx, OM.pink, 3, () => strokes(ctx, 0.6, '#ffe6fb', Array.from({ length: 6 }, (_, i) => {
+          const a = Math.PI + (i - 2.5) * 0.32 + Math.sin(t * 30 + i) * 0.08, r0 = 9, r1 = 18 + ((t * 80 + i * 7) % 14);
+          return [[-4 + Math.cos(a) * r0, Math.sin(a) * r0], [-4 + Math.cos(a) * r1, Math.sin(a) * r1]];
+        })));
+      }
+      glowBall(ctx, sx, 0, R + 5 + p * 2 + (boosting ? 4 : 0), 'rgba(255,230,250,0.9)', 'rgba(255,58,216,0)');
+      const star = ctx.createRadialGradient(sx - 1.5, -1.5, 0.5, sx, 0, R);
+      star.addColorStop(0, '#ffffff'); star.addColorStop(0.45, '#ffe08a'); star.addColorStop(1, '#ff3ad8');
+      ctx.fillStyle = star; ctx.beginPath(); ctx.arc(sx, 0, R, 0, Math.PI * 2); ctx.fill();
+      // kooi: titanium beugels met neonpunten
+      for (const a of [-0.9, 0, 0.9]) {
+        const pts = [];
+        for (let i = 0; i <= 12; i++) { const b = -Math.PI / 2 + (i / 12) * Math.PI; pts.push([sx + Math.cos(b) * Math.cos(a) * (R + 1.2), Math.sin(b) * (R + 1.2)]); }
+        inkStroke(ctx, pts, 1.3, OM.body);
+      }
+      inkStroke(ctx, ellipsePts(sx, 0, R + 1.2, R + 1.2, 0, 24).concat([[sx + R + 1.2, 0]]), 1.4, OM.body);
+      part(ctx, S, poly([-10, -6], [-5, -8], [-5, 8], [-10, 6]), OM.panel, { lw: 1 });
+      part(ctx, S, poly([9.5, -3], [18, 0], [9.5, 3]), OM.panel, { lw: 1 });
+      neon(ctx, [[[-9.5, -5.6], [-9.5, 5.6]], [[10, -2.6], [17.4, 0], [10, 2.6]]], 0.6, OM.pink);
+      for (const [x, y] of [[sx, -R - 1.2], [sx, R + 1.2]]) glow(ctx, OM.neon, 2, () => dot(ctx, x, y, 0.9, OM.neon));
+      omegaMark(ctx, -7.5, -10.5, 3.6, OM.pink);
+      return;
+    }
+    // omegaShots: railkanon met zes geladen cellen
+    if (boosting) {
+      const k = (t * 3) % 1;
+      glow(ctx, OM.neon, 4, () => {
+        ctx.strokeStyle = `rgba(120,250,255,${1 - k})`; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.ellipse(-18 - k * 14, 0, 2 + k * 3, 5 + k * 9, 0, 0, Math.PI * 2); ctx.stroke();
+      });
+      const zz = [[-14, 0]];
+      for (let i = 1; i <= 6; i++) zz.push([-14 - i * 4, Math.sin(t * 60 + i * 2.3) * 2]);
+      neon(ctx, [zz], 1, OM.neon, 4);
+    }
+    for (const y of [-7.5, 4.5]) {
+      part(ctx, S, rrect(-15, y, 36, 3, 1), OM.panel, { lw: 1 });
+      neon(ctx, [[[-14, y + (y < 0 ? 3 : 0)], [20, y + (y < 0 ? 3 : 0)]]], 0.5);
+    }
+    part(ctx, S, rrect(-10, -4.5, 22, 9, 1.6), OM.body, { lw: 1 });
+    for (let i = 0; i < 6; i++) {
+      const on = (Math.floor(t * 8) + i) % 6 !== 0;
+      ctx.fillStyle = on ? OM.neon : '#1f3340';
+      glow(ctx, OM.neon, on ? 2 : 0, () => ctx.fillRect(-8.5 + i * 3.4, -2, 2.3, 4));
+    }
+    part(ctx, S, curve([21, -7.5], [[26, -7.5], [26, 7.5], [21, 7.5], true]), OM.body, { lw: 1 });
+    omegaMark(ctx, 23, 0, 4.2, OM.pink);
+  }
+
+  // afwerp-bol: donkere energiebol met een neonring en een gloeiende kern
+  function omegaOrb(ctx, x, y, r) {
+    const t = performance.now() / 1000;
+    glowBall(ctx, x, y, r + 3, 'rgba(56,242,255,0.5)', 'rgba(56,242,255,0)');
+    const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 0.3, x, y, r);
+    g.addColorStop(0, '#5a6aa8'); g.addColorStop(1, OM.body);
+    shape(ctx, pen(41), ellipsePts(x, y, r, r, 0, 16), g, { lw: 1 });
+    glowBall(ctx, x, y, r * 0.55, '#ffffff', 'rgba(255,58,216,0.2)');
+    glow(ctx, OM.neon, 2, () => { ctx.strokeStyle = OM.neon; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.3, Math.sin(t * 2 + x) * 0.3, 0, Math.PI * 2); ctx.stroke(); });
+  }
+
+  // lading: kristal, sprongschijf en implosiebom rond (0,0); n = hoeveel er (nog) zijn
+  function omegaPayload(ctx, look, t, n) {
+    t = omNow(t);
+    const S = pen(63, t), p = 0.5 + 0.5 * Math.sin(t * 5);
+    if (look.type === 'omegaCharm') {
+      const bob = Math.sin(t * 3) * 1;
+      glowBall(ctx, 0, bob, 13, `rgba(160,120,255,${0.35 + 0.2 * p})`, 'rgba(160,120,255,0)');
+      const c = poly([0, -11 + bob], [6, -2 + bob], [0, 10 + bob], [-6, -2 + bob]);
+      part(ctx, S, c, holo(ctx, -6, -10, 6, 10, 0.9), { lw: 1, pattern: () => {
+        strokes(ctx, 0.5, 'rgba(255,255,255,0.75)', [[[0, -11 + bob], [0, 10 + bob]], [[-6, -2 + bob], [6, -2 + bob]], [[-6, -2 + bob], [0, 10 + bob]]]);
+      } });
+      // ring met een lichtje dat eromheen draait
+      const tilt = -0.35, a = t * 3;
+      neon(ctx, [ellipsePts(0, bob, 11, 3, tilt, 28).concat([[11 * Math.cos(tilt), bob + 11 * Math.sin(tilt)]])], 0.6, OM.neon, 2);
+      const px = Math.cos(a) * 11, py = Math.sin(a) * 3;
+      glow(ctx, OM.pink, 3, () => dot(ctx, px * Math.cos(tilt) - py * Math.sin(tilt), bob + px * Math.sin(tilt) + py * Math.cos(tilt), 1.3, '#ffffff'));
+      omegaMark(ctx, 0, -2 + bob, 5, '#ffffff');
+      return;
+    }
+    if (look.type === 'omegaTrick') {
+      const k = n ?? 4;
+      // antizwaartekrachtgolven onder de schijf
+      for (let i = 0; i < 3; i++) {
+        const s = ((t * 1.2 + i / 3) % 1);
+        ctx.strokeStyle = `rgba(56,242,255,${0.7 * (1 - s)})`; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.ellipse(0, 4 + s * 7, 6 + s * 5, 1.4 + s, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      part(ctx, S, ellipsePts(0, 1.5, 11, 3.6, 0, 22), OM.body, { lw: 1 });
+      part(ctx, S, curve([-6, 0.5], [[-6, -6], [6, -6], [6, 0.5], true]), OM.panel, { lw: 1 });
+      shape(ctx, S, ellipsePts(-1.5, -2.6, 2.4, 1, 0, 8), 'rgba(255,255,255,0.4)', { ink: false });
+      neon(ctx, [ellipsePts(0, 1.5, 11, 3.6, 0, 26).slice(0, 14)], 0.6, OM.neon, 2);
+      for (let i = 0; i < 4; i++) {
+        const on = i < k, x = -6 + i * 4;
+        glow(ctx, OM.pink, on ? 2 : 0, () => dot(ctx, x, 3.6, 0.9, on ? OM.pink : '#3a2a44'));
+      }
+      omegaMark(ctx, 0, -2.2, 4, OM.neon);
+      return;
+    }
+    if (look.type === 'omegaBoom') {
+      const it = KH.catalog.payload.items.find((i) => i.look === look);
+      const k = n ?? (it && it.count) ?? 3;
+      for (let j = 0; j < k; j++) {
+        const ox = (j - (k - 1) / 2) * 12.5;
+        // ringen die naar binnen gezogen worden
+        const s = ((t * 1.5 + j * 0.3) % 1);
+        ctx.strokeStyle = `rgba(255,58,216,${s})`; ctx.lineWidth = 0.6;
+        ctx.beginPath(); ctx.arc(ox, 1, 6 + (1 - s) * 5, 0, Math.PI * 2); ctx.stroke();
+        const g = ctx.createRadialGradient(ox - 2, -1, 0.4, ox, 1, 5.6);
+        g.addColorStop(0, '#5a6aa8'); g.addColorStop(1, OM.body);
+        shape(ctx, S, ellipsePts(ox, 1, 5.6, 5.6, 0, 16), g, { lw: 1 });
+        neon(ctx, [[[ox - 5.4, 1], [ox + 5.4, 1]]], 0.6, OM.pink, 2);
+        glowBall(ctx, ox, 1, 2.2 + p * 0.6, '#ffffff', 'rgba(255,58,216,0.3)');
+        part(ctx, S, rrect(ox - 1.6, -6.5, 3.2, 2.4, 0.6), OM.panel, { lw: 0.8 });
+        glow(ctx, OM.neon, 2, () => dot(ctx, ox, -7.2, 0.8, Math.sin(t * 12 + j) > 0 ? OM.neon : '#1f3340'));
+      }
+      return;
+    }
+  }
+
   // hangt deze lading nog onder Leeuwtje? (een leeg netje blijft hangen; een opgebruikt trucje of springlading niet)
   const payloadShown = (look, left) => !!look && look.type !== 'none' && !(left === 0 && look.type !== 'net');
   // Lading onder Leeuwtjes buik, aan twee touwtjes. left = hoeveel stuks er nog zijn (afwerpen/trucjes).
@@ -1122,7 +1394,7 @@
     ctx.translate(dx + sway, hy);
     ctx.scale(sc, sc);
     if (look.type === 'net' && left === 0) line(ctx, S, [[-6, -5], [0, 4], [6, -5]], 1); // leeg netje
-    else payloadShape(ctx, look, t, look.type === 'net' || look.type === 'spring' || look.type === 'boom' ? left : undefined);
+    else payloadShape(ctx, look, t, look.type === 'net' || look.type === 'spring' || look.type === 'boom' || look.omega ? left : undefined);
     ctx.restore();
   }
 

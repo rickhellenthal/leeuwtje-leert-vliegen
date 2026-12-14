@@ -34,20 +34,24 @@
     const c = KH.catalog[cat];
     const own = (c.sections && KH.sectionOf(cat, it).own) || [];
     let html = '';
+    // Omega-spullen tellen niet mee bij het vergelijken: zij zitten er altijd bovenuit
+    const normal = c.items.filter((x) => !x.omega);
     for (const st of c.stats) {
       let filled;
       if (own.includes(st.key)) {
-        filled = ownFill(c.items.filter((x) => x.kind === it.kind), st.key, it[st.key]);
+        filled = it.omega ? 10 : ownFill(normal.filter((x) => x.kind === it.kind), st.key, it[st.key]);
       } else {
-        const vals = c.items.map((x) => x[st.key]);
+        const vals = normal.map((x) => x[st.key]);
         const min = Math.min(...vals), max = Math.max(...vals);
         let score = max === min ? 1 : (it[st.key] - min) / (max - min);
         if (st.better === 'low') score = 1 - score;
-        filled = 1 + Math.round(score * 9);
+        filled = Math.max(1, Math.min(10, 1 + Math.round(score * 9)));
       }
       let cells = '';
       for (let b = 0; b < 10; b++) cells += `<i class="${b < filled ? 'on' : ''}"></i>`;
-      html += `<div class="stat"><span>${st.label}</span><div class="stat-bar" style="--fill:${filled}">${cells}</div></div>`;
+      // Omega: neonbalk die over de rand heen straalt, met een Ω erachter
+      if (it.omega) html += `<div class="stat"><span>${st.label}</span><div class="stat-bar omega${filled >= 10 ? ' full' : ''}" style="--fill:${filled}">${cells}</div><b class="omega-tag">Ω</b></div>`;
+      else html += `<div class="stat"><span>${st.label}</span><div class="stat-bar" style="--fill:${filled}">${cells}</div></div>`;
     }
     return html;
   }
@@ -73,7 +77,9 @@
     const out = [];
     for (const sec of KH.sections(cat)) {
       // "geen …" staat bij soorten niet als kaart, maar als knopje bovenaan (zie renderCatalog)
-      const items = c.items.filter((it) => KH.sectionOf(cat, it).key === sec.key && !(c.sections && it.look.type === 'none'));
+      // Omega-spullen staan er pas in als je de Omega-catalogus hebt
+      const items = c.items.filter((it) => KH.sectionOf(cat, it).key === sec.key && !(c.sections && it.look.type === 'none')
+        && (!it.omega || (currentSave && KH.hasBonus(currentSave, 'omega'))));
       // de uitleg neemt de hele linkerbladzijde (twee plekken); null = plek die de uitleg al vult
       const cells = c.sections ? ['desc', null, ...items] : items;
       const parts = Math.ceil(cells.length / 4);
@@ -84,7 +90,7 @@
   // Lading in gewone woorden: wat doet hij?
   function payloadInfo(it) {
     if (it.look.type === 'none') return '';
-    return `<p class="pl-info">🎯 ${it.does}</p>`;
+    return `<p class="pl-info">🎯 ${it.does}</p>` + (it.omega ? '<p class="pl-info omega-line"><b class="omega-tag">Ω</b> Het allerbeste wat er bestaat</p>' : '');
   }
 
   // gekleurd labeltje met de soort (alleen bij categorieën met soorten)
@@ -228,6 +234,20 @@
   }
   const INKC = '#1c140e';
   const MARKET_ART = {
+    // Omega-catalogus: zwart boek uit de toekomst met een gloeiende Ω en neonranden
+    omega: `<svg viewBox="0 0 110 120" class="mk-art-svg">
+      <defs><linearGradient id="omg-holo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38f2ff"/><stop offset="0.5" stop-color="#8c60ff"/><stop offset="1" stop-color="#ff3ad8"/></linearGradient>
+        <filter id="omg-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <g stroke="${INKC}" stroke-width="3" stroke-linejoin="round">
+        <path d="M20 14 L92 8 L98 104 L26 112 Z" fill="#d9dbe6"/>
+        <path d="M14 18 L86 12 L92 108 L20 116 Z" fill="#141826"/>
+        <path d="M14 18 L22 17 L28 115 L20 116 Z" fill="#262d4a"/>
+      </g>
+      <g filter="url(#omg-glow)" fill="none" stroke-linecap="round">
+        <path d="M32 24 L80 20 L85 100 L37 104 Z" stroke="url(#omg-holo)" stroke-width="2.2"/>
+        <text x="58" y="76" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="bold" font-size="44" fill="#38f2ff" stroke="none" transform="rotate(-4 58 62)">Ω</text>
+        <path d="M40 90 L78 87" stroke="#ff3ad8" stroke-width="2"/>
+      </g></svg>`,
     // Schansvijl: een schansmachine. Een metalen schansje op een scharnier, een draaispindel eronder,
     // een groot tandwiel met een slinger en een schaalboogje dat de hoek aangeeft.
     schanshoek: `<svg viewBox="0 0 170 120" class="mk-art-svg">
@@ -557,12 +577,9 @@
           }, 180);
         }, m ? 120 : 350);
       };
-      let lastTier = null;
+      // achter elkaar: eerst alle bronzen, dan zilver, dan goud (zonder lege plekken ertussen)
       for (const m of list) {
         const day = save.medals[m.id];
-        // elke soort (brons, zilver, goud) begint op een nieuwe rij
-        if (lastTier && m.tier !== lastTier) grid.appendChild(Object.assign(document.createElement('i'), { className: 'medal-break' }));
-        lastTier = m.tier;
         const el = document.createElement('button');
         el.type = 'button';
         el.className = `medal ${m.tier}` + (day ? ' got' : '');
@@ -603,8 +620,8 @@
       // [maat, scheefstand in graden, ruimte ervóór (deel van de vrije ruimte op de plank)]: zo staat niets netjes in een rijtje
       const look = { geluk: [0.8, -12, 0.6], vacht: [1.05, 4, 2.2], stroomlijn: [0.6, -6, 0.5], tank: [1.25, 0, 1.6],
         magneet: [0.95, 14, 1.3], kop: [1.05, -4, 0.4], honing: [0.95, 6, 0.8], peper: [0.75, -18, 1.4], staart: [0.85, 0, 0.7],
-        schanshoek: [1.6, 0, 2.4], info: [0.8, 8, 0.9], extrageluk: [0.85, -8, 0.7], extraknal: [0.95, 10, 0.8] };
-      const after = { honing: 0.4, extraknal: 1.1 }; // ruimte achter het laatste spul op de plank
+        schanshoek: [1.6, 0, 2.4], info: [0.8, 8, 0.9], omega: [1.6, -4, 0.5], extrageluk: [0.8, -8, 1], extraknal: [0.85, 10, 0.9] };
+      const after = { kop: 0.4, info: 1.1, extraknal: 0.6 }; // ruimte achter het laatste spul op de plank
       // balk boven de kast: altijd je maanmunten; bij aanwijzen de rekensom  maanmunten − prijs = over
       const bar = $('mk-pricebar');
       const have = save.moon || 0;
@@ -625,10 +642,15 @@
         part('.pb-foot').innerHTML = '';
       };
       idle();
-      const perShelf = Math.ceil(KH.bonusShop.length / 2);
+      // twee grote planken in de kast, en een smal plankje linksboven (shelf: 'top') voor de nieuwste spullen
+      const inCabinet = KH.bonusShop.filter((b) => b.shelf !== 'top');
+      const perShelf = Math.ceil(inCabinet.length / 2);
+      const topShelf = $('mk-topshelf');
+      topShelf.innerHTML = '';
       let shelf = null;
-      KH.bonusShop.forEach((b, i) => {
-        if (i % perShelf === 0) { shelf = document.createElement('div'); shelf.className = 'mk-shelf'; grid.appendChild(shelf); }
+      [...inCabinet, ...KH.bonusShop.filter((b) => b.shelf === 'top')].forEach((b, i) => {
+        if (b.shelf === 'top') shelf = topShelf;
+        else if (i % perShelf === 0) { shelf = document.createElement('div'); shelf.className = 'mk-shelf'; grid.appendChild(shelf); }
         const lvl = KH.bonusLevel(save, b.id), max = b.cost.length;
         const unlock = b.kind === 'unlock';
         const cost = b.cost[lvl];
@@ -870,7 +892,7 @@
       const save = currentSave;
       const c = KH.catalog[cat];
       const card = document.createElement('div');
-      card.className = 'item-card';
+      card.className = 'item-card' + (it.omega ? ' omega' : '');
       const owned = save.owned[cat].includes(it.id);
       // via het bonusbriefje geopend: je kiest hier alleen wat er in het extra vakje gaat
       const extraMode = cat === 'payload' && !!catalogState.only;
