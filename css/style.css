@@ -1438,3 +1438,11 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .meter-buy .mb-buy { background: #7cc443; color: #1e3a0c; border: 3px solid #3d6a1a; }
 .meter-buy .mb-buy:disabled { background: #d9d2c3; color: #8a7d6a; border-color: #b3a68f; box-shadow: none; }
 .meter-buy .mb-cancel { background: #fbf3e2; color: #5a4a3a; border: 3px solid #8a7a66; }
+/* telefoon: Koop / Annuleer in de prijsbalk van de Zwarte Markt (js/ui.js, renderMarket) */
+.mk-pricebar .pb-foot .pb-buy, .mk-pricebar .pb-foot .pb-cancel,
+.mk-pricebar .pb-foot .pb-buy:hover:not(:disabled), .mk-pricebar .pb-foot .pb-cancel:hover:not(:disabled) {
+  padding: 8px 20px 10px; font-size: 22px; font-weight: bold; border-radius: 8px; margin: 0; transform: none;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+}
+.mk-pricebar .pb-foot .pb-buy { background: #7cc443; color: #1e3a0c; border: 3px solid #3d6a1a; }
+.mk-pricebar .pb-foot .pb-cancel { background: #fbf3e2; color: #5a4a3a; border: 3px solid #8a7a66; }

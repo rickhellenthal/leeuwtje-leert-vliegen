@@ -831,8 +831,8 @@
         };
         // loslaten: wolkje vervaagt, en over 3 seconden zegt hij misschien weer iets
         const hide = () => { idle(); hyenaQuiet(); hyenaWait(); };
-        el.onmouseenter = show; el.onmouseleave = hide;
-        thing.onfocus = show; thing.onblur = hide;
+        const touch = document.body.classList.contains('touch');
+        if (!touch) { el.onmouseenter = show; el.onmouseleave = hide; thing.onfocus = show; thing.onblur = hide; }
         thing.title = lvl >= max ? b.name : `${b.name} · 🌙 ${cost}`;
         const buy = () => {
           if (b.id === 'schanshoek' && lvl > 0) return this.openAngleDesk();
@@ -845,7 +845,16 @@
           say(['Hehehe. Goede keus.', 'Niks tegen niemand zeggen, hè?', 'Pak aan. En je hebt mij nooit gezien.'][(i + lvl) % 3]);
           if (b.id === 'schanshoek') this.openAngleDesk();
         };
-        thing.onclick = buy;
+        // telefoon: aantikken = bekijken (de hyena vertelt erover, de prijsbalk rekent), daarna Koop of Annuleer
+        const pick = () => {
+          if (lvl >= max && b.id === 'schanshoek') return this.openAngleDesk();
+          show();
+          if (lvl >= max) return;
+          part('.pb-foot').innerHTML = '<button class="pb-buy">Koop</button><button class="pb-cancel">Annuleer</button>';
+          part('.pb-buy').onclick = (e) => { e.stopPropagation(); idle(); buy(); };
+          part('.pb-cancel').onclick = (e) => { e.stopPropagation(); hide(); };
+        };
+        thing.onclick = touch ? pick : buy;
         const space = (grow) => { const sp = document.createElement('span'); sp.className = 'mk-space'; sp.style.setProperty('--grow', grow); return sp; };
         shelf.appendChild(space(gap));
         shelf.appendChild(el);

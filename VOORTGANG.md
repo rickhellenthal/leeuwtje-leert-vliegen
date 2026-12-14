@@ -151,3 +151,4 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Telefoon en tablet: staand verschijnt 'Draai je telefoon'; liggend schaalt alles mee (de pagina doet alsof het scherm minstens 1280 × 760 is) en zijn er tijdens het vliegen knoppen op het scherm (kantelen, raket, lading, pauze); de eerste aanraking zet het spel schermvullend (js/touch.js)
 - [x] iPhone: na het aanpassen van de paginamaat groeit het spelbeeld mee (Safari meldt dat niet zelf); de toetsenuitleg op het titelscherm is weg op een aanraakscherm
 - [x] Telefoon: een meter-vakje (schans, brandstof) aantikken laat eerst de prijs zien, met de knoppen Koop en Annuleer eronder (op de computer blijft wijzen + klikken)
+- [x] Telefoon, Zwarte Markt: een spul aantikken laat eerst de uitleg van de hyena en de prijs zien, met Koop en Annuleer in de prijsbalk (op de computer blijft wijzen + klikken)
