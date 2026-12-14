@@ -7,6 +7,96 @@
   // Inktlijnen (zoals Leeuwtje): voor de schans en de muntjes
   const INK = '#2a1d14';
 
+  // ---------- hoog in de lucht ----------
+  const SPACE_FROM = 1500, SPACE_FULL = 2800; // (m) de lucht wordt donker vanaf SPACE_FROM, helemaal ruimte op SPACE_FULL
+  // Elke soort: hoogteband (from–to m), vakjes van cell m, kans per vakje, grootte (m) en minimale grootte (px).
+  // draw(ctx, px, t, dir, r): getekend rond (0, 0), px = lengte in pixels, dir = kijkrichting (±1), r = toeval 0..1
+  const SKY_THINGS = [
+    { key: 'zwerm', from: 40, to: 350, cell: 70, chance: 0.28, size: 14, minPx: 26, seed: 1, draw: (ctx, px, t, dir, r) => {
+      // V-formatie van vogeltjes die klapperen
+      ctx.strokeStyle = 'rgba(40,30,25,0.75)'; ctx.lineWidth = Math.max(1.2, px * 0.035); ctx.lineCap = 'round';
+      const n = 5 + Math.floor(r * 4);
+      for (let k = 0; k < n; k++) {
+        const row = Math.ceil(k / 2), side = k % 2 ? 1 : -1;
+        const bx = -dir * row * px * 0.14, by = side * row * px * 0.1;
+        const w = px * 0.08, flap = Math.sin(t * 9 + k) * w * 0.6;
+        ctx.beginPath(); ctx.moveTo(bx - w, by - flap); ctx.quadraticCurveTo(bx - w * 0.4, by - w * 0.2, bx, by); ctx.quadraticCurveTo(bx + w * 0.4, by - w * 0.2, bx + w, by - flap); ctx.stroke();
+      }
+    } },
+    { key: 'zeppelin', from: 250, to: 1100, cell: 320, chance: 0.3, size: 60, minPx: 70, seed: 2, draw: (ctx, px, t, dir) => {
+      ctx.scale(dir, 1);
+      const L = px, H = px * 0.3;
+      ctx.lineWidth = Math.max(1.5, px * 0.015); ctx.strokeStyle = INK;
+      // vinnen achter
+      ctx.fillStyle = '#d7362b';
+      ctx.beginPath(); ctx.moveTo(-L * 0.38, 0); ctx.lineTo(-L * 0.56, -H * 0.75); ctx.lineTo(-L * 0.47, 0); ctx.lineTo(-L * 0.56, H * 0.75); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // ballon
+      const g = ctx.createLinearGradient(0, -H / 2, 0, H / 2); g.addColorStop(0, '#f2f0ea'); g.addColorStop(1, '#a9adb3');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, L / 2, H / 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d7362b'; ctx.fillRect(-L * 0.05, -H / 2 + 1, L * 0.1, H - 2);
+      // gondeltje
+      ctx.fillStyle = '#8a5a35'; ctx.beginPath(); ctx.roundRect(-L * 0.1, H * 0.48, L * 0.2, H * 0.22, 3); ctx.fill(); ctx.stroke();
+      // draaiend propellertje
+      ctx.fillStyle = INK; const p = Math.abs(Math.sin(t * 20)) * H * 0.25 + 1;
+      ctx.fillRect(-L * 0.13, H * 0.59 - p, 2, p * 2);
+    } },
+    { key: 'vliegtuig', from: 700, to: 2000, cell: 260, chance: 0.3, size: 26, minPx: 46, seed: 3, draw: (ctx, px, t, dir, r) => {
+      ctx.scale(dir, 1);
+      const L = px;
+      // condensstreep naar achteren
+      const g = ctx.createLinearGradient(-L * 0.4, 0, -L * 4, 0); g.addColorStop(0, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(-L * 4, -L * 0.04, L * 3.6, L * 0.08);
+      ctx.lineWidth = Math.max(1.2, px * 0.025); ctx.strokeStyle = INK;
+      const col = ['#3a7ad9', '#e0482f', '#f5c03b'][Math.floor(r * 3)];
+      // staart en vleugel
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(-L * 0.4, 0); ctx.lineTo(-L * 0.5, -L * 0.22); ctx.lineTo(-L * 0.36, -L * 0.22); ctx.lineTo(-L * 0.25, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // romp
+      ctx.fillStyle = '#f4efe2'; ctx.beginPath(); ctx.ellipse(0, 0, L * 0.5, L * 0.09, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-L * 0.08, 0); ctx.lineTo(L * 0.1, 0); ctx.lineTo(-L * 0.08, L * 0.28); ctx.lineTo(-L * 0.2, L * 0.28); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // raampjes
+      ctx.fillStyle = '#5ab0d8';
+      for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(L * (0.28 - k * 0.1), -L * 0.02, L * 0.018, 0, Math.PI * 2); ctx.fill(); }
+    } },
+    { key: 'weerballon', from: 1500, to: 2600, cell: 280, chance: 0.28, size: 16, minPx: 30, seed: 4, draw: (ctx, px, t) => {
+      const R = px * 0.35, sway = Math.sin(t * 1.3) * px * 0.04;
+      ctx.lineWidth = Math.max(1, px * 0.03); ctx.strokeStyle = INK;
+      ctx.beginPath(); ctx.moveTo(0, R * 0.9); ctx.lineTo(sway, px * 0.75); ctx.stroke();
+      ctx.fillStyle = '#d97a2b'; ctx.fillRect(sway - px * 0.07, px * 0.75, px * 0.14, px * 0.1); ctx.strokeRect(sway - px * 0.07, px * 0.75, px * 0.14, px * 0.1);
+      const g = ctx.createRadialGradient(-R * 0.3, -R * 0.3, R * 0.1, 0, 0, R); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d8dde3');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } },
+    { key: 'satelliet', from: 2400, to: 99999, cell: 300, chance: 0.3, size: 22, minPx: 44, seed: 5, draw: (ctx, px, t, dir) => {
+      ctx.rotate(t * 0.15 * dir);
+      const L = px;
+      ctx.lineWidth = Math.max(1.2, px * 0.025); ctx.strokeStyle = INK;
+      // zonnepanelen
+      ctx.fillStyle = '#2f5fb8';
+      for (const sx of [-1, 1]) {
+        ctx.fillRect(sx * L * 0.14 + (sx < 0 ? -L * 0.32 : 0), -L * 0.09, L * 0.32, L * 0.18);
+        ctx.strokeRect(sx * L * 0.14 + (sx < 0 ? -L * 0.32 : 0), -L * 0.09, L * 0.32, L * 0.18);
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1;
+      for (let k = 1; k < 4; k++) for (const sx of [-1, 1]) { const x = sx * (L * 0.14 + k * L * 0.08); ctx.beginPath(); ctx.moveTo(x, -L * 0.09); ctx.lineTo(x, L * 0.09); ctx.stroke(); }
+      // lijf met schoteltje
+      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, px * 0.025);
+      ctx.fillStyle = '#e6c25a'; ctx.fillRect(-L * 0.14, -L * 0.12, L * 0.28, L * 0.24); ctx.strokeRect(-L * 0.14, -L * 0.12, L * 0.28, L * 0.24);
+      ctx.fillStyle = '#eee'; ctx.beginPath(); ctx.arc(0, -L * 0.2, L * 0.08, 0, Math.PI); ctx.fill(); ctx.stroke();
+      // knipperlichtje
+      if (Math.sin(t * 4) > 0.6) { ctx.fillStyle = '#ff4040'; ctx.beginPath(); ctx.arc(L * 0.1, L * 0.08, L * 0.03, 0, Math.PI * 2); ctx.fill(); }
+    } },
+    { key: 'ufo', from: 2600, to: 99999, cell: 600, chance: 0.12, size: 22, minPx: 44, seed: 6, draw: (ctx, px, t) => {
+      const L = px; ctx.translate(0, Math.sin(t * 2) * L * 0.06);
+      ctx.lineWidth = Math.max(1.2, px * 0.025); ctx.strokeStyle = INK;
+      ctx.fillStyle = 'rgba(140,230,255,0.75)'; ctx.beginPath(); ctx.ellipse(0, -L * 0.08, L * 0.2, L * 0.18, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#9aa3ad'; ctx.beginPath(); ctx.ellipse(0, 0, L * 0.5, L * 0.12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      for (let k = 0; k < 5; k++) {
+        ctx.fillStyle = Math.sin(t * 6 + k) > 0 ? '#ffe14d' : '#7cc443';
+        ctx.beginPath(); ctx.arc(-L * 0.32 + k * L * 0.16, L * 0.02, L * 0.035, 0, Math.PI * 2); ctx.fill();
+      }
+    } },
+  ];
+
   class Renderer {
     constructor(canvas) {
       this.canvas = canvas;
@@ -28,9 +118,9 @@
     // Camera volgt Leeuwtje en zoomt uit bij hoogte en snelheid.
     updateCamera(f, dt, snap = false) {
       // Laag en langzaam: flink ingezoomd. Hoog of snel: uitzoomen zodat je iets ziet aankomen.
-      const zoom = 1 / (1 + Math.max(0, f.y - 6) / 22 + f.speed / 40);
+      const zoom = 1 / (1 + Math.max(0, f.y - 6) / C.zoomHeight + f.speed / C.zoomSpeed);
       const targetS = C.basePxPerMeter * clamp(zoom, C.minZoom, 1);
-      const k = snap ? 1 : 1 - Math.exp(-dt * 2.5);
+      const k = snap ? 1 : 1 - Math.exp(-dt * (this.cam.s > targetS ? 1.2 : 2.5)); // uitzoomen rustig, inzoomen vlot
       this.cam.s = lerp(this.cam.s, targetS, k);
       const s = this.cam.s;
       const targetX = f.x + (this.W * 0.12) / s;
@@ -52,6 +142,7 @@
       this.drawSky();
       this.drawFarHills();
       this.drawClouds();
+      this.drawSkyThings();
       this.drawNearHills();
       this.drawGround();
       this.drawTrees(f);
@@ -61,6 +152,7 @@
       for (const ob of KH.obstacles) { this.drawObstacle(ob, f); this.drawCracks(ob, f); }
       this.drawPickups(f);
       this.drawParticles(f);
+      this.drawSpeedLines(f);
       this.drawLooseSled(f);
       this.drawDrops(f);
       this.drawLion(f);
@@ -73,17 +165,139 @@
     drawSky() {
       const ctx = this.ctx;
       const alt = clamp(this.cam.y / 600, 0, 1);
+      // nog hoger: de lucht wordt steeds donkerder, tot je in de zwarte ruimte zit
+      const sp = this.spaceAmount();
+      const mix = (a, b) => Math.round(lerp(a, b, sp));
       const g = ctx.createLinearGradient(0, 0, 0, this.H);
-      g.addColorStop(0, `rgb(${lerp(84, 30, alt)},${lerp(170, 60, alt)},${lerp(230, 140, alt)})`);
-      g.addColorStop(1, `rgb(${lerp(255, 120, alt)},${lerp(214, 170, alt)},${lerp(150, 230, alt)})`);
+      g.addColorStop(0, `rgb(${mix(lerp(84, 30, alt), 4)},${mix(lerp(170, 60, alt), 6)},${mix(lerp(230, 140, alt), 22)})`);
+      g.addColorStop(1, `rgb(${mix(lerp(255, 120, alt), 22)},${mix(lerp(214, 170, alt), 30)},${mix(lerp(150, 230, alt), 70)})`);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, this.W, this.H);
+      if (sp > 0) this.drawSpace(sp);
       // zon
       const sunY = this.H * 0.22 + this.cam.y * 0.05;
-      ctx.fillStyle = 'rgba(255,240,180,0.35)';
+      ctx.fillStyle = `rgba(255,240,180,${0.35 * (1 - sp * 0.8)})`; // in de ruimte geen waas om de zon
       ctx.beginPath(); ctx.arc(this.W * 0.78, sunY, 70, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff3c4';
       ctx.beginPath(); ctx.arc(this.W * 0.78, sunY, 42, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Windstrepen bij hoge snelheid: korte witte streepjes die vast in de lucht hangen en langs je flitsen.
+    // Hoe sneller de wereld over het scherm schuift (px/s), hoe langer en duidelijker.
+    drawSpeedLines(f) {
+      if (f.phase !== 'air') return;
+      const s = this.cam.s, v = f.speed;
+      const pxPerSec = v * s;
+      const a = clamp((pxPerSec - 600) / 1400, 0, 1) * 0.45;
+      if (a <= 0.01) return;
+      const ctx = this.ctx;
+      const cell = 2 ** Math.round(Math.log2(130 / s)); // ± één streepje per 130 px, vast in de wereld
+      const dx = f.vx / v, dy = f.vy / v;
+      const len = Math.min(pxPerSec * 0.07, 260); // zoveel als je in 70 ms aflegt
+      const xMin = this.cam.x - this.W / 2 / s, xMax = this.cam.x + this.W / 2 / s;
+      const yMin = Math.max(1, this.cam.y - this.H / 2 / s), yMax = this.cam.y + this.H / 2 / s;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 1.6;
+      for (let i = Math.floor(xMin / cell); i <= Math.ceil(xMax / cell); i++) {
+        for (let j = Math.floor(yMin / cell); j <= Math.ceil(yMax / cell); j++) {
+          const h = hash(i * 12.9 + j * 78.2);
+          if (h < 0.55) continue;
+          const x = this.sx((i + hash(i * 3.7 + j)) * cell), y = this.sy((j + hash(i + j * 4.1)) * cell);
+          ctx.strokeStyle = `rgba(255,255,255,${a * (0.5 + h * 0.5)})`;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - dx * len, y + dy * len); ctx.stroke();
+        }
+      }
+    }
+
+    // 0 = gewone lucht, 1 = de ruimte. Begint op SPACE_FROM meter, helemaal zwart op SPACE_FULL.
+    spaceAmount() { return clamp((this.cam.y - SPACE_FROM) / (SPACE_FULL - SPACE_FROM), 0, 1); }
+
+    // Sterren, maan en een ringplaneet. Ze staan heel ver weg, dus ze schuiven maar een klein beetje mee.
+    drawSpace(sp) {
+      const ctx = this.ctx;
+      const t = performance.now() / 1000;
+      const TW = 900, TH = 700; // sterrentegel die zich herhaalt
+      const offX = ((this.cam.x * 0.04) % TW + TW) % TW, offY = ((-this.cam.y * 0.04) % TH + TH) % TH;
+      const starA = clamp((sp - 0.25) / 0.5, 0, 1);
+      if (starA > 0) {
+        for (let tx = -1; tx * TW - offX < this.W; tx++) {
+          for (let ty = -1; ty * TH - offY < this.H; ty++) {
+            for (let i = 0; i < 110; i++) {
+              const x = tx * TW - offX + hash(i * 1.7) * TW, y = ty * TH - offY + hash(i * 2.9 + 4) * TH;
+              if (x < -4 || x > this.W + 4 || y < -4 || y > this.H + 4) continue;
+              const big = hash(i * 5.3) > 0.9;
+              const tw = 0.6 + 0.4 * Math.sin(t * (1 + hash(i) * 3) + i); // twinkelen
+              ctx.fillStyle = `rgba(255,${big ? 240 : 255},${big ? 200 : 255},${starA * tw})`;
+              const r = big ? 1.8 : 0.7 + hash(i * 9.1) * 0.8;
+              ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+              if (big) { ctx.fillRect(x - r * 2.5, y - 0.4, r * 5, 0.8); ctx.fillRect(x - 0.4, y - r * 2.5, 0.8, r * 5); }
+            }
+          }
+        }
+      }
+      const pa = clamp((sp - 0.5) / 0.4, 0, 1);
+      if (pa <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = pa;
+      // maan (met kraters), links boven
+      // (maan en planeet schuiven heel langzaam mee en komen na een tijdje aan de andere kant terug)
+      const mxw = ((this.W * 0.38 - this.cam.x * 0.01) % (this.W * 1.4) + this.W * 1.4) % (this.W * 1.4) - this.W * 0.2;
+      const my = this.H * 0.2 + (this.cam.y - SPACE_FULL) * 0.02;
+      ctx.fillStyle = '#e8e4d6'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(mxw, my, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#c9c3b0';
+      for (const [dx, dy, r] of [[-10, -8, 7], [12, 4, 9], [-4, 14, 5], [8, -16, 4]]) { ctx.beginPath(); ctx.arc(mxw + dx, my + dy, r, 0, Math.PI * 2); ctx.fill(); }
+      // ringplaneet, rechts onder de zon
+      const px = ((this.W * 0.62 - this.cam.x * 0.015) % (this.W * 1.5) + this.W * 1.5) % (this.W * 1.5) - this.W * 0.25;
+      const py = this.H * 0.58 + (this.cam.y - SPACE_FULL) * 0.03;
+      ctx.save(); ctx.translate(px, py); ctx.rotate(-0.35);
+      ctx.strokeStyle = '#d9b77a'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.ellipse(0, 0, 58, 14, 0, Math.PI, Math.PI * 2); ctx.stroke(); // achterkant ring
+      ctx.fillStyle = '#e39a5a'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(160,80,40,0.45)'; ctx.fillRect(-29, -6, 58, 5); ctx.fillRect(-27, 6, 54, 4);
+      ctx.strokeStyle = '#d9b77a'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.ellipse(0, 0, 58, 14, 0, 0, Math.PI); ctx.stroke(); // voorkant ring
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // Dingen die je pas ziet als je hoog komt. Elke soort hangt in zijn eigen hoogteband, vast in de wereld
+    // (zoals de wolken), in vakjes van cell meter waarvan een deel iets bevat.
+    drawSkyThings() {
+      const ctx = this.ctx;
+      const s = this.cam.s;
+      const t = performance.now() / 1000;
+      const xMin = this.cam.x - this.W / 2 / s, xMax = this.cam.x + this.W / 2 / s;
+      const yMin = this.cam.y - this.H / 2 / s, yMax = this.cam.y + this.H / 2 / s;
+      for (const L of SKY_THINGS) {
+        if (yMax < L.from || yMin > L.to) continue;
+        const pad = L.size * 1.5;
+        const i0 = Math.floor((xMin - pad) / L.cell), i1 = Math.ceil((xMax + pad) / L.cell);
+        const j0 = Math.floor((Math.max(yMin, L.from) - pad - L.from) / L.cell), j1 = Math.ceil((Math.min(yMax, L.to) + pad - L.from) / L.cell);
+        if ((i1 - i0) * (j1 - j0) > 4000) continue; // veel te ver uitgezoomd: overslaan
+        for (let j = Math.max(0, j0); j <= j1; j++) {
+          for (let i = i0; i <= i1; i++) {
+            const seed = i * 17.3 + j * 31.7 + L.seed;
+            if (hash(seed) > L.chance) continue;
+            const wx = (i + 0.15 + hash(seed + 1) * 0.7) * L.cell, wy = L.from + (j + 0.15 + hash(seed + 2) * 0.7) * L.cell;
+            if (wy > L.to) continue;
+            // aan de randen van de band dunnen ze uit (fade), zodat ze niet ineens ophouden
+            const edge = Math.min(wy - L.from, L.to - wy) / (L.cell * 0.8);
+            const a = clamp(edge, 0, 1);
+            if (a <= 0) continue;
+            const x = this.sx(wx), y = this.sy(wy);
+            const px = Math.max(L.minPx, L.size * s); // grootte in pixels
+            if (x < -px * 2 || x > this.W + px * 2 || y < -px || y > this.H + px) continue;
+            ctx.save();
+            ctx.globalAlpha = a;
+            ctx.translate(x, y);
+            const dir = hash(seed + 3) < 0.5 ? -1 : 1; // welke kant hij op kijkt
+            L.draw(ctx, px, t + hash(seed + 4) * 10, dir, hash(seed + 5));
+            ctx.restore();
+          }
+        }
+      }
     }
 
     // Waar de voet van een heuvellaag op het scherm ligt. Hoe hoger Leeuwtje, hoe verder de horizon
@@ -132,7 +346,11 @@
         }
       }
     }
-    drawFarHills() { this.drawHillLayer(0.6, this.hillBase(0.08, 0.34, 120), 0, 520, 190, 'rgba(150,120,170,0.55)', 10, true); }
+    drawFarHills() {
+      const sp = this.spaceAmount(); // vanuit de ruimte zijn de bergen ver weg en donker
+      const col = `rgba(${Math.round(lerp(150, 55, sp))},${Math.round(lerp(120, 60, sp))},${Math.round(lerp(170, 105, sp))},0.55)`;
+      this.drawHillLayer(0.6, this.hillBase(0.08, 0.34, 120), 0, 520, 190, col, 10, true);
+    }
     // Heuvels vlakbij: savanne bruin, oase lichte duinen, op zee verdwijnen ze langzaam
     drawNearHills() {
       const x = this.cam.x, z = KH.zones;
@@ -142,21 +360,41 @@
       this.drawHillLayer(2.2, this.hillBase(0.2, 0.42, 45), 0, 260, 120, `rgba(${r | 0},${g | 0},${b | 0},${0.75 * (1 - zee)})`, 50, false);
     }
 
+    // Wolken staan vast in de wereld (geen parallax): zo zie je altijd hoe hard je gaat, ook hoog in de lucht.
+    // Een raster van vakjes (CLOUD_CELL m) met in een deel ervan een wolk, op elke hoogte vanaf CLOUD_MIN_Y.
+    // Uitgezoomd tekenen we alleen elk 2e/4e/… vakje: dezelfde wolken blijven staan, er vallen er alleen wat weg.
+    // Wolken op die "grove" vakjes (deelbaar door 2, 4, 8, …) zijn ook groter, dus uitgezoomd zie je de grote.
     drawClouds() {
       const ctx = this.ctx;
       const s = this.cam.s;
-      const spacing = 140;
-      const xMin = this.cam.x - this.W / 2 / s - 100, xMax = this.cam.x + this.W / 2 / s + 100;
-      ctx.fillStyle = 'rgba(255,255,255,0.8)';
-      for (let i = Math.floor(xMin / spacing); i <= Math.ceil(xMax / spacing); i++) {
-        for (let layer = 0; layer < 3; layer++) {
-          const r = hash(i * 3 + layer);
-          if (r < 0.45) continue;
-          const wx = i * spacing + hash(i + layer * 7) * spacing;
-          const wy = 60 + layer * 180 + hash(i * 5 + layer) * 140;
-          const size = (16 + r * 24) * s;
+      const CELL = 16, MIN_Y = 14;
+      const tz = (n) => { if (n === 0) return 12; let z = 0; n = Math.abs(n); while (n % 2 === 0 && z < 12) { n /= 2; z++; } return z; };
+      // q = hoeveel keer we moeten halveren voor ± één wolk per 180 px. Niet in sprongen: de wolken die er
+      // bij de volgende halvering af gaan (level == base) vervagen al geleidelijk terwijl je uitzoomt.
+      const q = clamp(Math.log2(180 / (CELL * s)), 0, 12);
+      const base = Math.floor(q), fade = 1 - (q - base);
+      const step = 2 ** base;
+      const span = CELL * step;
+      const xMin = this.cam.x - this.W / 2 / s - 60, xMax = this.cam.x + this.W / 2 / s + 60;
+      const yMax = this.cam.y + this.H / 2 / s + 30, yMin = Math.max(MIN_Y, this.cam.y - this.H / 2 / s - 30);
+      if (yMax < MIN_Y) return;
+      const i0 = Math.floor(xMin / span) * step, i1 = Math.ceil(xMax / span) * step;
+      const j0 = Math.floor((yMin - MIN_Y) / span) * step, j1 = Math.ceil((yMax - MIN_Y) / span) * step;
+      for (let j = Math.max(0, j0); j <= j1; j += step) {
+        for (let i = i0; i <= i1; i += step) {
+          const r = hash(i * 7.31 + j * 13.17);
+          if (r < 0.8) continue; // ± een op de vijf vakjes
+          const wx = (i + hash(i * 3.1 + j * 1.7)) * CELL;
+          const wy = MIN_Y + (j + hash(i * 1.3 + j * 5.9)) * CELL;
+          const level = Math.min(tz(i), tz(j), 8);
+          // laag bij de grond blijven ze klein; de grote wolken hangen hoger
+          const sizeM = Math.min((4 + (r - 0.8) * 30) * Math.pow(1.6, level), 4 + wy * 0.25);
+          const size = Math.max(3, sizeM * s);
           const x = this.sx(wx), y = this.sy(wy);
-          if (y < -size || y > this.H + size) continue;
+          if (x < -size * 2 || x > this.W + size * 2 || y < -size || y > this.H + size) continue;
+          const thin = (1 - clamp((wy - 1700) / 800, 0, 1)) * (level > base ? 1 : fade); // richting de ruimte verdwijnen de wolken
+          if (thin <= 0) continue;
+          ctx.fillStyle = `rgba(255,255,255,${(0.55 + hash(i + j * 3.3) * 0.35) * thin})`;
           ctx.beginPath();
           ctx.ellipse(x, y, size, size * 0.4, 0, 0, Math.PI * 2);
           ctx.ellipse(x - size * 0.45, y + size * 0.05, size * 0.5, size * 0.3, 0, 0, Math.PI * 2);

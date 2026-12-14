@@ -5,6 +5,8 @@
   const R = C.lionRadius; // middelpunt → buik
   const rand = (a, b) => a + Math.random() * (b - a);
   const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  // Meldingen als je voor het eerst in een vlucht zo hoog komt (hoort bij de hoogtebanden in draw.js)
+  const ALTITUDE_MSGS = [[2000, 'Hoger dan de vliegtuigen!'], [2600, 'Je bent in de ruimte!']];
 
   // Schans als één grote savanneberg: het HOOGTE-deel gaat loodrecht langs de wand naar beneden,
   // dan een korte scherpe bocht, dan het LENGTE-deel als kom die aan het eind omhoog krult
@@ -439,6 +441,10 @@
       if (-this.x > s.backX) {
         if (s.backX < 15 && -this.x >= 15) this.messages.push({ text: 'Achteruit?!', life: 1.4, big: true });
         s.backX = -this.x;
+      }
+      // hoogterecords onderweg even melden (één keer per vlucht)
+      for (const [h, text] of ALTITUDE_MSGS) {
+        if (s.maxY < h && this.height >= h) this.messages.push({ text, life: 2.5, big: true });
       }
       s.maxY = Math.max(s.maxY, this.height);
       s.maxSpeed = Math.max(s.maxSpeed, this.speed);

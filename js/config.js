@@ -6,7 +6,11 @@ KH.config = {
   timeScale: 1.2,        // het spel loopt iets sneller dan de klok
   physicsStep: 1 / 120,  // vaste tijdstap voor de natuurkunde
   basePxPerMeter: 42,    // inzoomniveau als Leeuwtje laag en langzaam vliegt (≈ 20 m schermhoogte)
-  minZoom: 0.05,
+  // Uitzoomen bij hoogte en snelheid. Niet te ver: Leeuwtje blijft op het scherm even groot, dus als
+  // de wereld te klein wordt lijkt het alsof je langzaam gaat (zelfs op 400 km/u).
+  minZoom: 0.2,          // verder dan dit zoomt de camera nooit uit (× basePxPerMeter)
+  zoomHeight: 90,        // hoe sterk hoogte uitzoomt: zoom = 1 / (1 + hoogte/zoomHeight + snelheid/zoomSpeed)
+  zoomSpeed: 160,        // hoe sterk snelheid (m/s) uitzoomt (hoger = minder)
   lionMeters: 3,         // hoe lang Leeuwtje getekend wordt (m)
   // Welk ontwerp van Leeuwtje: klassiek | knuffel | avonturier | pluizig | schetsboek | houtskool | waterverf | jager | stoer | tiener | piloot (zie ontwerpen.html).
   // Proberen zonder iets aan te passen: index.html?leeuw=knuffel
