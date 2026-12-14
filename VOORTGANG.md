@@ -145,3 +145,4 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Werkplaats zonder bonusuitrusting: het grote papier ligt in het midden van het scherm (met bonusuitrusting blijft het bovenaan, met het briefje eronder)
 - [x] Kantelen: met de pijltjes vast draai je altijd door, ook over de kop (de luchtstroom duwt je neus pas terug als je loslaat)
 - [x] 'Geen zuurstof, je raket sputtert' is weg: elke raket duwt nu tot aan de maan door (eerst hielden de meeste raketten boven 1800–2500 m op)
+- [x] Ruimtehelm: zodra "Je bent in de ruimte!" in beeld komt (2600 m) zakt er een glazen helm met kraag over Leeuwtjes kop, onder 2400 m gaat hij weer af

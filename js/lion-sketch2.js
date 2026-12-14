@@ -146,6 +146,21 @@
       }
     }
 
+    // ruimtehelm: een glazen bol om de kop met een metalen kraag. o.helmet (0..1): hij zakt van boven over de kop
+    if (o.helmet > 0) {
+      const h = Math.max(0, Math.min(1, o.helmet));
+      const drop = -(1 - h) * hr * 2.6; // nog boven de kop, en zakt er dan op
+      const cx = hx + hr * 0.2, cy = hy - hr * 0.05 + drop, r = hr * 1.62;
+      // kraag om de nek
+      shape(ctx, S, ellipsePts(cx - r * 0.2, cy + r * 0.86, r * 0.62, r * 0.17, -0.12, 16), '#c9d1db', { lw: lw * 0.9 });
+      line(ctx, S, [[cx - r * 0.7, cy + r * 0.88], [cx + r * 0.25, cy + r * 0.78]], lw * 0.5);
+      // glas: lichtblauw en doorzichtig, met een witte glans
+      shape(ctx, S, ellipsePts(cx, cy, r, r * 0.94, 0, 26), 'rgba(185,225,255,0.28)', { lw: lw * 1.1 });
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = lw * 1.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.78, Math.PI * 1.12, Math.PI * 1.42); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx - r * 0.5, cy - r * 0.18, lw * 0.9, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill();
+    }
+
     P.drawWings(ctx, o.wings, t, false);
   }
 

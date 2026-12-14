@@ -8,6 +8,7 @@
   const INK = '#2a1d14';
 
   // ---------- hoog in de lucht ----------
+  const HELMET_ON = 2600, HELMET_OFF = 2400; // (m) ruimtehelm op (tegelijk met 'Je bent in de ruimte!', zie flight.js) / weer af
   const SPACE_FROM = 1500, SPACE_FULL = 2800; // (m) de lucht wordt donker vanaf SPACE_FROM, helemaal ruimte op SPACE_FULL
   // Elke soort: hoogteband (from–to m), vakjes van cell m, kans per vakje, grootte (m) en minimale grootte (px).
   // draw(ctx, px, t, dir, r): getekend rond (0, 0), px = lengte in pixels, dir = kijkrichting (±1), r = toeval 0..1
@@ -1669,6 +1670,7 @@
         fast: f.speed > 30,
         crashed: f.crashed,
         goggles: this.goggleOn(f),
+        helmet: this.helmetOn(f),
       });
       ctx.restore();
       this.drawWingTrail(f, lx, ly, pvx, pvy, k);
@@ -1686,6 +1688,17 @@
       const dt = Math.max(0, Math.min(0.1, f.time - g.t));
       g.t = f.time;
       g.v = Math.max(0, Math.min(1, g.v + (g.on ? 1 : -1) * dt / 0.25));
+      return g.v * g.v * (3 - 2 * g.v); // zacht in en uit
+    }
+
+    // Ruimtehelm: hoog in de lucht (waar het donker wordt) zet Leeuwtje hem op, een stuk lager gaat hij weer af.
+    helmetOn(f) {
+      const g = this._helmet && this._helmet.f === f ? this._helmet : (this._helmet = { f, v: 0, on: false, t: f.time });
+      if (f.height > HELMET_ON) g.on = true;
+      else if (f.height < HELMET_OFF) g.on = false;
+      const dt = Math.max(0, Math.min(0.1, f.time - g.t));
+      g.t = f.time;
+      g.v = Math.max(0, Math.min(1, g.v + (g.on ? 1 : -1) * dt / 0.45));
       return g.v * g.v * (3 - 2 * g.v); // zacht in en uit
     }
 
