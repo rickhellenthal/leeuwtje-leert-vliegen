@@ -32,6 +32,7 @@ KH.config = {
   stallAngle: 0.42,      // rad: boven deze invalshoek neemt de lift af (overtrekken)
   inducedDrag: 0.02,     // extra weerstand als je schuin tegen de wind in hangt
   stallDrag: 0.01,       // extra weerstand per radiaal voorbij de overtrekhoek (je remt hard af)
+  stallMaxBrake: 90,     // (m/s²) zo hard remmen schuin hangen en overtrekken hooguit af: snel, maar niet ineens stil
   cruiseDrag: 0.5,       // onder de topsnelheid van je vlieger: zoveel × de gewone luchtweerstand (je houdt je vaart)
   moonHeight: 5000,      // (m) daar hangt de onderkant van de maan: alleen met de Omega-supernova kom je er
   moonRadius: 6000,      // (m) de maan is reusachtig: van onderen zie je hem als een grijze, gebolde hemel

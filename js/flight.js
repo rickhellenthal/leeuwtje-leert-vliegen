@@ -309,8 +309,9 @@
         const sinA = Math.sin(aoa);
         const induced = C.inducedDrag * sinA * sinA * (0.3 + wl * 25) * liftShare * liftShare;
         const stall = abs > C.stallAngle ? C.stallDrag * (abs - C.stallAngle) : 0; // overtrokken = flink afremmen
-        const cd = (parasite + induced + stall) * (1 - this.bonus.stroomlijn);
-        const drag = cd * speed * speed;
+        // schuin of dwars in de wind (oversturen) remt hard, maar begrensd: je remt flink af, je staat niet ineens stil
+        const keep = 1 - this.bonus.stroomlijn;
+        const drag = parasite * keep * speed * speed + Math.min((induced + stall) * keep * speed * speed, C.stallMaxBrake);
         ax -= (avx / speed) * drag;
         ay -= (this.vy / speed) * drag;
       }
