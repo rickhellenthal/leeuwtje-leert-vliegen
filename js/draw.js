@@ -1540,8 +1540,12 @@
       KH.drawLionCentered(ctx, {
         t: f.time,
         ...f.looks,
-        payload: f.phase === 'air' ? f.looks.payload : null, // op de schans zit de slee in de weg
-        payloadLeft: f.payload.count ? f.payloadLeft : undefined,
+        // lading onder de buik: eerst je gewone lading, daarna die uit de extra vakjes (op de schans zit de slee in de weg)
+        payloads: f.phase !== 'air' ? null : [
+          { look: f.looks.payload, left: f.payload.count ? f.payloadLeft : undefined },
+          f.extraCharm && { look: f.extraCharm.look },
+          f.extraBoom && { look: f.extraBoom.look, left: f.extraBoomLeft },
+        ].filter(Boolean),
         chuteOpen: f.chuteT > 0,
         boosting: f.boosting,
         fast: f.speed > 30,
@@ -2028,8 +2032,7 @@
         ctx.font = '16px system-ui, sans-serif';
         ctx.fillStyle = '#fff';
         ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.4)';
-        const how = { hold: 'spatie vasthouden = raket', toggle: 'spatie = raket aan/uit', oneshot: 'spatie = raket aansteken (eenmalig)', shots: 'spatie = knal (4×)' }[f.rocketKind];
-        let tip = f.rocket.thrust > 0 ? `← → kantelen   ·   ${how}` : '← → kantelen (neus iets omhoog = zweven)';
+        let tip = f.rocket.thrust > 0 ? '← → kantelen   ·   spatie = raket' : '← → kantelen (neus iets omhoog = zweven)';
         if (f.payload.kind === 'drop' || f.payload.kind === 'trick') tip += '   ·   Shift = lading';
         ctx.strokeText(tip, this.W / 2, this.H - 30);
         ctx.fillText(tip, this.W / 2, this.H - 30);

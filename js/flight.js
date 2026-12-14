@@ -125,16 +125,6 @@
 
     get speed() { return Math.hypot(this.vx, this.vy); }
     get height() { return Math.max(0, this.y - R); } // hoogte van de buik boven de grond
-    // Gewicht van de lading: Leeuwtje wordt zwaarder, dus lift, weerstand en raket werken minder hard.
-    // Afgeworpen lading maakt hem weer lichter.
-    get mass() {
-      const p = this.payload;
-      let m = 1;
-      if (p.weight) m += p.weight * (p.kind === 'drop' || p.kind === 'boom' ? this.payloadLeft / p.count : 1);
-      if (this.extraCharm) m += this.extraCharm.weight || 0;
-      if (this.extraBoom) m += (this.extraBoom.weight || 0) * (this.extraBoomLeft / this.extraBoom.count);
-      return m;
-    }
     // werkt dit gelukspakje-effect (gewone lading of het extra vakje)?
     hasCharm(fx) { return this.payload.effect === fx || (!!this.extraCharm && this.extraCharm.effect === fx); }
 
@@ -231,8 +221,8 @@
       // turbosnoepje: een paar tellen een flinke duw vooruit
       if (this.turboT > 0) {
         this.turboT -= dt;
-        ax += (Math.cos(this.angle) * 35) / this.mass;
-        ay += (Math.sin(this.angle) * 35) / this.mass;
+        ax += Math.cos(this.angle) * 35;
+        ay += Math.sin(this.angle) * 35;
         if (Math.random() < 0.6) this.spawnSparkle(this.x - Math.cos(this.angle) * 2, this.y - Math.sin(this.angle) * 2, Math.random() < 0.5 ? '#ff6fb5' : '#7fd0e8', 1);
       }
 
@@ -245,10 +235,9 @@
         let cl;
         if (abs < C.stallAngle) cl = Math.sin(2 * aoa);
         else cl = Math.sign(aoa) * Math.sin(2 * C.stallAngle) * Math.max(0, 1 - (abs - C.stallAngle) / 0.7);
-        const m = this.mass;
         const wl = this.wings.lift * (this.wings.look.type === 'none' ? 1 : C.liftScale * (1 + this.bonus.honing)); // vliegers dragen echt (honing: nog beter)
         // begrensd: een vlieger buigt je baan, maar rukt je niet ineens de lucht in
-        const rawLift = (wl * speed * speed * cl) / m;
+        const rawLift = wl * speed * speed * cl;
         const lift = Math.sign(rawLift) * Math.min(Math.abs(rawLift), C.maxLoad * g);
         // dunne lucht: hoog in de lucht draagt je vlieger steeds minder, dus je zakt vanzelf weer
         const thin = 1 / (1 + (this.height / C.thinAirHeight) ** 2);
@@ -265,7 +254,7 @@
         const induced = C.inducedDrag * sinA * sinA * (0.3 + wl * 25) * liftShare * liftShare;
         const stall = abs > C.stallAngle ? C.stallDrag * (abs - C.stallAngle) : 0; // overtrokken = flink afremmen
         const cd = (parasite + induced + stall) * (1 - this.bonus.stroomlijn);
-        const drag = (cd * speed * speed) / m;
+        const drag = cd * speed * speed;
         ax -= (avx / speed) * drag;
         ay -= (this.vy / speed) * drag;
       }
@@ -273,7 +262,7 @@
       // Raket
       this.stepRocket(dt, input, canControl);
       if (this.boosting) {
-        const th = (this.rocket.thrust * (1 + this.bonus.peper)) / this.mass;
+        const th = this.rocket.thrust * (1 + this.bonus.peper);
         ax += Math.cos(this.angle) * th;
         ay += Math.sin(this.angle) * th;
         if (Math.random() < (this.rocketKind === 'shots' ? 1 : 0.7)) this.spawnFlame();

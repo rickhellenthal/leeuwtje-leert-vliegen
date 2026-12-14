@@ -976,7 +976,6 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .item-card.clickable { cursor: pointer; }
 /* lading: wat hij doet en hoe zwaar hij is */
 .pl-info { margin: 1px 0; font-size: 12.5px; line-height: 1.3; color: #3a2e22; }
-.pl-weight { color: #6a4a2a; }
 .slot-body .pl-info { font-size: 11.5px; }
 .sec-desc .sec-note { font-size: 15px; padding: 8px 10px; border-left: 4px solid var(--kc); background: rgba(122,90,42,0.08); }
 
@@ -1179,4 +1178,4 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
   100% { filter: drop-shadow(0 5px 3px rgba(0,0,0,0.7)); }
 }
 @keyframes mk-ring { from { width: 20px; height: 20px; opacity: 1; } to { width: 180px; height: 180px; opacity: 0; } }
-.item-card.in-extra { opacity: 0.75; }
+.item-card.in-extra { background: rgba(124,196,67,0.16); border-color: #3e3328; } /* zit in je extra vakje: groen, net als uitgerust */

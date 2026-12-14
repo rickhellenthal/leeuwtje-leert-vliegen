@@ -256,7 +256,8 @@
     const design = KH.lionDesigns[KH.config.lionDesign] || KH.lionDesigns.klassiek;
     design.draw(ctx, o);
     // lading hangt onder de buik (alleen als hij meegegeven is: in de lucht)
-    if (o.payload && KH.lionParts.drawPayload) KH.lionParts.drawPayload(ctx, o.payload, o.t || 0, o.payloadLeft);
+    if (o.payloads && KH.lionParts.drawPayloads) KH.lionParts.drawPayloads(ctx, o.payloads, o.t || 0);
+    else if (o.payload && KH.lionParts.drawPayload) KH.lionParts.drawPayload(ctx, o.payload, o.t || 0, o.payloadLeft);
     if (o.chuteOpen && KH.lionParts.drawChuteOpen) KH.lionParts.drawChuteOpen(ctx, o.t || 0);
   };
 

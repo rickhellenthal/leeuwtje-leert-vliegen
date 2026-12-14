@@ -57,7 +57,7 @@
     sled: 'Hiermee glijd je de schans af. Glijders gaan harder, springers wippen je schuiner omhoog. Van de schans af vliegt de slee weg.',
     wings: 'Hiermee zweeft Leeuwtje. Zwevers houden je lang in de lucht; snelvliegers snijden door de lucht en houden je vaart.',
     rocket: 'Je raket bedien je met spatie. Er zijn drie soorten: doorbranders, eenmalers en knallers. Kracht = hoe hard hij duwt, totale duw = wat je met een volle tank bij elkaar krijgt.',
-    payload: 'Iets om mee te nemen. Afwerpen en trucjes met Shift (of E); gelukspakjes werken vanzelf en springladingen ontploffen als je ergens tegenaan knalt. Lading weegt wel wat.',
+    payload: 'Iets om mee te nemen. Afwerpen en trucjes met Shift (of E); gelukspakjes werken vanzelf en springladingen ontploffen als je ergens tegenaan knalt.',
   };
 
   // Een catalogus loopt per soort (sectie): elke soort begint op een eigen opengeslagen boek.
@@ -81,19 +81,11 @@
     }
     return out;
   }
-  // Lading in gewone woorden: wat doet hij, en hoeveel trager maakt het gewicht je?
-  function payloadWeight(it) {
-    if (it.weight <= 0.03) return { label: 'Heel licht', text: 'merk je bijna niet' };
-    if (it.weight <= 0.08) return { label: 'Licht', text: 'een beetje trager' };
-    if (it.weight <= 0.15) return { label: 'Middelzwaar', text: 'wat trager' };
-    return { label: 'Zwaar', text: 'flink trager' };
-  }
+  // Lading in gewone woorden: wat doet hij?
   function payloadInfo(it) {
     if (it.look.type === 'none') return '';
-    const w = payloadWeight(it);
-    return `<p class="pl-info">🎯 ${it.does}</p><p class="pl-info pl-weight">⚖️ <b>${w.label}</b>: ${w.text}</p>`;
+    return `<p class="pl-info">🎯 ${it.does}</p>`;
   }
-  KH.payloadWeight = payloadWeight;
 
   // gekleurd labeltje met de soort (alleen bij categorieën met soorten)
   function kindBadge(cat, it) {
@@ -332,7 +324,7 @@
         box.dataset.hint = `${CAT_HINT[cat]} Klik om de catalogus te openen.`;
         box.dataset.hintItemName = it.name + (c.sections && it.look.type !== 'none' ? ` · ${sec.label}` : '');
         box.dataset.hintItem = it.desc + (sec.how && it.look.type !== 'none' ? ` (${sec.how}.)` : '')
-          + (cat === 'payload' && it.look.type !== 'none' ? ` ${it.does} ${payloadWeight(it).label}: ${payloadWeight(it).text}.` : '');
+          + (cat === 'payload' && it.look.type !== 'none' ? ` ${it.does}` : '');
         box.innerHTML = `<canvas class="item-pic slot-pic" data-cat="${cat}" data-id="${it.id}"></canvas>
           <div class="slot-body"><span class="slot-cat">${c.label}</span><b>${it.name}</b>${kindBadge(cat, it)}${cat === 'payload' ? payloadInfo(it) : statBars(cat, it)}</div>`;
         box.onclick = () => this.openCatalog(cat);
@@ -369,7 +361,7 @@
       const el = $('bonus-paper'), panel = document.querySelector('.shop-panel');
       if (!panel || el.classList.contains('hidden')) return;
       const r = panel.getBoundingClientRect();
-      el.style.left = `${r.left + r.width * 0.3}px`;
+      el.style.left = `${r.left + r.width * 0.12}px`;
       el.style.top = `${r.bottom - 12}px`;
     },
 
@@ -897,7 +889,7 @@
       const body = document.createElement('div');
       body.className = 'item-body';
       body.innerHTML = `<h3>${it.name}</h3>${kindBadge(cat, it)}`;
-      // lading: in gewone woorden wat hij doet en hoe zwaar hij is (in plaats van balkjes)
+      // lading: in gewone woorden wat hij doet (in plaats van balkjes)
       body.innerHTML += cat === 'payload' ? payloadInfo(it) : statBars(cat, it);
       if (cat === 'wings' && it.look.type !== 'none') body.innerHTML += `<p class="pl-info">💨 Topsnelheid: <b>${it.top} km/u</b></p>`;
       const foot = document.createElement('div');

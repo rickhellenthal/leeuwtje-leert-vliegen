@@ -1106,18 +1106,21 @@
       }
     }
   }
+  // hangt deze lading nog onder Leeuwtje? (een leeg netje blijft hangen; een opgebruikt trucje of springlading niet)
+  const payloadShown = (look, left) => !!look && look.type !== 'none' && !(left === 0 && look.type !== 'net');
   // Lading onder Leeuwtjes buik, aan twee touwtjes. left = hoeveel stuks er nog zijn (afwerpen/trucjes).
-  function drawPayload(ctx, look, t, left) {
-    if (!look || look.type === 'none') return;
-    if (left === 0 && look.type !== 'net') return; // trucje is op
-    const sway = Math.sin(t * 4) * 1.2;
-    const S = pen(9);
+  // dx = opzij geschoven (als er meer ladingen naast elkaar hangen), sc = maat.
+  function drawPayload(ctx, look, t, left, dx = 0, sc = 0.75) {
+    if (!payloadShown(look, left)) return;
+    const sway = Math.sin(t * 4 + dx * 0.3) * 1.2;
+    const S = pen(9 + Math.round(dx));
     const hy = look.type === 'net' ? 13 : 12;
-    line(ctx, S, [[-6, -2], [-3 + sway, hy - 6]], 0.7);
-    line(ctx, S, [[6, -2], [3 + sway, hy - 6]], 0.7);
+    const w = sc / 0.75; // touwtjes iets dichter bij elkaar als de lading kleiner is
+    line(ctx, S, [[dx - 6 * w, -2], [dx - 3 * w + sway, hy - 6]], 0.7);
+    line(ctx, S, [[dx + 6 * w, -2], [dx + 3 * w + sway, hy - 6]], 0.7);
     ctx.save();
-    ctx.translate(sway, hy);
-    ctx.scale(0.75, 0.75);
+    ctx.translate(dx + sway, hy);
+    ctx.scale(sc, sc);
     if (look.type === 'net' && left === 0) line(ctx, S, [[-6, -5], [0, 4], [6, -5]], 1); // leeg netje
     else payloadShape(ctx, look, t, look.type === 'net' || look.type === 'spring' || look.type === 'boom' ? left : undefined);
     ctx.restore();
@@ -1137,5 +1140,15 @@
 
   // x-positie van een vleugelpunt na het groter maken
   const wingX = (x, look) => WING_PIVOT[0] + (x + wingShift(look) - WING_PIVOT[0]) * WING_SCALE;
-  Object.assign(P, { wingX, wingTop, wingTip, drawChuteOpen, drawSled, drawWings, drawRocket, rocketShape, drawPayload, payloadShape, fruitShape: (ctx, fruit) => fruitShape(ctx, pen(4), fruit) });
+  // Meerdere ladingen (gewone lading en die uit de extra vakjes) naast elkaar onder de buik.
+  // list = [{ look, left }]; wat op is hangt er niet meer, de rest schuift naar het midden.
+  function drawPayloads(ctx, list, t) {
+    const shown = list.filter((p) => payloadShown(p.look, p.left));
+    const n = shown.length;
+    if (!n) return;
+    const gap = n === 1 ? 0 : n === 2 ? 16 : 15;
+    const sc = n === 1 ? 0.75 : n === 2 ? 0.62 : 0.5;
+    shown.forEach((p, i) => drawPayload(ctx, p.look, t, p.left, (i - (n - 1) / 2) * gap, sc));
+  }
+  Object.assign(P, { drawPayloads, wingX, wingTop, wingTip, drawChuteOpen, drawSled, drawWings, drawRocket, rocketShape, drawPayload, payloadShape, fruitShape: (ctx, fruit) => fruitShape(ctx, pen(4), fruit) });
 })();
