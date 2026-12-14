@@ -311,7 +311,9 @@
     // top = voet bij de grond (deel van H onder het midden), drop = hoeveel hij er hoog bij zakt, a = in hoeveel meter.
     hillBase(top, drop, a) {
       const h = Math.max(0, this.cam.y - 6);
-      const base = this.H / 2 + this.H * (top + drop * (1 - Math.exp(-h / a)));
+      // nog hoger zakken ze helemaal weg: vanaf ± 700 m beginnen ze te zakken, in de ruimte (± 2200 m) zijn ze uit beeld
+      const u = clamp((h - 700) / 1500, 0, 1), away = u * u * (3 - 2 * u);
+      const base = this.H / 2 + this.H * (top + drop * (1 - Math.exp(-h / a)) + 0.8 * away);
       return Math.min(base, this.sy(0)); // nooit onder de grond
     }
 

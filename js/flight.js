@@ -182,8 +182,12 @@
       }
       if (this.height > 0.3) this.stats.airTime += dt; // vluchtduur: alleen echt in de lucht
       const g = C.gravity;
-      let speed = this.speed;
-      const phi = Math.atan2(this.vy, this.vx);
+      // Windkompas: wind in de rug. Lift en weerstand rekenen met je snelheid tegen de lucht in (luchtsnelheid),
+      // dus de wind schuift je mee maar geeft geen gratis energie: zo kun je er niet eeuwig mee blijven vliegen.
+      const wind = this.payload.effect === 'wind' && !this.onGround ? C.windSpeed : 0;
+      const avx = this.vx - wind;
+      let speed = Math.hypot(avx, this.vy);
+      const phi = Math.atan2(this.vy, avx);
       const canControl = !this.crashed;
 
       // Kantelen: Leeuwtje heeft massa, dus het draaien komt op gang en loopt weer uit.
@@ -200,7 +204,6 @@
       // gelukspakjes die de hele vlucht werken
       const fx = this.payload.effect;
       if (fx === 'float') ay *= 0.9;                               // gouden veer: valt minder hard
-      if (fx === 'wind' && !this.onGround) ax += 1.5 / this.mass;  // windkompas: wind in de rug
       // turbosnoepje: een paar tellen een flinke duw vooruit
       if (this.turboT > 0) {
         this.turboT -= dt;
@@ -223,8 +226,10 @@
         // begrensd: een vlieger buigt je baan, maar rukt je niet ineens de lucht in
         const rawLift = (wl * speed * speed * cl) / m;
         const lift = Math.sign(rawLift) * Math.min(Math.abs(rawLift), C.maxLoad * g);
-        ax += (-this.vy / speed) * lift;
-        ay += (this.vx / speed) * lift;
+        // dunne lucht: hoog in de lucht draagt je vlieger steeds minder, dus je zakt vanzelf weer
+        const thin = 1 / (1 + (this.height / C.thinAirHeight) ** 2);
+        ax += (-this.vy / speed) * lift * thin;
+        ay += (avx / speed) * lift * thin;
 
         // Luchtweerstand tegen de bewegingsrichting in.
         // Gewone weerstand: licht onder de topsnelheid van je vlieger, in het rood groeit hij hard.
@@ -237,7 +242,7 @@
         const stall = abs > C.stallAngle ? C.stallDrag * (abs - C.stallAngle) : 0; // overtrokken = flink afremmen
         const cd = (parasite + induced + stall) * (1 - this.bonus.stroomlijn);
         const drag = (cd * speed * speed) / m;
-        ax -= (this.vx / speed) * drag;
+        ax -= (avx / speed) * drag;
         ay -= (this.vy / speed) * drag;
       }
 

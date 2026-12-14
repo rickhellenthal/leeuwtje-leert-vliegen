@@ -31,7 +31,9 @@ KH.config = {
   stallAngle: 0.42,      // rad: boven deze invalshoek neemt de lift af (overtrekken)
   inducedDrag: 0.02,     // extra weerstand als je schuin tegen de wind in hangt
   stallDrag: 0.01,       // extra weerstand per radiaal voorbij de overtrekhoek (je remt hard af)
-  cruiseDrag: 0.35,      // onder de topsnelheid van je vlieger: zoveel × de gewone luchtweerstand (je houdt je vaart)
+  cruiseDrag: 0.5,       // onder de topsnelheid van je vlieger: zoveel × de gewone luchtweerstand (je houdt je vaart)
+  windSpeed: 8,          // m/s wind in de rug met het Windkompas (± 13 getoonde km/u)
+  thinAirHeight: 900,    // dunne lucht: op deze hoogte (m) geeft je vlieger nog de helft van zijn lift, op 2× zo hoog een vijfde
   overDrag: 1.5,         // boven de topsnelheid (in het rood): weerstand groeit hard mee met (v/top)² − 1
   rampBase: 12,          // hoogte van de bovenkant van het schansblok (m)
   rampKneeRadius: 5,     // straal van de bocht onderaan de wand (m): kort en scherp
