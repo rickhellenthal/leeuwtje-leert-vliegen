@@ -1330,12 +1330,21 @@
       // afstand: aan de kant waar de punt niet zit
       ctx.font = 'bold 15px system-ui, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const text = KH.hasBonus(f.save, 'info') ? `${Math.floor(dist)} m` : ''; // afstand alleen met de Spiekbril
+      const text = `${Math.floor(dist)} m`;
       const below = Math.sin(ang) < 0.3;
       const ty2 = below ? cy + r + 14 : cy - r - 14;
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.45)';
       ctx.strokeText(text, cx, ty2);
       ctx.fillStyle = '#fff6d0'; ctx.fillText(text, cx, ty2);
+      // Spiekbril: hoe vaak je dit obstakel al gesloopt hebt
+      if (KH.hasBonus(f.save, 'info')) {
+        const n = this.timesBroken(f, ob);
+        const t2 = n ? `al ${n}× gesloopt!` : 'nog nooit gesloopt';
+        const ty3 = below ? ty2 + 17 : ty2 - 17;
+        ctx.font = 'bold 13px system-ui, sans-serif';
+        ctx.strokeText(t2, cx, ty3);
+        ctx.fillStyle = n ? '#ffd35a' : '#e8dcc0'; ctx.fillText(t2, cx, ty3);
+      }
       ctx.textBaseline = 'alphabetic';
       ctx.globalAlpha = 1;
     }
@@ -1362,6 +1371,14 @@
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#fff6e0';
       ctx.fillText(ob.name, bx, py + 26);
+      // Spiekbril: gesloopt-teller achter de naam
+      if (KH.hasBonus(f.save, 'info')) {
+        const n = this.timesBroken(f, ob);
+        const nameW = ctx.measureText(ob.name).width;
+        ctx.font = 'bold 13px system-ui, sans-serif'; ctx.fillStyle = '#ffd35a';
+        ctx.fillText(n ? `· al ${n}× gesloopt` : '· nog nooit gesloopt', bx + nameW + 8, py + 26);
+        ctx.font = 'bold 17px system-ui, sans-serif';
+      }
       ctx.textAlign = 'right'; ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.fillStyle = broken ? '#7cc443' : '#ffe6b0';
       // levenspunten alleen met de Spiekbril (Zwarte Markt)
@@ -1381,6 +1398,12 @@
     }
 
     // ---------- HUD ----------
+    // hoe vaak dit obstakel al gesloopt is (vóór deze vlucht, plus nu als hij net stuk ging)
+    timesBroken(f, ob) {
+      const n = (f.save.timesBroken && f.save.timesBroken[ob.id]) || 0;
+      return n + (f.brokenAt && f.brokenAt[ob.id] != null ? 1 : 0);
+    }
+
     drawHud(f) {
       const ctx = this.ctx;
       const pad = 16;
@@ -1395,6 +1418,21 @@
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillStyle = f.payloadLeft > 0 ? '#fff' : '#aaa';
         ctx.fillText(`${sec.icon} ${pl.name}: ${f.payloadLeft}× (Shift)`, pad + 12, hudY + 15);
+        ctx.textBaseline = 'alphabetic';
+      }
+
+      // Spiekbril: hoe ver nog tot je afstandsrecord
+      const rec = f.save.records.distance;
+      if (KH.hasBonus(f.save, 'info') && rec > 0 && f.stats.maxX > 0) {
+        const left = Math.ceil(rec - f.stats.maxX);
+        const t = left > 0 ? `🏆 nog ${left} m tot je record` : `🏆 Nieuw record! +${Math.floor(-left)} m`;
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        const w = ctx.measureText(t).width + 26;
+        ctx.fillStyle = left > 0 ? 'rgba(40,25,10,0.55)' : 'rgba(150,100,0,0.75)';
+        ctx.beginPath(); ctx.roundRect(this.W - pad - w, hudY, w, 30, 12); ctx.fill();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = left > 0 ? '#fff' : '#fff3c0';
+        ctx.fillText(t, this.W - pad - w / 2, hudY + 15);
         ctx.textBaseline = 'alphabetic';
       }
 

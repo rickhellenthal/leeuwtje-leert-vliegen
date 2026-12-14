@@ -418,8 +418,8 @@ KH.bonusShop = [
     desc: 'Vijl het laatste stukje van de schans bij: zelf kiezen hoe schuin je eraf schiet.',
     owned: 'Klik erop om de hoek van je schans aan te passen.' },
   { id: 'info', kind: 'unlock', icon: '🔍', name: 'Spiekbril', cost: [2],
-    desc: 'Laat cijfers zien die nu verstopt zijn: de levenspunten van een obstakel, hoe ver het volgende obstakel nog is, en hoeveel brandstof of knallen je nog hebt.',
-    owned: 'Je ziet nu alle cijfers tijdens het vliegen.' },
+    desc: 'Laat stiekeme weetjes zien tijdens het vliegen: hoe vaak je een obstakel al gesloopt hebt, hoe ver het nog is tot je record, de levenspunten van een obstakel en hoeveel brandstof of knallen je nog hebt.',
+    owned: 'Je ziet nu alle weetjes tijdens het vliegen.' },
 ];
 // Schanshoek met de Schansvijl: tussen deze grenzen (graden); zonder vijl geldt config.rampAngle.
 KH.rampAngleRange = [12, 45];
