@@ -30,17 +30,17 @@
   }
 
   let state = 'title';
-  // Net op een nieuw scherm? Dan even geen spatie/Enter, zodat wie na de uitslag op spatie blijft rammen
-  // niet zonder het te zien door de werkplaats en het vliegplan heen schiet (klikken werkt meteen).
+  // Net van de uitslag in de werkplaats? Dan even geen spatie/Enter, zodat wie na de uitslag op spatie blijft rammen
+  // niet zonder het te zien door de werkplaats heen schiet (klikken werkt meteen). Op het vliegplan start spatie meteen.
   let keysLockedUntil = 0;
   const lockKeys = (ms) => { keysLockedUntil = performance.now() + ms; };
   const keysLocked = () => performance.now() < keysLockedUntil;
   let flight = new KH.Flight(save, 'idle');
   renderer.updateCamera(flight, 0, true);
 
-  function goShop() {
+  function goShop(fromResults = false) {
     state = 'shop';
-    lockKeys(1500);
+    if (fromResults) lockKeys(1500);
     flight = new KH.Flight(save, 'idle');
     renderer.updateCamera(flight, 0, true);
     KH.ui.renderShop(save);
@@ -125,7 +125,6 @@
   // Klaar? Eerst het vliegplan: welke dag, welke obstakels. Spatie (of de knop) en je gaat.
   function openPlan() {
     state = 'plan';
-    lockKeys(600);
     KH.ui.renderPlan(save);
     KH.ui.show('plan');
   }
@@ -221,7 +220,7 @@
   function resultsNext() {
     if (!KH.ui.resultsDone) KH.ui.finishResults();
     else if (KH.ui.resultsStage === 'lines') KH.ui.showExtras();
-    else if (KH.ui.resultsCanLeave) goShop();
+    else if (KH.ui.resultsCanLeave) goShop(true);
   }
   document.getElementById('btn-continue').onclick = resultsNext;
   // Klikken op het scorebord werkt net als spatie: animatie afmaken → records/mijlpalen → werkplaats
