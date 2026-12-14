@@ -32,6 +32,10 @@ KH.config = {
   inducedDrag: 0.02,     // extra weerstand als je schuin tegen de wind in hangt
   stallDrag: 0.01,       // extra weerstand per radiaal voorbij de overtrekhoek (je remt hard af)
   cruiseDrag: 0.5,       // onder de topsnelheid van je vlieger: zoveel × de gewone luchtweerstand (je houdt je vaart)
+  noOxygenFrom: 1800,    // (m) in de ruimte is geen zuurstof: een raket duwt vanaf hier steeds minder…
+  noOxygenTo: 2500,      // …en hierboven helemaal niet meer (behalve een raket met space: eigen zuurstof aan boord)
+  moonHeight: 5000,      // (m) daar hangt de onderkant van de maan: alleen met de Omega-supernova kom je er
+  moonRadius: 6000,      // (m) de maan is reusachtig: van onderen zie je hem als een grijze, gebolde hemel
   thinAirHeight: 900,    // dunne lucht: op deze hoogte (m) geeft je vlieger nog de helft van zijn lift, op 2× zo hoog een vijfde
   overDrag: 1.5,         // boven de topsnelheid (in het rood): weerstand groeit hard mee met (v/top)² − 1
   rampBase: 12,          // hoogte van de bovenkant van het schansblok (m)
@@ -353,7 +357,7 @@ KH.omegaItems = {
   rocket: [
     { id: 'omegareactor', kind: 'hold', name: 'Omega-reactor', cost: 20000, thrust: 54, burn: 0.62,
       desc: 'Een kernfusiereactor met een gloeiende kern. Spuit een blauwe plasmastraal zolang je drukt, en is superzuinig.', look: { type: 'omegaHold', omega: true } },
-    { id: 'omeganova', kind: 'oneshot', name: 'Omega-supernova', cost: 30000, thrust: 95, burn: 0.9,
+    { id: 'omeganova', kind: 'oneshot', name: 'Omega-supernova', cost: 30000, thrust: 95, burn: 0.9, space: true,
       desc: 'Een gevangen sterretje in een kooi. Eén tik en hij ontploft naar achteren, tot de ster op is.', look: { type: 'omegaOne', omega: true } },
     { id: 'omegapuls', kind: 'shots', name: 'Omega-pulskanon', cost: 30000, thrust: 130, burn: 1.2, shots: 6,
       desc: 'Een railkanon met zes geladen cellen. Elke tik: een schokgolf die je vooruit lanceert.', look: { type: 'omegaShots', omega: true } },
@@ -421,6 +425,11 @@ KH.quakes = [
 KH.damageAt100 = 230;
 KH.impactDamage = (v) => KH.damageAt100 * (KH.kmh(v) / 100) ** 2;
 // Snelheid (m/s) → getoonde km/u
+// hoogte (m) van de onderkant van de maan boven x, als het midden van de maan op moonX ligt
+KH.moonBottom = (moonX, x) => {
+  const { moonHeight: h, moonRadius: r } = KH.config, dx = x - moonX;
+  return Math.abs(dx) >= r ? Infinity : h + r - Math.sqrt(r * r - dx * dx);
+};
 KH.kmh = (v) => v * 3.6 * KH.config.speedShown;
 
 // ---------- Mijlpalen: doelen per vlucht, met een beloning in munten ----------
@@ -438,72 +447,75 @@ KH.milestoneReward = (i) => KH.nicePrice(10 * Math.pow(KH.priceStep, i) * (i >= 
 // ---------- Medailles: bijzondere prestaties, eenmalig, leveren maanmunten op ----------
 // check(c) krijgt { res, stats, save } na een vlucht (res = uitslag, stats = vluchtgegevens).
 // Brons = 1 maanmunt, zilver = 2, goud = 3.
-KH.medalTiers = { brons: { points: 1, label: 'Brons' }, zilver: { points: 2, label: 'Zilver' }, goud: { points: 3, label: 'Goud' } };
+// maanmunten per medaille (de Zwarte Markt rekent in dezelfde maat: het goedkoopste spul kost 50)
+KH.medalTiers = { brons: { points: 50, label: 'Brons' }, zilver: { points: 100, label: 'Zilver' }, goud: { points: 150, label: 'Goud' } };
+// chain: medailles voor dezelfde uitdaging (steeds lastiger) hangen in de vitrine op één stapel, de beste bovenop
 KH.medals = [
   { id: 'eerste', tier: 'brons', icon: '🐾', name: 'Eerste sprong', desc: 'Maak je allereerste vlucht.', check: () => true },
-  { id: 'ballon', tier: 'brons', icon: '🎈', name: 'Ballonvaarder', desc: 'Pak een ballon.', check: (c) => c.stats.balloons >= 1 },
+  { id: 'ballon', chain: 'ballon', tier: 'brons', icon: '🎈', name: 'Ballonvaarder', desc: 'Pak een ballon.', check: (c) => c.stats.balloons >= 1 },
   { id: 'vogels', tier: 'brons', icon: '🐦', name: 'Vogelvriend', desc: 'Vlieg door een zwerm vogels.', check: (c) => c.stats.birds >= 1 },
-  { id: 'spaarpot', tier: 'brons', icon: '🪙', name: 'Spaarpot', desc: 'Pak 20 muntjes in één vlucht.', check: (c) => c.stats.coins >= 20 },
+  { id: 'spaarpot', chain: 'munt', tier: 'brons', icon: '🪙', name: 'Spaarpot', desc: 'Pak 20 muntjes in één vlucht.', check: (c) => c.stats.coins >= 20 },
   { id: 'slee', tier: 'brons', icon: '🛷', name: 'Eigen slee', desc: 'Koop je eerste slee.', check: (c) => c.save.owned.sled.length > 1 },
   { id: 'volhouder', tier: 'brons', icon: '📅', name: 'Volhouder', desc: 'Vlieg 10 dagen.', check: (c) => c.save.day >= 10 },
   { id: 'boomsloper', tier: 'zilver', icon: '🌳', name: 'Boomsloper', desc: 'Sloop de Reuzenbaobab.', check: (c) => c.stats.broken.includes('baobab') },
   { id: 'zweven', tier: 'zilver', icon: '⏱️', name: 'Zweefkampioen', desc: 'Blijf 20 seconden in de lucht.', check: (c) => c.res.duration >= 20 },
-  { id: 'ballonnen', tier: 'zilver', icon: '🎪', name: 'Ballonnenkoning', desc: 'Pak 5 ballonnen in één vlucht.', check: (c) => c.stats.balloons >= 5 },
+  { id: 'ballonnen', chain: 'ballon', tier: 'zilver', icon: '🎪', name: 'Ballonnenkoning', desc: 'Pak 5 ballonnen in één vlucht.', check: (c) => c.stats.balloons >= 5 },
   { id: 'puur', tier: 'zilver', icon: '🦁', name: 'Puur talent', desc: 'Vlieg 300 m ver zonder raket.', check: (c) => c.res.distance >= 300 && c.save.equipped.rocket === 'geen' },
-  { id: 'wolken', tier: 'zilver', icon: '☁️', name: 'Wolkenkrabber', desc: 'Kom 100 m hoog.', check: (c) => c.res.height >= 100 },
-  { id: 'goudzoeker', tier: 'zilver', icon: '💰', name: 'Goudzoeker', desc: 'Pak 60 muntjes in één vlucht.', check: (c) => c.stats.coins >= 60 },
+  { id: 'wolken', chain: 'hoog', tier: 'zilver', icon: '☁️', name: 'Wolkenkrabber', desc: 'Kom 100 m hoog.', check: (c) => c.res.height >= 100 },
+  { id: 'goudzoeker', chain: 'munt', tier: 'zilver', icon: '💰', name: 'Goudzoeker', desc: 'Pak 60 muntjes in één vlucht.', check: (c) => c.stats.coins >= 60 },
   { id: 'kaper', tier: 'goud', icon: '🏴‍☠️', name: 'Schrik der zeeën', desc: 'Sloop het Piratenschip.', check: (c) => c.stats.broken.includes('piratenschip') },
   { id: 'ijsbreker', tier: 'goud', icon: '🧊', name: 'IJsbreker', desc: 'Sloop de IJsberg.', check: (c) => c.stats.broken.includes('ijsberg') },
   { id: 'paleisbreker', tier: 'goud', icon: '🏰', name: 'Paleisbreker', desc: 'Sloop het IJspaleis.', check: (c) => c.stats.broken.includes('ijspaleis') },
   { id: 'rotsbreker', tier: 'goud', icon: '🪨', name: 'Rotsbreker', desc: 'Sloop de Rotsmuur.', check: (c) => c.stats.broken.includes('rotsmuur') },
   { id: 'horizon', tier: 'goud', icon: '🌅', name: 'Over de horizon', desc: 'Vlieg 2000 m ver.', check: (c) => c.res.distance >= 2000 },
   { id: 'komeet', tier: 'goud', icon: '☄️', name: 'Komeet', desc: 'Haal 150 km/u.', check: (c) => c.res.kmh >= 150 },
-  { id: 'ruimte', tier: 'goud', icon: '🚀', name: 'Ruimtevaarder', desc: 'Kom 300 m hoog.', check: (c) => c.res.height >= 300 },
+  { id: 'ruimte', chain: 'hoog', tier: 'goud', icon: '🚀', name: 'Ruimtevaarder', desc: 'Kom 300 m hoog.', check: (c) => c.res.height >= 300 },
   { id: 'voltreffer', tier: 'zilver', icon: '🎯', name: 'Voltreffer', desc: 'Raak een obstakel met je lading.', check: (c) => c.stats.payloadHits >= 1 },
   { id: 'knaller', tier: 'brons', icon: '🎆', name: 'Knaller', desc: 'Gebruik alle vier de knallen in één vlucht.', check: (c) => c.stats.shotsUsed >= 4 },
-  { id: 'beving1', tier: 'brons', icon: '💥', name: 'Bevinkje', desc: `Raak de grond met ${KH.quakes[0].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[0].kmh },
-  { id: 'beving2', tier: 'zilver', icon: '🌋', name: 'Aardbeving', desc: `Raak de grond met ${KH.quakes[1].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[1].kmh },
-  { id: 'beving3', tier: 'goud', icon: '🌍', name: 'Mega-aardbeving', desc: `Raak de grond met ${KH.quakes[2].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[2].kmh },
-  { id: 'achteruit1', tier: 'brons', icon: '↩️', name: 'Verkeerde kant op', desc: 'Vlieg 30 m achteruit, terug langs de rand van de schans.', check: (c) => c.stats.backX >= 30 },
-  { id: 'achteruit2', tier: 'zilver', icon: '🔄', name: 'Omkeerder', desc: 'Vlieg 120 m achteruit, voorbij het begin van de schans.', check: (c) => c.stats.backX >= 120 },
-  { id: 'achteruit3', tier: 'goud', icon: '🪃', name: 'Boemerang', desc: 'Vlieg 300 m achteruit, de verkeerde kant van de savanne in.', check: (c) => c.stats.backX >= 300 },
-  { id: 'duik1', tier: 'brons', icon: '🤿', name: 'Snorkelaar', desc: `Duik ${KH.dives[0]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[0] },
-  { id: 'duik2', tier: 'zilver', icon: '🐠', name: 'Diepzeeduiker', desc: `Duik ${KH.dives[1]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[1] },
-  { id: 'duik3', tier: 'goud', icon: '🐙', name: 'Zeebodemknaller', desc: `Duik ${KH.dives[2]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[2] },
+  { id: 'beving1', chain: 'beving', tier: 'brons', icon: '💥', name: 'Bevinkje', desc: `Raak de grond met ${KH.quakes[0].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[0].kmh },
+  { id: 'beving2', chain: 'beving', tier: 'zilver', icon: '🌋', name: 'Aardbeving', desc: `Raak de grond met ${KH.quakes[1].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[1].kmh },
+  { id: 'beving3', chain: 'beving', tier: 'goud', icon: '🌍', name: 'Mega-aardbeving', desc: `Raak de grond met ${KH.quakes[2].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[2].kmh },
+  { id: 'achteruit1', chain: 'achteruit', tier: 'brons', icon: '↩️', name: 'Verkeerde kant op', desc: 'Vlieg 30 m achteruit, terug langs de rand van de schans.', check: (c) => c.stats.backX >= 30 },
+  { id: 'achteruit2', chain: 'achteruit', tier: 'zilver', icon: '🔄', name: 'Omkeerder', desc: 'Vlieg 120 m achteruit, voorbij het begin van de schans.', check: (c) => c.stats.backX >= 120 },
+  { id: 'achteruit3', chain: 'achteruit', tier: 'goud', icon: '🪃', name: 'Boemerang', desc: 'Vlieg 300 m achteruit, de verkeerde kant van de savanne in.', check: (c) => c.stats.backX >= 300 },
+  { id: 'duik1', chain: 'duik', tier: 'brons', icon: '🤿', name: 'Snorkelaar', desc: `Duik ${KH.dives[0]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[0] },
+  { id: 'duik2', chain: 'duik', tier: 'zilver', icon: '🐠', name: 'Diepzeeduiker', desc: `Duik ${KH.dives[1]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[1] },
+  { id: 'duik3', chain: 'duik', tier: 'goud', icon: '🐙', name: 'Zeebodemknaller', desc: `Duik ${KH.dives[2]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[2] },
+  { id: 'maan', tier: 'goud', secret: true, icon: '🌕', name: 'Maanlander', desc: 'Vlieg 5000 m hoog en land op de maan.', check: (c) => c.stats.moon },
   { id: 'mol', tier: 'goud', secret: true, icon: '🕳️', name: 'Mol', desc: 'Graaf jezelf in: boost over de grond tot je vastzit in je eigen zandhoop.', check: (c) => c.stats.dug },
   { id: 'verzamelaar', tier: 'goud', icon: '🪁', name: 'Verzamelaar', desc: 'Heb alle vliegers.', check: (c) => KH.catalog.wings.items.every((it) => it.omega || c.save.owned.wings.includes(it.id)) },
 ];
 
 // ---------- Zwarte Markt: permanente upgrades voor maanmunten ----------
-// cost[i] = prijs voor niveau i+1. Elke upgrade bouwt rustig op: niveau 1/2/3 = 5% / 10% / 15% (totaal).
+// cost[i] = prijs voor niveau i+1 (in maanmunten). Elke upgrade bouwt rustig op: niveau 1/2/3 = 5% / 10% / 15% (totaal).
 // what = waarop het effect werkt; sign = '+' of '−'. flight.js leest het effect met KH.bonusPct.
 KH.bonusSteps = [0, 5, 10, 15];
 KH.bonusShop = [
-  { id: 'geluk', icon: '🐾', name: 'Gouden pootje', desc: 'Een gelukspootje: elke vlucht levert meer munten op.', what: 'munten', sign: '+', cost: [2, 3, 4] },
-  { id: 'vacht', icon: '🧴', name: 'Glimvet', desc: 'Smeer je vacht in en je zoeft harder van de schans.', what: 'schanssnelheid', sign: '+', cost: [1, 2, 3] },
-  { id: 'stroomlijn', icon: '💨', name: 'Gekamde manen', desc: 'Manen strak naar achteren: minder luchtweerstand.', what: 'luchtweerstand', sign: '−', cost: [2, 3, 4] },
-  { id: 'tank', icon: '🛢️', name: 'Geheime tank', desc: 'Een extra tankje, verstopt onder je sjaal: meer brandstof.', what: 'brandstof', sign: '+', cost: [1, 2, 3] },
-  { id: 'magneet', icon: '🧲', name: 'Muntmagneet', desc: 'Muntjes, ballonnen en vogels pak je al van verder weg.', what: 'pakafstand', sign: '+', cost: [2, 3, 4] },
-  { id: 'kop', icon: '⛑️', name: 'IJzeren helm', desc: 'Obstakels krijgen meer schade als je ertegenaan knalt.', what: 'schade', sign: '+', cost: [2, 3, 4] },
-  { id: 'honing', icon: '🍯', name: 'Wilde honing', desc: 'Plakkerige honing op je vlieger: hij draagt je beter, dus je zweeft langer.', what: 'lift', sign: '+', cost: [2, 3, 4] },
-  { id: 'peper', icon: '🌶️', name: 'Vuurpeper', desc: 'Eén hapje en je raket spuwt vuur: hij duwt harder.', what: 'raketkracht', sign: '+', cost: [2, 3, 4] },
-  { id: 'staart', icon: '🌀', name: 'Kronkelstaart', desc: 'Een getrainde staart: je kantelt sneller in de lucht.', what: 'draaisnelheid', sign: '+', cost: [1, 2, 3] },
+  { id: 'geluk', icon: '🐾', name: 'Gouden pootje', desc: 'Een gelukspootje: elke vlucht levert meer munten op.', what: 'munten', sign: '+', cost: [100, 150, 200] },
+  { id: 'vacht', icon: '🧴', name: 'Glimvet', desc: 'Smeer je vacht in en je zoeft harder van de schans.', what: 'schanssnelheid', sign: '+', cost: [50, 100, 150] },
+  { id: 'stroomlijn', icon: '💨', name: 'Gekamde manen', desc: 'Manen strak naar achteren: minder luchtweerstand.', what: 'luchtweerstand', sign: '−', cost: [100, 150, 200] },
+  { id: 'tank', icon: '🛢️', name: 'Geheime tank', desc: 'Een extra tankje, verstopt onder je sjaal: meer brandstof.', what: 'brandstof', sign: '+', cost: [50, 100, 150] },
+  { id: 'magneet', icon: '🧲', name: 'Muntmagneet', desc: 'Muntjes, ballonnen en vogels pak je al van verder weg.', what: 'pakafstand', sign: '+', cost: [100, 150, 200] },
+  { id: 'kop', icon: '⛑️', name: 'IJzeren helm', desc: 'Obstakels krijgen meer schade als je ertegenaan knalt.', what: 'schade', sign: '+', cost: [100, 150, 200] },
+  { id: 'honing', icon: '🍯', name: 'Wilde honing', desc: 'Plakkerige honing op je vlieger: hij draagt je beter, dus je zweeft langer.', what: 'lift', sign: '+', cost: [100, 150, 200] },
+  { id: 'peper', icon: '🌶️', name: 'Vuurpeper', desc: 'Eén hapje en je raket spuwt vuur: hij duwt harder.', what: 'raketkracht', sign: '+', cost: [100, 150, 200] },
+  { id: 'staart', icon: '🌀', name: 'Kronkelstaart', desc: 'Een getrainde staart: je kantelt sneller in de lucht.', what: 'draaisnelheid', sign: '+', cost: [50, 100, 150] },
   // Eenmalige spullen (kind: 'unlock'): één keer kopen, daarna van jou.
-  { id: 'schanshoek', kind: 'unlock', icon: '📐', name: 'Schansvijl', cost: [3],
+  { id: 'schanshoek', kind: 'unlock', icon: '📐', name: 'Schansvijl', cost: [150],
     desc: 'Vijl het laatste stukje van de schans bij: zelf kiezen hoe schuin je eraf schiet.',
     owned: 'Klik erop om de hoek van je schans aan te passen.' },
-  { id: 'info', kind: 'unlock', icon: '🔍', name: 'Spiekbril', cost: [2],
+  { id: 'info', kind: 'unlock', icon: '🔍', name: 'Spiekbril', cost: [100],
     desc: 'Laat stiekeme weetjes zien tijdens het vliegen: hoe vaak je een obstakel al gesloopt hebt, hoe ver het nog is tot je record, de levenspunten van een obstakel en hoeveel procent brandstof je nog hebt.',
     owned: 'Je ziet nu alle weetjes tijdens het vliegen.' },
   // Bovenste plankje (shelf: 'top'): de nieuwste eenmalige spullen
-  { id: 'omega', kind: 'unlock', shelf: 'top', icon: 'Ω', name: 'Omega-catalogus', cost: [8],
+  { id: 'omega', kind: 'unlock', shelf: 'top', icon: 'Ω', name: 'Omega-catalogus', cost: [1000],
     desc: 'Een geheime catalogus uit de toekomst. Daarin staat van elke soort uitrusting een Omega-versie: het allerbeste wat er bestaat.',
     owned: 'In elke catalogus staat nu achteraan elke soort een Omega-versie te koop.' },
   // Extra vakjes: naast je gewone lading (die je met Shift gebruikt) nog iets dat vanzelf werkt
-  { id: 'extrageluk', kind: 'unlock', shelf: 'top', icon: '🍀', name: 'Geluksvakje', cost: [3],
+  { id: 'extrageluk', kind: 'unlock', shelf: 'top', icon: '🍀', name: 'Geluksvakje', cost: [150],
     desc: 'Een geheim vakje in je rugzak: naast je gewone lading neem je voortaan ook altijd een gelukspakje mee.',
     owned: 'Kies je extra gelukspakje op het briefje onder je werkplaats.' },
-  { id: 'extraknal', kind: 'unlock', shelf: 'top', icon: '💣', name: 'Knalriem', cost: [3],
+  { id: 'extraknal', kind: 'unlock', shelf: 'top', icon: '💣', name: 'Knalriem', cost: [150],
     desc: 'Een riem om je buik voor een springlading: naast je gewone lading neem je voortaan ook altijd een springlading mee.',
     owned: 'Kies je extra springlading op het briefje onder je werkplaats.' },
 ];

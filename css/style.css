@@ -1206,12 +1206,12 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .item-card.omega .item-pic { background: radial-gradient(rgba(140,96,255,0.28), rgba(20,24,38,0.05) 70%, rgba(255,255,255,0)); }
 /* Zwarte Markt: smal plankje aan de muur, linksboven op de kast (links van het prijskaartje) */
 .mk-shelf.mk-topshelf {
-  position: absolute; left: 30px; right: 350px; bottom: 100%; margin-bottom: 14px; z-index: 2;
-  min-height: 0; height: min(15vh, 118px); padding: 10px 10px 0; box-sizing: border-box;
-  border-bottom-width: 11px; box-shadow: 0 5px 0 #2e1e12, 0 14px 18px rgba(0,0,0,0.45);
+  position: absolute; left: 0; right: 340px; bottom: 100%; margin-bottom: 44px; z-index: 2;
+  min-height: 0; height: min(15vh, 118px); padding: 10px 10px 0 24px; box-sizing: border-box;
+  border-bottom-width: 11px; box-shadow: none; filter: drop-shadow(0 6px 4px rgba(0,0,0,0.45)); /* alleen de plank zelf werpt schaduw */
 }
 .mk-topshelf::before { /* twee steunen onder het plankje */
-  content: ''; position: absolute; left: 12%; right: 12%; top: 100%; height: 16px; margin-top: 11px;
+  content: ''; position: absolute; left: 12%; right: 12%; top: 100%; height: 26px; margin-top: 11px;
   background: linear-gradient(90deg, #4a3220 0 8px, transparent 8px calc(100% - 8px), #4a3220 calc(100% - 8px));
 }
 .mk-topshelf .mk-item, .mk-topshelf .mk-item:hover:not(:disabled), .mk-topshelf .mk-item:active:not(:disabled) { font-size: calc(clamp(34px, 4.2vw, 56px) * var(--size, 1)); }
@@ -1220,3 +1220,16 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .board-grid { grid-template-columns: 104px repeat(10, minmax(0, 1fr)); gap: 6px; }
 .ms-tile b { font-size: clamp(9px, 0.95vw, 12.5px); letter-spacing: -0.3px; }
 .ms-tile small { font-size: clamp(8.5px, 0.85vw, 10.5px); }
+/* medailles voor dezelfde uitdaging op één stapel: de beste bovenop, de rest schuin erachter; aanwijzen klapt open */
+.medal-stack { position: relative; width: 70px; height: 88px; z-index: 1; }
+.medal-stack:hover, .medal-stack:focus-within { z-index: 5; }
+.medal-stack .medal, .medal-stack .medal:hover:not(:disabled), .medal-stack .medal:active:not(:disabled) {
+  position: absolute; left: 0; top: 0; transition: transform 0.22s cubic-bezier(0.3, 1.3, 0.5, 1);
+  transform: translate(calc(var(--d) * -7px), calc(var(--d) * -3px)) rotate(calc(var(--d) * -7deg));
+}
+.medal-stack:hover .medal, .medal-stack:focus-within .medal {
+  transform: translate(calc(var(--o) * 30px), 0) rotate(calc(var(--o) * 6deg));
+}
+.medal-stack:hover .medal:hover, .medal-stack .medal:focus-visible {
+  transform: translate(calc(var(--o) * 30px), -5px) rotate(calc(var(--o) * 6deg)) scale(1.08);
+}

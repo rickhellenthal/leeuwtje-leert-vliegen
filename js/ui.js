@@ -577,8 +577,27 @@
           }, 180);
         }, m ? 120 : 350);
       };
-      // achter elkaar: eerst alle bronzen, dan zilver, dan goud (zonder lege plekken ertussen)
+      // Medailles voor dezelfde uitdaging (chain) hangen op één stapel: de beste bovenop, bij aanwijzen
+      // klapt de stapel een stukje open. Een stapel staat op de plek van zijn beste medaille, en alles
+      // staat achter elkaar: eerst brons, dan zilver, dan goud (zonder lege plekken ertussen).
+      const groups = [];
+      const byChain = {};
       for (const m of list) {
+        if (!m.chain) { groups.push([m]); continue; }
+        if (!byChain[m.chain]) groups.push(byChain[m.chain] = []);
+        byChain[m.chain].push(m);
+      }
+      const top = (g) => order[g[g.length - 1].tier];
+      groups.sort((a, b) => top(a) - top(b)); // stabiel: verder in de volgorde van de lijst
+      for (const g of groups) {
+        let holder = grid;
+        if (g.length > 1) {
+          holder = document.createElement('div');
+          holder.className = 'medal-stack';
+          holder.style.setProperty('--n', g.length);
+          grid.appendChild(holder);
+        }
+        g.forEach((m, k) => {
         const day = save.medals[m.id];
         const el = document.createElement('button');
         el.type = 'button';
@@ -589,7 +608,14 @@
         el.onmouseenter = el.onfocus = () => showInfo(m);
         el.onmouseleave = () => showInfo(null);
         el.onclick = () => showInfo(m, true);
-        grid.appendChild(el);
+        if (g.length > 1) {
+          const d = g.length - 1 - k; // 0 = bovenop (de beste)
+          el.style.setProperty('--d', d);
+          el.style.setProperty('--o', k - (g.length - 1) / 2); // plek als de stapel openklapt
+          el.style.zIndex = k + 1;
+        }
+        holder.appendChild(el);
+        });
       }
       showInfo(null, true);
       $('medal-sub').textContent = `${got} van de ${list.length}`;
@@ -995,7 +1021,7 @@
     // Uitslag: rij voor rij optellen (waarde + balkje, dan de munten), daarna pas het totaal.
     renderResults(res, save, newRecords, newMedals = []) {
       $('res-day').textContent = save.day;
-      $('res-title').textContent = res.stuckIn === 'dig' ? 'Leeuwtje heeft zich ingegraven!' : res.stuckIn === 'ground' ? 'Au! Leeuwtje zit vast in de grond…' : res.crashed ? 'Au! Leeuwtje botste…' : pickCheer(res.distance);
+      $('res-title').textContent = res.stuckIn === 'moon' ? 'Leeuwtje is op de maan geland!' : res.stuckIn === 'dig' ? 'Leeuwtje heeft zich ingegraven!' : res.stuckIn === 'ground' ? 'Au! Leeuwtje zit vast in de grond…' : res.crashed ? 'Au! Leeuwtje botste…' : pickCheer(res.distance);
       const lines = $('res-lines');
       lines.innerHTML = '';
       $('res-ms-lines').innerHTML = '';

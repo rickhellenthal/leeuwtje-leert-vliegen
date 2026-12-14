@@ -22,6 +22,7 @@ KH.newSave = function () {
     milestones: {},      // 'afstand-2' → dag waarop behaald
     medals: {},          // id van medaille → dag waarop behaald
     moon: 0,             // maanmunten (van medailles) voor de Zwarte Markt
+    moonScale: 50,       // maanmunten zijn 50× zoveel waard geworden (oude spellen worden bij het laden omgerekend)
     bonus: {},           // id van Zwarte-Markt-upgrade → niveau
     rampAngle: 0,        // eigen schanshoek (graden) met de Schansvijl; 0 = standaard
     totalCoins: 0,
@@ -44,6 +45,8 @@ KH.loadSave = function (slot = 1) {
     // Vul ontbrekende velden aan, zodat oude saves blijven werken als er iets bijkomt.
     const fresh = KH.newSave();
     const data = JSON.parse(raw);
+    // oude spellen: maanmunten waren 1/2/3 per medaille, nu 50/100/150 (en de Zwarte Markt rekent mee)
+    if (!data.moonScale) { data.moon = (data.moon || 0) * 50; data.moonScale = 50; }
     for (const [cat, items] of Object.entries(KH.retiredItems)) {
       const owned = (data.owned && data.owned[cat]) || [];
       for (const [id, refund] of Object.entries(items)) {

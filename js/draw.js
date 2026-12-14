@@ -151,6 +151,7 @@
       this.drawFarHills();
       this.drawClouds();
       this.drawSkyThings();
+      this.drawMoon(f);
       this.drawNearHills();
       this.drawGround();
       this.drawQuakeCracks(f);
@@ -251,14 +252,7 @@
       if (pa <= 0) return;
       ctx.save();
       ctx.globalAlpha = pa;
-      // maan (met kraters), links boven
-      // (maan en planeet schuiven heel langzaam mee en komen na een tijdje aan de andere kant terug)
-      const mxw = ((this.W * 0.38 - this.cam.x * 0.01) % (this.W * 1.4) + this.W * 1.4) % (this.W * 1.4) - this.W * 0.2;
-      const my = this.H * 0.2 + (this.cam.y - SPACE_FULL) * 0.02;
-      ctx.fillStyle = '#e8e4d6'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(mxw, my, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#c9c3b0';
-      for (const [dx, dy, r] of [[-10, -8, 7], [12, 4, 9], [-4, 14, 5], [8, -16, 4]]) { ctx.beginPath(); ctx.arc(mxw + dx, my + dy, r, 0, Math.PI * 2); ctx.fill(); }
+      // (de maan hangt echt in de wereld, op 5000 m: zie drawMoon)
       // ringplaneet, rechts onder de zon
       const px = ((this.W * 0.62 - this.cam.x * 0.015) % (this.W * 1.5) + this.W * 1.5) % (this.W * 1.5) - this.W * 0.25;
       const py = this.H * 0.58 + (this.cam.y - SPACE_FULL) * 0.03;
@@ -271,6 +265,48 @@
       ctx.strokeStyle = '#d9b77a'; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.ellipse(0, 0, 58, 14, 0, 0, Math.PI); ctx.stroke(); // voorkant ring
       ctx.restore();
+      ctx.restore();
+    }
+
+    // De maan: een reusachtige grijze bol waarvan de onderkant op moonHeight hangt (KH.moonBottom).
+    // Van onderen zie je hem als een gebolde hemel vol kraters; je kunt erop landen.
+    drawMoon(f) {
+      if (f.moonX == null) return;
+      const ctx = this.ctx, s = this.cam.s;
+      const { moonHeight: mh, moonRadius: mr } = KH.config;
+      const yMax = this.cam.y + this.H / 2 / s;
+      // te ver weg om te zien (hij staat heel hoog): een zachte gloed bovenaan het scherm verraadt hem al
+      const below = mh - yMax;
+      if (below > 2500) return;
+      const cx = this.sx(f.moonX), cy = this.sy(mh + mr), r = mr * s;
+      ctx.save();
+      ctx.globalAlpha = clamp(1 - below / 2500, 0, 1);
+      // gloed eromheen
+      ctx.shadowColor = 'rgba(255,250,225,0.7)'; ctx.shadowBlur = 40;
+      const g = ctx.createRadialGradient(cx - r * 0.2, cy - r * 0.3, r * 0.2, cx, cy, r);
+      g.addColorStop(0, '#f4f1e4'); g.addColorStop(0.85, '#dcd6c2'); g.addColorStop(1, '#bdb6a0');
+      ctx.fillStyle = g; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, this.inkW);
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0; ctx.stroke();
+      // kraters langs de onderkant, vast in de wereld (alleen wat in beeld is)
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+      const xMin = this.cam.x - this.W / 2 / s, xMax = this.cam.x + this.W / 2 / s;
+      const cell = 2 ** Math.max(3, Math.round(Math.log2(70 / s / 1.5)) ) ; // ± één krater per 70 px
+      for (let i = Math.floor(xMin / cell) - 1; i <= Math.ceil(xMax / cell) + 1; i++) {
+        for (let row = 0; row < 3; row++) {
+          const h = hash(i * 7.31 + row * 19.7);
+          if (h > 0.55) continue;
+          const x = (i + hash(i * 3.3 + row)) * cell;
+          const bottom = KH.moonBottom(f.moonX, x);
+          if (!isFinite(bottom)) continue;
+          const cr = cell * (0.12 + hash(i * 5.7 + row * 2) * 0.28);
+          const y = bottom + cr * 1.2 + row * cell * 0.9;
+          ctx.fillStyle = 'rgba(150,142,120,0.55)';
+          ctx.beginPath(); ctx.ellipse(this.sx(x), this.sy(y), cr * s, cr * s * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,245,0.45)';
+          ctx.beginPath(); ctx.ellipse(this.sx(x), this.sy(y) + cr * s * 0.18, cr * s * 0.8, cr * s * 0.32, 0, 0, Math.PI); ctx.fill();
+        }
+      }
       ctx.restore();
     }
 
@@ -1486,7 +1522,7 @@
         const front = this.sx(ob.x - ob.width / 2 + f.stuck.dx);
         lx = front - 24 * k * c; // neus zit ± 34 eenheden voor zijn middelpunt
         this.drawDent(lx + 28 * k * c, headY, k);
-      } else if (f.stuck && f.stuck.side !== 'dig') {
+      } else if (f.stuck && f.stuck.side !== 'dig' && f.stuck.side !== 'moon') {
         // van rechts of van boven in een obstakel geknald, of keihard de grond in ('ground')
         const ob = f.stuck.side === 'ground' ? null : KH.obstacles.find((o) => o.id === f.stuck.id);
         const top = f.stuck.side === 'top' || !ob;

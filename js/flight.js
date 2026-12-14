@@ -107,7 +107,8 @@
       this.onGround = false;
       this.boosting = false;
       this.crashed = false;
-      this.stuck = null;              // vast in een obstakel (na een botsing die hem niet sloopte), in de grond of ingegraven
+      this.stuck = null;              // vast in een obstakel (na een botsing die hem niet sloopte), in de grond of ingegraven (of op de maan)
+      this.moonX = null;              // midden van de maan (x): wordt gekozen zodra je hoog genoeg komt (KH.moonBottom)
       this.pile = 0;                  // zandhoop die hij voor zich uit schuift (m), als hij over de grond boost
       this.mounds = [];               // achtergelaten zandhopen: { x, size }
       this.cracks = [];               // kraken in de grond van aardbevingen: { x, len (m), seed }
@@ -200,7 +201,19 @@
       // vast in een obstakel: niks beweegt meer, na een tel of twee is de vlucht voorbij
       if (this.stuck) {
         this.vx = 0; this.vy = 0; this.boosting = false;
-        if (this.time - this.stuck.time > 2.2) this.phase = 'done';
+        if (this.time - this.stuck.time > (this.stuck.side === 'moon' ? 3.5 : 2.2)) this.phase = 'done';
+        return;
+      }
+      // De maan: zodra je 2000 m hoog bent en nog stijgt, hangt hij boven het punt waar je ongeveer het hoogst komt.
+      if (this.moonX == null && this.y > 2000 && this.vy > 0) this.moonX = this.x + this.vx * (this.vy / C.gravity);
+      if (this.moonX != null && this.y + R >= KH.moonBottom(this.moonX, this.x)) {
+        this.y = KH.moonBottom(this.moonX, this.x) - R;
+        this.vx = 0; this.vy = 0; this.boosting = false;
+        this.angle = Math.PI; // ondersteboven op de onderkant van de maan
+        this.stuck = { side: 'moon', time: this.time };
+        this.stats.moon = true;
+        this.shake = Math.max(this.shake, 0.5);
+        this.messages.push({ text: 'Geland op de maan!', life: 3.5, big: true });
         return;
       }
       if (this.height > 0.3) this.stats.airTime += dt; // vluchtduur: alleen echt in de lucht
@@ -267,7 +280,10 @@
       // Raket
       this.stepRocket(dt, input, canControl);
       if (this.boosting) {
-        const th = this.rocket.thrust * (1 + this.bonus.peper);
+        // in de ruimte is geen zuurstof: gewone raketten sputteren uit (alleen een space-raket duwt door)
+        const air = this.rocket.space ? 1 : Math.max(0, Math.min(1, (C.noOxygenTo - this.height) / (C.noOxygenTo - C.noOxygenFrom)));
+        const th = this.rocket.thrust * (1 + this.bonus.peper) * air;
+        if (air < 0.7 && !this.oxygenSaid) { this.oxygenSaid = true; this.messages.push({ text: 'Geen zuurstof: je raket sputtert!', life: 2.5 }); }
         ax += Math.cos(this.angle) * th;
         ay += Math.sin(this.angle) * th;
         if (Math.random() < (this.rocketKind === 'shots' ? 1 : 0.7)) this.spawnFlame();
@@ -793,7 +809,7 @@
       }
       const total = lines.reduce((t, l) => t + l.amount, 0);
       const duration = Math.floor(s.airTime);
-      return { lines, total, distance, height, kmh, duration, crashed: this.crashed, stuckIn: this.stuck && this.stuck.side };
+      return { lines, total, distance, height, kmh, duration, crashed: this.crashed, stuckIn: this.stuck && this.stuck.side, moon: !!this.stats.moon };
     }
   }
 
