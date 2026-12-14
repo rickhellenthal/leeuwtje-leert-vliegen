@@ -196,8 +196,8 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
   box-shadow: 0 2px 0 #e4dccb, 0 14px 30px rgba(0,0,0,0.45);
 }
 .shop-panel.paper {
-  width: min(880px, calc(100vw - 170px)); max-height: 94vh; overflow: auto;
-  padding: 18px 26px 22px 64px; margin-right: 110px; transform: rotate(-0.7deg);
+  width: min(880px, calc(100vw - 240px)); max-height: 94vh; overflow: auto; /* altijd in het midden, links en rechts evenveel ruimte (rechts zit het menupapier) */
+  padding: 18px 26px 22px 64px; margin: 0 auto; transform: rotate(-0.7deg);
 }
 /* plakbandje bovenaan */
 .shop-panel.paper::before {
@@ -981,9 +981,11 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .sec-desc .sec-note { font-size: 15px; padding: 8px 10px; border-left: 4px solid var(--kc); background: rgba(122,90,42,0.08); }
 
 /* ---------- vliegplan: papiertje op tafel vóór de vlucht ---------- */
-#plan { align-items: center; padding-top: 0; gap: 34px; }
+#plan { align-items: center; padding-top: 0; }
+.plan-wrap { position: relative; }
+.plan-wrap .plan-go { position: absolute; left: calc(100% + 34px); top: 50%; translate: 0 -50%; white-space: nowrap; }
 /* compact genoeg om niet te scrollen; alleen op een klein scherm schuift het papier */
-.plan-paper { position: relative; width: min(600px, calc(100vw - 320px)); max-height: calc(100vh - 40px); overflow-y: auto; padding: 18px 30px 18px 70px; transform: rotate(0.8deg); }
+.plan-paper { position: relative; width: min(600px, calc(100vw - 480px)); max-height: calc(100vh - 40px); overflow-y: auto; padding: 18px 30px 18px 70px; transform: rotate(0.8deg); }
 .plan-paper::before {
   content: ''; position: absolute; top: -12px; left: 50%; width: 120px; height: 28px; transform: translateX(-50%) rotate(-2deg);
   background: rgba(240,230,190,0.75); box-shadow: 0 1px 3px rgba(0,0,0,0.2);
@@ -1130,7 +1132,8 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 
 /* vliegplan op een smal scherm: knop onder het papier */
 @media (max-width: 760px) {
-  #plan { flex-direction: column; gap: 14px; }
+  .plan-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .plan-wrap .plan-go { position: static; translate: none; }
   .plan-paper { width: calc(100vw - 40px); max-height: calc(100vh - 130px); }
 }
 
@@ -1153,7 +1156,27 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .bonus-slot.empty b { color: #8a7a68; font-weight: normal; font-style: italic; }
 .bonus-pic { width: 54px; height: 42px; flex: none; }
 .bonus-none { display: grid; place-items: center; font-size: 22px; opacity: 0.45; filter: grayscale(1); }
-/* knopje in de catalogus: lading in het extra vakje stoppen */
-.item-foot .extra-btn { background: #e9f3dc; border-color: #5d8a3a; font-size: 13px; padding: 3px 8px; }
-.item-foot .extra-btn.on { background: #7aa860; color: #fff; }
-.item-card.is-extra { box-shadow: inset 0 0 0 3px rgba(122,168,96,0.55); }
+
+/* Zwarte Markt: al gekocht maar nog te verbeteren → paarse gloed en pijltje bij aanwijzen; net gekocht → gouden flits */
+.mk-thing.can-up:hover .mk-item, .mk-thing.can-up .mk-item:focus-visible {
+  filter: drop-shadow(0 0 6px #c9a2ff) drop-shadow(0 0 16px #8a5ad6) drop-shadow(0 5px 3px rgba(0,0,0,0.7));
+}
+.mk-thing.sold:hover .mk-item { filter: drop-shadow(0 0 5px rgba(255,220,120,0.6)) drop-shadow(0 5px 3px rgba(0,0,0,0.7)); }
+.mk-up {
+  position: absolute; left: 50%; bottom: 100%; z-index: 2; translate: -50% 0; padding: 2px 8px; pointer-events: none;
+  font: bold 12px Georgia, serif; white-space: nowrap; color: #fff; background: #8a5ad6; border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.5); opacity: 0; transform: translateY(6px); transition: opacity 0.15s, transform 0.2s;
+}
+.mk-thing.can-up:hover .mk-up { opacity: 1; transform: translateY(-8px); }
+.mk-thing.just-bought .mk-item { animation: mk-bought 1.1s ease-out; }
+.mk-thing.just-bought::after {
+  content: ''; position: absolute; left: 50%; bottom: 30%; width: 20px; height: 20px; translate: -50% 50%; border-radius: 50%; pointer-events: none;
+  border: 4px solid #ffd35a; animation: mk-ring 0.8s ease-out forwards;
+}
+@keyframes mk-bought {
+  0% { filter: brightness(2.2) drop-shadow(0 0 22px #ffd35a); }
+  30% { filter: brightness(1.6) drop-shadow(0 0 18px #ffd35a); }
+  100% { filter: drop-shadow(0 5px 3px rgba(0,0,0,0.7)); }
+}
+@keyframes mk-ring { from { width: 20px; height: 20px; opacity: 1; } to { width: 180px; height: 180px; opacity: 0; } }
+.item-card.in-extra { opacity: 0.75; }

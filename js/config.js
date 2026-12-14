@@ -196,7 +196,7 @@ KH.catalog = {
         desc: 'Een reuzenpotlood, vlijmscherp geslepen. Met een raket erbij ben je niet te houden.', look: { type: 'glider', shape: 'pencil', dart: true, skin: 'pencil', len: 62, color: '#ffd23f', dark: '#c98a10', tail: true } },
       { id: 'havik', kind: 'speed', name: 'Zwaard', cost: 6000, lift: 0.015, drag: -0.0011, top: 250,
         desc: 'Een glimmend zwaard met een gouden gevest. Snijdt door de wind.', look: { type: 'glider', shape: 'sword', dart: true, skin: 'sword', len: 66, color: '#d8dee4', dark: '#8d99a6', light: '#f5c03b', tail: true } },
-      { id: 'gierzwaluw', kind: 'speed', name: 'Schaduwschicht', cost: 10000, lift: 0.016, drag: -0.0012, top: 300,
+      { id: 'gierzwaluw', kind: 'speed', name: 'Schaduwflits', cost: 10000, lift: 0.016, drag: -0.0012, top: 300,
         desc: 'Een pikzwarte pijlpunt met een vlammenstreep en gloeiende punten. Je ziet hem alleen nog als een flits voorbij schieten.', look: { type: 'glider', shape: 'boomerang', dart: true, skin: 'boomerang', len: 70, color: '#2a2a30', dark: '#141418', light: '#ff7a1a', c2: '#ffd23f', tail: true, frame: '#3a3a40' } },
       { id: 'slechtvalk', kind: 'speed', name: 'Straaljager', cost: 20000, lift: 0.017, drag: -0.0013, top: 360,
         desc: 'Een echte straaljager met een cockpit. Sneller kan niet.', look: { type: 'glider', shape: 'jet', dart: true, skin: 'jet', len: 74, color: '#4a5a78', dark: '#26304a', light: '#f2efe6', c2: '#d7362b', tail: true, frame: '#5d6670' } },

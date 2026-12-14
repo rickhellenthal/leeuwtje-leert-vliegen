@@ -63,6 +63,11 @@
   // Een catalogus loopt per soort (sectie): elke soort begint op een eigen opengeslagen boek.
   // spreads = [{ sec, cells (max 4: de uitleg van de soort of een item) }]
   // Op het eerste boek van een soort staat de uitleg op de plek linksboven; daarna alleen items.
+  // bladzijden van het boekje dat nu open ligt (via het bonusbriefje: alleen die ene soort)
+  function openSpreads() {
+    const all = spreadsOf(catalogState.cat);
+    return catalogState.only ? all.filter((sp) => sp.sec.key === catalogState.only) : all;
+  }
   function spreadsOf(cat) {
     const c = KH.catalog[cat];
     const out = [];
@@ -637,7 +642,8 @@
         const cost = b.cost[lvl];
         const [size, tilt, gap] = look[b.id] || [1, 0, 1];
         const el = document.createElement('div');
-        el.className = 'mk-thing' + (lvl > 0 ? ' owned' : '') + (lvl >= max ? ' sold' : '');
+        el.className = 'mk-thing' + (lvl > 0 ? ' owned' : '') + (lvl >= max ? ' sold' : '') + (lvl > 0 && lvl < max ? ' can-up' : '')
+          + (this._justBought === b.id ? ' just-bought' : '');
         el.style.setProperty('--size', size);
         el.style.setProperty('--tilt', `${tilt}deg`);
         // elk niveau maakt het spul een stukje groter; aanwijzen laat zien hoe groot het na de volgende stap wordt
@@ -657,6 +663,13 @@
         else thing.textContent = b.icon;
         thing.setAttribute('aria-label', b.name);
         el.appendChild(thing);
+        // al gekocht maar nog niet op het hoogste niveau: pijltje 'kan nog beter' (bij aanwijzen)
+        if (lvl > 0 && lvl < max) {
+          const up = document.createElement('span');
+          up.className = 'mk-up';
+          up.textContent = `▲ niveau ${lvl + 1}`;
+          el.appendChild(up);
+        }
 
         // prijsbalk boven de kast: wat kost dit (alleen tijdens aanwijzen)
         const poor = lvl < max && (save.moon || 0) < cost;
@@ -684,6 +697,9 @@
           if (b.id === 'schanshoek' && lvl > 0) return this.openAngleDesk();
           if (lvl >= max) return say('Dat heb je al, vriend. Meer heb ik er niet van.');
           if ((save.moon || 0) < cost) return say(`Daar heb je niet genoeg maanmunten voor. Kost <b>🌙 ${cost}</b>. Kom terug met meer medailles.`);
+          this._justBought = b.id; // de kast wordt opnieuw opgebouwd: dan dit spul even laten oplichten
+          clearTimeout(this._boughtTimer);
+          this._boughtTimer = setTimeout(() => { this._justBought = null; }, 50);
           if (!handlers.buyBonus(b.id)) return;
           say(['Hehehe. Goede keus.', 'Niks tegen niemand zeggen, hè?', 'Pak aan. En je hebt mij nooit gezien.'][(i + lvl) % 3]);
           if (b.id === 'schanshoek') this.openAngleDesk();
@@ -769,9 +785,9 @@
     openCatalog(cat, secKey) {
       catalogState.open = true;
       catalogState.cat = cat;
-      const eq = currentSave.equipped[cat];
-      catalogState.page = Math.max(0, secKey ? spreadsOf(cat).findIndex((sp) => sp.sec.key === secKey)
-        : spreadsOf(cat).findIndex((sp) => sp.cells.some((it) => it && it.id === eq)));
+      catalogState.only = secKey || null;
+      const eq = secKey ? currentSave.extra[secKey] : currentSave.equipped[cat];
+      catalogState.page = Math.max(0, openSpreads().findIndex((sp) => sp.cells.some((it) => it && it.id === eq)));
       // het boekje wordt op tafel gegooid (animatie opnieuw starten)
       $('hint-paper').classList.remove('show');
       const el = $('catalog');
@@ -796,7 +812,7 @@
     },
     get catalogOpen() { return catalogState.open; },
     turnPage(dir) {
-      const pages = spreadsOf(catalogState.cat).length;
+      const pages = openSpreads().length;
       if (pages < 2) return;
       const next = catalogState.page + dir;
       if (next < 0 || next >= pages) return; // niet rondlopen: eerste en laatste pagina blijven duidelijk
@@ -805,7 +821,7 @@
     },
     // Naar de eerste bladzijde van een soort springen (tabjes bovenaan het boekje)
     goSection(key) {
-      const next = spreadsOf(catalogState.cat).findIndex((sp) => sp.sec.key === key);
+      const next = openSpreads().findIndex((sp) => sp.sec.key === key);
       if (next < 0 || next === catalogState.page) return;
       const dir = next > catalogState.page ? 1 : -1;
       catalogState.page = next;
@@ -816,7 +832,7 @@
       const save = currentSave;
       const { cat, page } = catalogState;
       const c = KH.catalog[cat];
-      const spreads = spreadsOf(cat);
+      const spreads = openSpreads();
       const sp = spreads[page] || spreads[0];
       const sec = sp.sec;
       const pages = spreads.length;
@@ -826,7 +842,7 @@
       const tabs = $('cat-tabs');
       tabs.innerHTML = '';
       if (c.sections) {
-        for (const s2 of c.sections) {
+        for (const s2 of c.sections.filter((x) => !catalogState.only || x.key === catalogState.only)) {
           const b = document.createElement('button');
           b.className = 'cat-tab' + (s2.key === sec.key ? ' active' : '');
           b.style.setProperty('--kc', s2.color);
@@ -864,7 +880,11 @@
       const card = document.createElement('div');
       card.className = 'item-card';
       const owned = save.owned[cat].includes(it.id);
-      const equipped = save.equipped[cat] === it.id;
+      // via het bonusbriefje geopend: je kiest hier alleen wat er in het extra vakje gaat
+      const extraMode = cat === 'payload' && !!catalogState.only;
+      const equipped = extraMode ? save.extra[it.kind] === it.id : save.equipped[cat] === it.id;
+      // zit hij in een extra vakje, dan kun je hem in de gewone catalogus niet ook als gewone lading kiezen
+      const inExtra = !extraMode && cat === 'payload' && !!KH.extraPayload(save, it.kind) && save.extra[it.kind] === it.id;
       if (equipped) card.classList.add('is-equipped');
       if (!owned && save.money < it.cost) card.classList.add('too-expensive');
 
@@ -884,7 +904,28 @@
       foot.className = 'item-foot';
       const btn = document.createElement('button');
       const base = c.items[0].id; // "geen …" / "alleen je buik": dat draag je als je iets afdoet
-      if (equipped) {
+      if (extraMode) {
+        // extra vakje: zelfde knoppen, maar dan voor het vakje
+        const put = (id) => handlers.equipExtra(it.kind, id);
+        if (equipped) {
+          foot.innerHTML = '<span class="cat-status">✔ In je extra vakje</span>';
+          btn.textContent = 'Eruit halen';
+          btn.onclick = () => put(null);
+        } else if (owned) {
+          foot.innerHTML = `<span class="cat-status">${save.equipped[cat] === it.id ? 'Nu je gewone lading' : 'In bezit'}</span>`;
+          btn.textContent = 'Als extra';
+          btn.onclick = () => put(it.id);
+        } else {
+          foot.innerHTML = `<span class="cat-price">🪙 ${fmt(it.cost)}</span>`;
+          btn.textContent = save.money >= it.cost ? 'Kopen' : 'Te duur';
+          btn.disabled = save.money < it.cost;
+          btn.onclick = () => handlers.buyItem(cat, it.id, true);
+        }
+        foot.appendChild(btn);
+      } else if (inExtra) {
+        foot.innerHTML = '<span class="cat-status">🎒 In je extra vakje</span>';
+        card.classList.add('in-extra');
+      } else if (equipped) {
         foot.innerHTML = '<span class="cat-status">✔ Uitgerust</span>';
         if (it.id !== base) {
           btn.textContent = 'Afdoen';
@@ -903,18 +944,6 @@
         btn.onclick = () => handlers.buyItem(cat, it.id);
         foot.appendChild(btn);
       }
-      // extra vakje van de Zwarte Markt (Geluksvakje / Knalriem): deze lading daar in stoppen
-      const slot = cat === 'payload' && KH.extraSlots.find((s) => s.kind === it.kind && KH.hasBonus(save, s.bonus));
-      if (slot && owned) {
-        const inExtra = save.extra[it.kind] === it.id;
-        const xb = document.createElement('button');
-        xb.className = 'extra-btn' + (inExtra ? ' on' : '');
-        xb.textContent = inExtra ? '✔ Extra vakje' : `${KH.sectionOf(cat, it).icon} Als extra`;
-        xb.title = inExtra ? 'Zit in je extra vakje (klik om eruit te halen)' : `In je ${slot.label.toLowerCase()}-vakje stoppen, naast je gewone lading`;
-        xb.onclick = () => handlers.equipExtra(it.kind, inExtra ? null : it.id);
-        foot.appendChild(xb);
-        if (inExtra) card.classList.add('is-extra');
-      }
       body.appendChild(foot);
       if (!owned && save.money < it.cost) {
         // schuin rood stempel over de hele kaart
@@ -923,12 +952,14 @@
         stamp.textContent = 'Te duur';
         card.appendChild(stamp);
       }
-      card.title = it.desc + (owned && it.id !== base ? (equipped ? ' (klik om af te doen)' : ' (klik om uit te rusten)') : '');
+      card.title = it.desc + (inExtra ? ' (zit in je extra vakje; kies het daar)' : '') + (owned && !inExtra && it.id !== base ? (extraMode ? (equipped ? ' (klik om uit je extra vakje te halen)' : ' (klik om in je extra vakje te stoppen)')
+        : (equipped ? ' (klik om af te doen)' : ' (klik om uit te rusten)')) : '');
       // Klik op de kaart zelf: uitrusten, of nog eens klikken om weer af te doen
-      if (owned) {
+      if (owned && !inExtra) {
         card.classList.add('clickable');
         card.addEventListener('click', (e) => {
           if (e.target.closest('button')) return;
+          if (extraMode) return handlers.equipExtra(it.kind, equipped ? null : it.id);
           if (equipped) { if (it.id !== base) handlers.equip(cat, base); }
           else handlers.equip(cat, it.id);
         });

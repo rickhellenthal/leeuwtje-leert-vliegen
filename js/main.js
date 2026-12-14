@@ -62,12 +62,14 @@
       save.meters[key] = toLevel;
       refresh();
     },
-    buyItem(cat, id) {
+    // asExtra: gekocht via het bonusbriefje → meteen in het extra vakje in plaats van als gewone lading
+    buyItem(cat, id, asExtra) {
       const it = KH.item(cat, id);
       if (save.owned[cat].includes(id) || save.money < it.cost) return;
       save.money -= it.cost;
       save.owned[cat].push(id);
-      save.equipped[cat] = id;
+      if (asExtra) save.extra[it.kind] = id;
+      else save.equipped[cat] = id;
       refresh();
     },
     // Zwarte Markt: volgend niveau van een permanente upgrade kopen met maanmunten
