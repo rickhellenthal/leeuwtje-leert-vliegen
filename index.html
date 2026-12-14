@@ -26,6 +26,14 @@
   <div class="postit hand">Een spelletje speciaal voor Finn!</div>
   </div>
 
+  <!-- Intro bij een nieuw spel: Leeuwtje op de rots, zijn vliegbril, en een briefje met een plan -->
+  <div id="intro" class="overlay hidden">
+    <canvas id="intro-canvas"></canvas>
+    <div class="intro-table"></div>
+    <div class="intro-note paper" id="intro-note"><p class="hand" id="intro-text"></p></div>
+    <div class="intro-skip">klik of spatie: verder · Esc: overslaan</div>
+  </div>
+
   <!-- Winkel: Leeuwtjes plannen op papiertjes op tafel -->
   <div id="shop" class="overlay table hidden">
     <div class="shop-panel paper">
@@ -225,7 +233,7 @@
 
   <script>
     // in deze volgorde laden, elk met een nieuw versienummer (zie boven)
-    for (const f of ['config', 'save', 'input', 'flight', 'lion', 'lion-sketch', 'gear-ink', 'lion-sketch2', 'gauge-themes', 'draw', 'ui', 'main']) {
+    for (const f of ['config', 'save', 'input', 'flight', 'lion', 'lion-sketch', 'gear-ink', 'lion-sketch2', 'gauge-themes', 'draw', 'ui', 'intro', 'main']) {
       document.write('<script src="js/' + f + '.js?v=' + KH_V + '"><\/script>');
     }
   </script>

@@ -3,7 +3,9 @@
 Een lanceer-en-upgradespel over Leeuwtje, een babyleeuwtje dat wil leren vliegen.
 
 ## Spelen
-Open `index.html` in je browser (dubbelklikken werkt). Er is niets te installeren.
+**Online spelen: https://rickhellenthal.github.io/leeuwtje-leert-vliegen/**
+
+Er is niets te installeren. Lokaal kan ook: open `index.html` in je browser (dubbelklikken werkt).
 
 - **← / →** (of ↑ / ↓): kantelen
 - **spatie**: raket (zodra je er een hebt gekocht)
@@ -11,7 +13,7 @@ Open `index.html` in je browser (dubbelklikken werkt). Er is niets te installere
 - In de catalogus: **← / →** bladeren, **Esc** sluiten
 
 Je voortgang wordt automatisch in de browser opgeslagen.
-Testtip: `index.html?geld=5000` geeft je extra munten.
+Testtip: open de console van je browser (F12) en typ `KH.geef(5000, 10)` voor 5.000 munten en 10 maanmunten (werkt in de werkplaats van een geopend spel).
 
 ## Bestanden
 | Bestand | Wat erin staat |
@@ -21,6 +23,7 @@ Testtip: `index.html?geld=5000` geeft je extra munten.
 | `js/lion.js` | De tekening van Leeuwtje, zijn uiterlijk en zijn spullen |
 | `js/draw.js` | Achtergrond, schans, obstakels, camera en HUD |
 | `js/ui.js` | Winkel (meters + uitrusting), catalogus en uitslagscherm |
+| `js/intro.js` | Intro bij een nieuw spel: Leeuwtje op de rots, vliegbril op, briefje voor Finn |
 | `js/main.js` | Spelverloop en hoofdlus |
 | `js/save.js` | Opslaan en laden |
 

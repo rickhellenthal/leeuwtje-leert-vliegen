@@ -1271,3 +1271,30 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .pause-confirm { display: none; }
 #pause.confirm .pause-main { display: none; }
 #pause.confirm .pause-confirm { display: block; }
+
+/* ---------- intro bij een nieuw spel: Leeuwtje op de rots, dan het briefje op tafel ---------- */
+#intro { background: #000; z-index: 50; cursor: pointer; transition: opacity 0.6s ease; }
+#intro.leaving { opacity: 0; pointer-events: none; }
+#intro-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* de tafel komt op als de camera op het briefje is ingezoomd */
+.intro-table {
+  position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s ease;
+  background:
+    repeating-linear-gradient(92deg, rgba(0,0,0,0.05) 0 2px, transparent 2px 23px),
+    repeating-linear-gradient(88deg, rgba(255,255,255,0.04) 0 1px, transparent 1px 41px),
+    radial-gradient(ellipse at 40% 35%, #8a5f3a, #5a3a20 75%);
+}
+#intro.on-note .intro-table { opacity: 1; }
+.intro-note {
+  position: relative; width: min(760px, 86vw); min-height: 260px; padding: 60px 40px 40px 80px; box-sizing: border-box;
+  opacity: 0; transform: scale(1.6) rotate(-1.5deg); transition: opacity 0.6s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.intro-note.show { opacity: 1; transform: scale(1) rotate(-1.5deg); }
+.intro-note p { margin: 0; font-size: clamp(26px, 4.2vw, 46px); line-height: 1.5; color: #2e5aa8; min-height: 1.5em; }
+.intro-note p::after { content: '|'; color: #2e5aa8; opacity: 0.6; animation: intro-caret 0.8s steps(1) infinite; }
+#intro.typed .intro-note p::after { content: ''; }
+@keyframes intro-caret { 50% { opacity: 0; } }
+.intro-skip {
+  position: absolute; right: 18px; bottom: 14px; color: rgba(255,250,235,0.75); font-size: 14px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.6); pointer-events: none;
+}

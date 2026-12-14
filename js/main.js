@@ -8,15 +8,19 @@
   // Automatisch opslaan na elke aankoop en elke vlucht
   const autoSave = () => { if (slot) KH.storeSave(save, slot); };
 
-  // Testhulp: index.html?geld=5000 geeft extra munten aan het gekozen spel.
-  const bonus = Number(new URLSearchParams(location.search).get('geld'));
-
   function openSlot(n) {
+    const isNew = !KH.slotExists(n);
     slot = n;
     save = KH.loadSave(n);
-    if (bonus > 0) save.money += bonus;
     autoSave(); // nieuw spel: meteen een plekje reserveren
-    goShop();
+    // Nieuw spel: eerst het filmpje van Leeuwtje op de rots (index.html?intro=0 slaat het over)
+    if (isNew && new URLSearchParams(location.search).get('intro') !== '0') playIntro();
+    else goShop();
+  }
+  function playIntro() {
+    state = 'intro';
+    KH.ui.hideAll();
+    KH.intro.play(() => goShop(true));
   }
   function goMenu() {
     autoSave();
@@ -236,6 +240,7 @@
   });
   document.getElementById('btn-menu').onclick = goMenu;
   window.addEventListener('keydown', (e) => {
+    if (state === 'intro') return; // de intro luistert zelf naar toetsen
     if (state === 'flight' && e.code === 'Escape') { e.preventDefault(); pause(); return; }
     if (state === 'paused') {
       // bij de vraag 'weet je het zeker?' sluit alleen Esc (= nee, verder vliegen); spatie/Enter doen niets per ongeluk
@@ -312,7 +317,7 @@
       flight.angle = prev.angle + da * a;
     }
     // Zolang de Zwarte Markt het hele scherm bedekt, hoeft het spel eronder niet getekend te worden
-    const covered = KH.ui.marketCovering && KH.ui.marketCovering();
+    const covered = state === 'intro' || (KH.ui.marketCovering && KH.ui.marketCovering());
     renderer.updateCamera(flight, dt);
     if (!covered) renderer.render(flight, save, state === 'flight' || state === 'paused');
     flight.x = real.x; flight.y = real.y; flight.angle = real.angle;
@@ -322,6 +327,6 @@
   requestAnimationFrame(frame);
 
   // Handig om in de console mee te testen.
-  KH.debug = { get save() { return save; }, get flight() { return flight; }, get slot() { return slot; }, renderer, launch, openPlan, goShop, openSlot, goMenu };
+  KH.debug = { get save() { return save; }, get flight() { return flight; }, get slot() { return slot; }, renderer, launch, openPlan, goShop, openSlot, goMenu, playIntro };
   showTitle();
 })();
