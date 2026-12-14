@@ -130,6 +130,7 @@
         paper.style.height = h + 'px';
         $('hint-inner').animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
       }
+      if (!wasShown) sfx('papierIn'); // briefje schuift van onderen in beeld
       paper.classList.add('show');
     });
     shop.addEventListener('mouseout', (e) => {
@@ -137,7 +138,7 @@
       const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('[data-hint]');
       if (!from || from === to) return;
       clearTimeout(hintTimer);
-      hintTimer = setTimeout(() => paper.classList.remove('show'), 140);
+      hintTimer = setTimeout(() => { if (paper.classList.contains('show')) sfx('papierUit'); paper.classList.remove('show'); }, 140);
     });
   }
 

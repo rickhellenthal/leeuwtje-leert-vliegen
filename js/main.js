@@ -234,6 +234,7 @@
     KH.ui.renderResults(res, save, newRecords, newMedals);
     save.day++;
     autoSave();
+    sfx('papierIn'); // het uitslagbriefje schuift in beeld
     KH.ui.show('results');
   }
 
