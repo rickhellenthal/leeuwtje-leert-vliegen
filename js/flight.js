@@ -202,10 +202,7 @@
       }
       if (this.height > 0.3) this.stats.airTime += dt; // vluchtduur: alleen echt in de lucht
       const g = C.gravity;
-      // Windkompas: wind in de rug. Lift en weerstand rekenen met je snelheid tegen de lucht in (luchtsnelheid),
-      // dus de wind schuift je mee maar geeft geen gratis energie: zo kun je er niet eeuwig mee blijven vliegen.
-      const wind = this.payload.effect === 'wind' && !this.onGround ? C.windSpeed : 0;
-      const avx = this.vx - wind;
+      const avx = this.vx; // snelheid tegen de lucht in (er is geen wind)
       let speed = Math.hypot(avx, this.vy);
       const phi = Math.atan2(this.vy, avx);
       const canControl = !this.crashed;

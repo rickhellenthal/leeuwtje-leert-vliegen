@@ -32,7 +32,6 @@ KH.config = {
   inducedDrag: 0.02,     // extra weerstand als je schuin tegen de wind in hangt
   stallDrag: 0.01,       // extra weerstand per radiaal voorbij de overtrekhoek (je remt hard af)
   cruiseDrag: 0.5,       // onder de topsnelheid van je vlieger: zoveel × de gewone luchtweerstand (je houdt je vaart)
-  windSpeed: 8,          // m/s wind in de rug met het Windkompas (± 13 getoonde km/u)
   thinAirHeight: 900,    // dunne lucht: op deze hoogte (m) geeft je vlieger nog de helft van zijn lift, op 2× zo hoog een vijfde
   overDrag: 1.5,         // boven de topsnelheid (in het rood): weerstand groeit hard mee met (v/top)² − 1
   rampBase: 12,          // hoogte van de bovenkant van het schansblok (m)
@@ -306,8 +305,6 @@ KH.catalog = {
         does: 'Meer ballonnen, en ze duwen je harder omhoog.', desc: 'Pomp, pomp, pomp… plop!', look: { type: 'pump' } },
       { id: 'klaver', kind: 'charm', name: 'Klavertje vier', cost: 2000, power: 6, weight: 0.01, effect: 'luck',
         does: 'Veel meer muntjes in de lucht.', desc: 'Brengt geluk: overal zweven ineens muntjes.', look: { type: 'clover' } },
-      { id: 'kompas', kind: 'charm', name: 'Windkompas', cost: 3500, power: 7, weight: 0.06, effect: 'wind',
-        does: 'De hele vlucht wind in de rug.', desc: 'Wijst altijd de wind de goede kant op.', look: { type: 'compass' } },
       { id: 'goudveer', kind: 'charm', name: 'Gouden veer', cost: 7500, power: 9, weight: 0.01, effect: 'float',
         does: 'Leeuwtje valt minder hard: alles zweeft beter.', desc: 'Een veer van een gouden vogel. Je voelt je zo licht als lucht.', look: { type: 'goldfeather' } },
       // ---- trucjes ----

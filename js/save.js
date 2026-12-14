@@ -32,6 +32,9 @@ KH.slotKey = (slot) => (slot <= 1 ? KH.config.saveKey : `${KH.config.saveKey}-sl
 KH.slotExists = (slot) => { try { return !!localStorage.getItem(KH.slotKey(slot)); } catch (e) { return false; } };
 KH.deleteSlot = (slot) => { try { localStorage.removeItem(KH.slotKey(slot)); } catch (e) { /* niets */ } };
 
+// Spullen die uit de winkel zijn gehaald: wie ze had, krijgt zijn geld terug.
+KH.retiredItems = { payload: { kompas: 3500 } }; // Windkompas: te sterk (gratis afstand bij elke lange zweefvlucht)
+
 KH.loadSave = function (slot = 1) {
   try {
     const raw = localStorage.getItem(KH.slotKey(slot));
@@ -39,6 +42,15 @@ KH.loadSave = function (slot = 1) {
     // Vul ontbrekende velden aan, zodat oude saves blijven werken als er iets bijkomt.
     const fresh = KH.newSave();
     const data = JSON.parse(raw);
+    for (const [cat, items] of Object.entries(KH.retiredItems)) {
+      const owned = (data.owned && data.owned[cat]) || [];
+      for (const [id, refund] of Object.entries(items)) {
+        if (!owned.includes(id)) continue;
+        data.owned[cat] = owned.filter((o) => o !== id);
+        data.money = (data.money || 0) + refund;
+        if (data.equipped && data.equipped[cat] === id) data.equipped[cat] = fresh.equipped[cat];
+      }
+    }
     return {
       ...fresh, ...data,
       meters: { ...fresh.meters, ...data.meters },
