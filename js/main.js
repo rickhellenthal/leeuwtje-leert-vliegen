@@ -300,7 +300,6 @@
       const kmh = KH.kmh(flight.speed);
       while (musicLevel < 3 && kmh >= MUSIC_KMH[musicLevel]) musicLevel++;
       while (musicLevel > 0 && kmh < MUSIC_KMH[musicLevel - 1] * 0.8) musicLevel--;
-      if (flight.boosting) musicLevel = Math.max(musicLevel, 2); // raket aan: meteen spannend
     } else musicLevel = 0;
     KH.music.update({ track, level: musicLevel, paused: state === 'paused' });
   }
