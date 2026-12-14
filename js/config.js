@@ -457,8 +457,8 @@ KH.milestones = [
   { key: 'duration', label: 'Vluchtduur', unit: 's', verb: 'lang in de lucht', goals: [15, 25, 40, 60, 80, 100, 130, 160, 200, 240] },
 ];
 // 10, 20, 35, 60, 100, 200, 400 … en de lastige drie flink meer: 1.000, 3.500, 10.000
-KH.priceStep = 1.85; // elke mijlpaal ± 1,85× zoveel munten
-KH.milestoneReward = (i) => KH.nicePrice(10 * Math.pow(KH.priceStep, i) * (i >= 7 ? Math.pow(1.6, i - 6) : 1));
+KH.priceStep = 1.95; // elke mijlpaal ± 1,95× zoveel munten: 10, 20, 40, 75 … 1.000, 2.000, 4.000
+KH.milestoneReward = (i) => KH.nicePrice(10 * Math.pow(KH.priceStep, i));
 
 // ---------- Medailles: bijzondere prestaties, eenmalig, leveren maanmunten op ----------
 // check(c) krijgt { res, stats, save } na een vlucht (res = uitslag, stats = vluchtgegevens).
@@ -470,23 +470,36 @@ KH.oldMedalPoints = { brons: 50, zilver: 100, goud: 150 };
 KH.medals = [
   { id: 'eerste', tier: 'brons', icon: '🐾', name: 'Eerste sprong', desc: 'Maak je allereerste vlucht.', check: () => true },
   { id: 'ballon', chain: 'ballon', tier: 'brons', icon: '🎈', name: 'Ballonvaarder', desc: 'Pak een ballon.', check: (c) => c.stats.balloons >= 1 },
-  { id: 'vogels', tier: 'brons', icon: '🐦', name: 'Vogelvriend', desc: 'Vlieg door een zwerm vogels.', check: (c) => c.stats.birds >= 1 },
+  { id: 'vogels', chain: 'vogel', tier: 'brons', icon: '🐦', name: 'Vogelvriend', desc: 'Vlieg door een zwerm vogels.', check: (c) => c.stats.birds >= 1 },
   { id: 'spaarpot', chain: 'munt', tier: 'brons', icon: '🪙', name: 'Spaarpot', desc: 'Pak 20 muntjes in één vlucht.', check: (c) => c.stats.coins >= 20 },
   { id: 'slee', tier: 'brons', icon: '🛷', name: 'Eigen slee', desc: 'Koop je eerste slee.', check: (c) => c.save.owned.sled.length > 1 },
-  { id: 'volhouder', tier: 'brons', icon: '📅', name: 'Volhouder', desc: 'Vlieg 10 dagen.', check: (c) => c.save.day >= 10 },
+  { id: 'volhouder', chain: 'dag', tier: 'brons', icon: '📅', name: 'Volhouder', desc: 'Vlieg 10 dagen.', check: (c) => c.save.day >= 10 },
+  { id: 'volhouder2', chain: 'dag', tier: 'zilver', icon: '🗓️', name: 'Doorzetter', desc: 'Vlieg 30 dagen.', check: (c) => c.save.day >= 30 },
+  { id: 'volhouder3', chain: 'dag', tier: 'goud', icon: '🏅', name: 'Taaie leeuw', desc: 'Vlieg 50 dagen.', check: (c) => c.save.day >= 50 },
+  { id: 'vogels2', chain: 'vogel', tier: 'zilver', icon: '🕊️', name: 'Zwermvlieger', desc: 'Vlieg door 3 zwermen vogels in één vlucht.', check: (c) => c.stats.birds >= 3 },
+  { id: 'vogels3', chain: 'vogel', tier: 'goud', icon: '🦅', name: 'Koning van de lucht', desc: 'Vlieg door 6 zwermen vogels in één vlucht.', check: (c) => c.stats.birds >= 6 },
+  { id: 'rijkaard', tier: 'zilver', icon: '🤑', name: 'Rijkaard', desc: 'Heb 10.000 muntjes tegelijk in je spaarpot.', check: (c) => c.save.money >= 10000 },
+  { id: 'termietsloper', tier: 'brons', secret: true, icon: '🐜', name: 'Termietenschrik', desc: 'Sloop de Termietenheuvel.', check: (c) => c.stats.broken.includes('termiet') },
+  { id: 'dubbelsloper', tier: 'zilver', icon: '💥', name: 'Dubbelsloper', desc: 'Sloop twee obstakels in één vlucht.', check: (c) => c.stats.broken.length >= 2 },
   { id: 'boomsloper', tier: 'zilver', secret: true, icon: '🌳', name: 'Boomsloper', desc: 'Sloop de Reuzenbaobab.', check: (c) => c.stats.broken.includes('baobab') },
-  { id: 'zweven', tier: 'zilver', icon: '⏱️', name: 'Zweefkampioen', desc: 'Blijf 60 seconden in de lucht.', check: (c) => c.res.duration >= 60 },
+  { id: 'zweven1', chain: 'duur', tier: 'brons', icon: '⏲️', name: 'Luchtluier', desc: 'Blijf 30 seconden in de lucht.', check: (c) => c.res.duration >= 30 },
+  { id: 'zweven', chain: 'duur', tier: 'zilver', icon: '⏱️', name: 'Zweefkampioen', desc: 'Blijf 60 seconden in de lucht.', check: (c) => c.res.duration >= 60 },
+  { id: 'zweven3', chain: 'duur', tier: 'goud', icon: '🌤️', name: 'Eeuwige zweever', desc: 'Blijf 3 minuten (180 seconden) in de lucht.', check: (c) => c.res.duration >= 180 },
   { id: 'ballonnen', chain: 'ballon', tier: 'zilver', icon: '🎪', name: 'Ballonnenkoning', desc: 'Pak 5 ballonnen in één vlucht.', check: (c) => c.stats.balloons >= 5 },
+  { id: 'ballonnen3', chain: 'ballon', tier: 'goud', icon: '🎉', name: 'Ballonnenkeizer', desc: 'Pak 10 ballonnen in één vlucht.', check: (c) => c.stats.balloons >= 10 },
   { id: 'puur', tier: 'zilver', icon: '🦁', name: 'Puur talent', desc: 'Vlieg 500 m ver zonder raket.', check: (c) => c.res.distance >= 500 && c.save.equipped.rocket === 'geen' },
   { id: 'hoog1', chain: 'hoog', tier: 'brons', icon: '🪁', name: 'Vliegeraar', desc: 'Kom 150 m hoog.', check: (c) => c.res.height >= 150 },
   { id: 'wolken', chain: 'hoog', tier: 'zilver', icon: '☁️', name: 'Wolkenkrabber', desc: 'Kom 600 m hoog.', check: (c) => c.res.height >= 600 },
   { id: 'goudzoeker', chain: 'munt', tier: 'zilver', icon: '💰', name: 'Goudzoeker', desc: 'Pak 60 muntjes in één vlucht.', check: (c) => c.stats.coins >= 60 },
+  { id: 'schatjager', chain: 'munt', tier: 'goud', icon: '👑', name: 'Schatjager', desc: 'Pak 150 muntjes in één vlucht.', check: (c) => c.stats.coins >= 150 },
   { id: 'kaper', tier: 'goud', secret: true, icon: '🏴‍☠️', name: 'Schrik der zeeën', desc: 'Sloop het Piratenschip.', check: (c) => c.stats.broken.includes('piratenschip') },
   { id: 'ijsbreker', tier: 'goud', secret: true, icon: '🧊', name: 'IJsbreker', desc: 'Sloop de IJsberg.', check: (c) => c.stats.broken.includes('ijsberg') },
   { id: 'paleisbreker', tier: 'goud', secret: true, icon: '🏰', name: 'Paleisbreker', desc: 'Sloop het IJspaleis.', check: (c) => c.stats.broken.includes('ijspaleis') },
   { id: 'rotsbreker', tier: 'goud', secret: true, icon: '🪨', name: 'Rotsbreker', desc: 'Sloop de Rotsmuur.', check: (c) => c.stats.broken.includes('rotsmuur') },
   { id: 'ver1', chain: 'ver', tier: 'brons', icon: '🦒', name: 'Savannereiziger', desc: 'Vlieg 1000 m ver.', check: (c) => c.res.distance >= 1000 },
   { id: 'ver2', chain: 'ver', tier: 'zilver', icon: '🧭', name: 'Verre vlieger', desc: 'Vlieg 2500 m ver.', check: (c) => c.res.distance >= 2500 },
+  { id: 'palmsloper', tier: 'goud', secret: true, icon: '🌴', name: 'Palmenplukker', desc: 'Sloop de Reuzenpalm.', check: (c) => c.stats.broken.includes('palm') },
+  { id: 'vuurtorensloper', tier: 'goud', secret: true, icon: '🗼', name: 'Lichtuit', desc: 'Sloop de Vuurtoren.', check: (c) => c.stats.broken.includes('vuurtoren') },
   { id: 'horizon', chain: 'ver', tier: 'goud', icon: '🌅', name: 'Over de horizon', desc: 'Vlieg 5000 m ver: helemaal tot aan de zee.', check: (c) => c.res.distance >= 5000 },
   { id: 'snel1', chain: 'snel', tier: 'brons', icon: '🐆', name: 'Jachtluipaard', desc: 'Haal 120 km/u.', check: (c) => c.res.kmh >= 120 },
   { id: 'snel', chain: 'snel', tier: 'zilver', icon: '💨', name: 'Snelheidsduivel', desc: 'Haal 200 km/u.', check: (c) => c.res.kmh >= 200 },

@@ -189,11 +189,19 @@
   <!-- Pauze (Esc tijdens het vliegen) -->
   <div id="pause" class="overlay hidden">
     <div class="pause-panel paper">
-      <h2 class="hand">Pauze</h2>
-      <p>Alles staat even stil. Leeuwtje wacht op je.</p>
-      <button id="btn-resume" class="pause-btn">Verder vliegen <small>Esc</small></button>
-      <button id="btn-quit" class="pause-btn">Terug naar de werkplaats</button>
-      <p class="pause-note">Terug naar de werkplaats? Dan telt deze vlucht niet mee: geen munten, maar ook geen dag voorbij.</p>
+      <div class="pause-main">
+        <h2 class="hand">Pauze</h2>
+        <p>Alles staat even stil. Leeuwtje wacht op je.</p>
+        <button id="btn-resume" class="pause-btn">Verder vliegen <small>Esc</small></button>
+        <button id="btn-quit" class="pause-btn">Terug naar de werkplaats</button>
+        <p class="pause-note">Terug naar de werkplaats? Dan telt deze vlucht niet mee: geen munten, maar ook geen dag voorbij.</p>
+      </div>
+      <div class="pause-confirm">
+        <h2 class="hand">Weet je het zeker?</h2>
+        <p>Deze vlucht telt dan niet mee: je krijgt geen munten voor deze vlucht.</p>
+        <button id="btn-quit-yes" class="pause-btn">Ja, terug naar de werkplaats</button>
+        <button id="btn-quit-no" class="pause-btn">Nee, verder vliegen <small>Esc</small></button>
+      </div>
     </div>
   </div>
 

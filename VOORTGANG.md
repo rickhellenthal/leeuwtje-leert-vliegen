@@ -124,3 +124,7 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Lading die je niet kunt gebruiken (buidels, fluitje, ballonpomp, klavertje, gouden veer, Omega-kristal) hangt niet meer aan touwtjes, maar zit met een riempje op Leeuwtjes buik
 - [x] Schans- en brandstofupgrades: begin relatief duurder, eind vlakker (15/20 → 60 → 200 → 500 → 1.000 … 6.000 → 7.500 → 10.000; alles samen ± 113.000)
 - [x] Nieuwe medailles: Jachtluipaard (brons, 120 km/u), Vliegeraar (brons, 150 m hoog; Wolkenkrabber nu 600 m), Savannereiziger (brons, 1000 m ver) en Verre vlieger (zilver, 2500 m ver) onder Over de horizon; alle sloop-medailles zijn geheim tot je ze haalt
+- [x] Mijlpalen: namen (Vluchtduur) lopen niet meer over de vakjes heen; beloningen lopen gelijkmatig op (10, 20, 40 … 1.000, 2.000, 4.000 in plaats van … 1.000, 3.500, 10.000)
+- [x] Meer medailles (65 in totaal): vogels, ballonnen, muntjes, dagen en vluchtduur hebben nu elk brons, zilver en goud (1/3/6 zwermen, 1/5/10 ballonnen, 20/60/150 muntjes, 10/30/50 dagen, 30/60/180 s); Rijkaard (10.000 muntjes in je spaarpot), Dubbelsloper (twee obstakels in één vlucht) en geheime sloop-medailles voor de Termietenheuvel, Reuzenpalm en Vuurtoren
+- [x] Medaillekistje: van een stapel zie je alleen de medailles die je al hebt (de beste bovenop); heb je er nog geen, dan alleen de laagste
+- [x] Vlucht stoppen vraagt eerst 'Weet je het zeker?' (Esc = nee, verder vliegen; spatie en Enter doen daar niets, zodat je niet per ongeluk stopt)

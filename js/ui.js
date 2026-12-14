@@ -587,6 +587,14 @@
         if (!byChain[m.chain]) groups.push(byChain[m.chain] = []);
         byChain[m.chain].push(m);
       }
+      // Van een stapel zie je alleen wat je al hebt (de beste bovenop); heb je er nog geen, dan alleen de laagste.
+      for (let k = 0; k < groups.length; k++) {
+        const g = groups[k];
+        if (g.length < 2) continue;
+        g.sort((a, b) => order[a.tier] - order[b.tier]);
+        const got = g.filter((m) => save.medals[m.id]);
+        groups[k] = got.length ? got : [g[0]];
+      }
       const top = (g) => order[g[g.length - 1].tier];
       groups.sort((a, b) => top(a) - top(b)); // stabiel: verder in de volgorde van de lijst
       for (const g of groups) {

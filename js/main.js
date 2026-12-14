@@ -145,7 +145,7 @@
   function pause() {
     state = 'paused';
     KH.input.keys.clear(); // losgelaten toetsen niet blijven vasthouden
-    document.getElementById('pause').classList.remove('hidden');
+    document.getElementById('pause').classList.remove('hidden', 'confirm');
   }
   function resume() {
     document.getElementById('pause').classList.add('hidden');
@@ -153,12 +153,18 @@
     last = performance.now();
     state = 'flight';
   }
+  // Terug naar de werkplaats vraagt eerst: weet je het zeker?
+  const askQuit = () => document.getElementById('pause').classList.add('confirm');
+  const quitAsked = () => document.getElementById('pause').classList.contains('confirm');
   function quitFlight() {
     document.getElementById('pause').classList.add('hidden');
+    document.getElementById('pause').classList.remove('confirm');
     goShop();
   }
   document.getElementById('btn-resume').onclick = resume;
-  document.getElementById('btn-quit').onclick = quitFlight;
+  document.getElementById('btn-quit').onclick = askQuit;
+  document.getElementById('btn-quit-yes').onclick = quitFlight;
+  document.getElementById('btn-quit-no').onclick = resume;
 
   function finishFlight() {
     state = 'results';
@@ -232,6 +238,8 @@
   window.addEventListener('keydown', (e) => {
     if (state === 'flight' && e.code === 'Escape') { e.preventDefault(); pause(); return; }
     if (state === 'paused') {
+      // bij de vraag 'weet je het zeker?' sluit alleen Esc (= nee, verder vliegen); spatie/Enter doen niets per ongeluk
+      if (quitAsked()) { if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); resume(); } return; }
       if ((e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); resume(); }
       return;
     }
