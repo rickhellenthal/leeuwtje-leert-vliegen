@@ -76,26 +76,29 @@ KH.nicePrice = (x) => {
 
 // ---------- Meters: stap voor stap upgraden (je kunt meerdere stappen tegelijk kopen) ----------
 // value(i) = waarde bij stap i (0 = begin), cost(i) = prijs om van stap i naar i+1 te gaan.
-// Elke stap ± 1,9× duurder: de eerste stappen kosten 15-20 munten, de laatste 12.500-25.000.
-KH.priceStep = 1.9;
+// Prijzen lopen van de eerste prijs naar 10.000 voor de laatste stap. In het begin gaat het snel omhoog
+// (15 → 60 → 200 → 500), aan het eind rustig (… 6.000 → 7.500 → 10.000).
+KH.meterLastCost = 10000;
+KH.meterCurve = 2.3; // hoger = goedkoper begin, lager = vlakker
+KH.meterCost = (first, steps) => (i) => KH.nicePrice(first + (KH.meterLastCost - first) * Math.pow(i / (steps - 1), KH.meterCurve));
 KH.meters = {
   length: {
     label: 'Schanslengte', icon: '📏', steps: 12, unit: 'm',
     desc: 'Een langere schans geeft Leeuwtje meer aanloop, dus meer snelheid bij het opstijgen.',
     value: (i) => 30 + 5 * i, // 12 stappen: 30 → 90 m
-    cost: (i) => KH.nicePrice(15 * Math.pow(KH.priceStep, i)), // 15 → ± 15.000
+    cost: KH.meterCost(15, 12), // 15 → 10.000
   },
   height: {
     label: 'Schanshoogte', icon: '⛰️', steps: 12, unit: 'm',
     desc: 'Hoe hoger de start, hoe harder Leeuwtje naar beneden suist.',
     value: (i) => 15 + (100 / 12) * i, // 15 → 115 m
-    cost: (i) => KH.nicePrice(18 * Math.pow(KH.priceStep, i)),
+    cost: KH.meterCost(18, 12),
   },
   fuel: {
     label: 'Brandstof', icon: '⛽', steps: 12, unit: 's',
     desc: 'Hoe lang je raket kan branden.',
     value: (i) => 2 + (10 / 12) * i, // 2 → 12 s
-    cost: (i) => KH.nicePrice(22 * Math.pow(KH.priceStep, i)),
+    cost: KH.meterCost(22, 12),
   },
 };
 KH.meterOrder = ['length', 'height', 'fuel'];
@@ -454,6 +457,7 @@ KH.milestones = [
   { key: 'duration', label: 'Vluchtduur', unit: 's', verb: 'lang in de lucht', goals: [15, 25, 40, 60, 80, 100, 130, 160, 200, 240] },
 ];
 // 10, 20, 35, 60, 100, 200, 400 … en de lastige drie flink meer: 1.000, 3.500, 10.000
+KH.priceStep = 1.85; // elke mijlpaal ± 1,85× zoveel munten
 KH.milestoneReward = (i) => KH.nicePrice(10 * Math.pow(KH.priceStep, i) * (i >= 7 ? Math.pow(1.6, i - 6) : 1));
 
 // ---------- Medailles: bijzondere prestaties, eenmalig, leveren maanmunten op ----------
@@ -470,17 +474,21 @@ KH.medals = [
   { id: 'spaarpot', chain: 'munt', tier: 'brons', icon: '🪙', name: 'Spaarpot', desc: 'Pak 20 muntjes in één vlucht.', check: (c) => c.stats.coins >= 20 },
   { id: 'slee', tier: 'brons', icon: '🛷', name: 'Eigen slee', desc: 'Koop je eerste slee.', check: (c) => c.save.owned.sled.length > 1 },
   { id: 'volhouder', tier: 'brons', icon: '📅', name: 'Volhouder', desc: 'Vlieg 10 dagen.', check: (c) => c.save.day >= 10 },
-  { id: 'boomsloper', tier: 'zilver', icon: '🌳', name: 'Boomsloper', desc: 'Sloop de Reuzenbaobab.', check: (c) => c.stats.broken.includes('baobab') },
+  { id: 'boomsloper', tier: 'zilver', secret: true, icon: '🌳', name: 'Boomsloper', desc: 'Sloop de Reuzenbaobab.', check: (c) => c.stats.broken.includes('baobab') },
   { id: 'zweven', tier: 'zilver', icon: '⏱️', name: 'Zweefkampioen', desc: 'Blijf 60 seconden in de lucht.', check: (c) => c.res.duration >= 60 },
   { id: 'ballonnen', chain: 'ballon', tier: 'zilver', icon: '🎪', name: 'Ballonnenkoning', desc: 'Pak 5 ballonnen in één vlucht.', check: (c) => c.stats.balloons >= 5 },
   { id: 'puur', tier: 'zilver', icon: '🦁', name: 'Puur talent', desc: 'Vlieg 500 m ver zonder raket.', check: (c) => c.res.distance >= 500 && c.save.equipped.rocket === 'geen' },
-  { id: 'wolken', chain: 'hoog', tier: 'zilver', icon: '☁️', name: 'Wolkenkrabber', desc: 'Kom 400 m hoog.', check: (c) => c.res.height >= 400 },
+  { id: 'hoog1', chain: 'hoog', tier: 'brons', icon: '🪁', name: 'Vliegeraar', desc: 'Kom 150 m hoog.', check: (c) => c.res.height >= 150 },
+  { id: 'wolken', chain: 'hoog', tier: 'zilver', icon: '☁️', name: 'Wolkenkrabber', desc: 'Kom 600 m hoog.', check: (c) => c.res.height >= 600 },
   { id: 'goudzoeker', chain: 'munt', tier: 'zilver', icon: '💰', name: 'Goudzoeker', desc: 'Pak 60 muntjes in één vlucht.', check: (c) => c.stats.coins >= 60 },
-  { id: 'kaper', tier: 'goud', icon: '🏴‍☠️', name: 'Schrik der zeeën', desc: 'Sloop het Piratenschip.', check: (c) => c.stats.broken.includes('piratenschip') },
-  { id: 'ijsbreker', tier: 'goud', icon: '🧊', name: 'IJsbreker', desc: 'Sloop de IJsberg.', check: (c) => c.stats.broken.includes('ijsberg') },
-  { id: 'paleisbreker', tier: 'goud', icon: '🏰', name: 'Paleisbreker', desc: 'Sloop het IJspaleis.', check: (c) => c.stats.broken.includes('ijspaleis') },
-  { id: 'rotsbreker', tier: 'goud', icon: '🪨', name: 'Rotsbreker', desc: 'Sloop de Rotsmuur.', check: (c) => c.stats.broken.includes('rotsmuur') },
-  { id: 'horizon', tier: 'goud', icon: '🌅', name: 'Over de horizon', desc: 'Vlieg 5000 m ver: helemaal tot aan de zee.', check: (c) => c.res.distance >= 5000 },
+  { id: 'kaper', tier: 'goud', secret: true, icon: '🏴‍☠️', name: 'Schrik der zeeën', desc: 'Sloop het Piratenschip.', check: (c) => c.stats.broken.includes('piratenschip') },
+  { id: 'ijsbreker', tier: 'goud', secret: true, icon: '🧊', name: 'IJsbreker', desc: 'Sloop de IJsberg.', check: (c) => c.stats.broken.includes('ijsberg') },
+  { id: 'paleisbreker', tier: 'goud', secret: true, icon: '🏰', name: 'Paleisbreker', desc: 'Sloop het IJspaleis.', check: (c) => c.stats.broken.includes('ijspaleis') },
+  { id: 'rotsbreker', tier: 'goud', secret: true, icon: '🪨', name: 'Rotsbreker', desc: 'Sloop de Rotsmuur.', check: (c) => c.stats.broken.includes('rotsmuur') },
+  { id: 'ver1', chain: 'ver', tier: 'brons', icon: '🦒', name: 'Savannereiziger', desc: 'Vlieg 1000 m ver.', check: (c) => c.res.distance >= 1000 },
+  { id: 'ver2', chain: 'ver', tier: 'zilver', icon: '🧭', name: 'Verre vlieger', desc: 'Vlieg 2500 m ver.', check: (c) => c.res.distance >= 2500 },
+  { id: 'horizon', chain: 'ver', tier: 'goud', icon: '🌅', name: 'Over de horizon', desc: 'Vlieg 5000 m ver: helemaal tot aan de zee.', check: (c) => c.res.distance >= 5000 },
+  { id: 'snel1', chain: 'snel', tier: 'brons', icon: '🐆', name: 'Jachtluipaard', desc: 'Haal 120 km/u.', check: (c) => c.res.kmh >= 120 },
   { id: 'snel', chain: 'snel', tier: 'zilver', icon: '💨', name: 'Snelheidsduivel', desc: 'Haal 200 km/u.', check: (c) => c.res.kmh >= 200 },
   { id: 'komeet', chain: 'snel', tier: 'goud', icon: '☄️', name: 'Komeet', desc: 'Haal 300 km/u.', check: (c) => c.res.kmh >= 300 },
   { id: 'ruimte', chain: 'hoog', tier: 'goud', icon: '✈️', name: 'Hoogvlieger', desc: 'Kom 2000 m hoog: hoger dan de vliegtuigen!', check: (c) => c.res.height >= 2000 },
