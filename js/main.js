@@ -134,6 +134,26 @@
     renderer.updateCamera(flight, 0, true);
   }
 
+  // Pauze: Esc tijdens het vliegen zet alles stil. Verder vliegen, of terug naar de werkplaats
+  // (dan telt de vlucht niet mee: geen munten, geen dag voorbij).
+  function pause() {
+    state = 'paused';
+    KH.input.keys.clear(); // losgelaten toetsen niet blijven vasthouden
+    document.getElementById('pause').classList.remove('hidden');
+  }
+  function resume() {
+    document.getElementById('pause').classList.add('hidden');
+    KH.input.keys.clear();
+    last = performance.now();
+    state = 'flight';
+  }
+  function quitFlight() {
+    document.getElementById('pause').classList.add('hidden');
+    goShop();
+  }
+  document.getElementById('btn-resume').onclick = resume;
+  document.getElementById('btn-quit').onclick = quitFlight;
+
   function finishFlight() {
     state = 'results';
     const res = flight.results();
@@ -204,6 +224,11 @@
   });
   document.getElementById('btn-menu').onclick = goMenu;
   window.addEventListener('keydown', (e) => {
+    if (state === 'flight' && e.code === 'Escape') { e.preventDefault(); pause(); return; }
+    if (state === 'paused') {
+      if ((e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); resume(); }
+      return;
+    }
     // Vliegplan: spatie/Enter = vliegen, Esc = terug naar de werkplaats
     if (state === 'plan') {
       if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); launch(); }
@@ -258,14 +283,14 @@
         acc -= C.physicsStep;
       }
       if (flight.phase === 'done') finishFlight();
-    } else {
+    } else if (state !== 'paused') { // in de pauze staat alles stil
       flight.time += dt;
       prev = null;
     }
     // Vloeiend beeld: teken Leeuwtje tussen de vorige en de huidige natuurkundestap in.
     // (Anders schuift hij per beeldje afwisselend 2 en 3 stapjes op en lijkt hij te schokken.)
     const real = { x: flight.x, y: flight.y, angle: flight.angle };
-    if (prev && state === 'flight') {
+    if (prev && (state === 'flight' || state === 'paused')) {
       const a = acc / C.physicsStep;
       const da = Math.atan2(Math.sin(real.angle - prev.angle), Math.cos(real.angle - prev.angle));
       flight.x = prev.x + (real.x - prev.x) * a;
@@ -275,7 +300,7 @@
     // Zolang de Zwarte Markt het hele scherm bedekt, hoeft het spel eronder niet getekend te worden
     const covered = KH.ui.marketCovering && KH.ui.marketCovering();
     renderer.updateCamera(flight, dt);
-    if (!covered) renderer.render(flight, save, state === 'flight');
+    if (!covered) renderer.render(flight, save, state === 'flight' || state === 'paused');
     flight.x = real.x; flight.y = real.y; flight.angle = real.angle;
     if (state === 'shop') KH.ui.animate(now / 1000);
     requestAnimationFrame(frame);

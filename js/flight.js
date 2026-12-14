@@ -394,6 +394,14 @@
       } else {
         this.groundTime = 0;
       }
+      // Op de grond boosten zonder dat je vooruitkomt (neus de grond in, of de raket duwt bijna niets):
+      // na anderhalve tel is de vlucht ook klaar, je hoeft dan niet je hele tank leeg te branden.
+      if (this.onGround && this.boosting && speed < 1.2) {
+        this.boostStuckTime = (this.boostStuckTime || 0) + dt;
+        if (this.boostStuckTime > 1.5) { this.boosting = false; this.phase = 'done'; }
+      } else {
+        this.boostStuckTime = 0;
+      }
     }
 
     // Raket bedienen met spatie, per soort anders. Zet this.boosting en verbruikt brandstof.

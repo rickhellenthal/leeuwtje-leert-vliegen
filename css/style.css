@@ -1233,3 +1233,22 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .medal-stack:hover .medal:hover, .medal-stack .medal:focus-visible {
   transform: translate(calc(var(--o) * 30px), -5px) rotate(calc(var(--o) * 6deg)) scale(1.08);
 }
+/* pauze: een briefje midden op het scherm */
+#pause { background: rgba(10, 6, 2, 0.45); z-index: 50; }
+.pause-panel { width: min(420px, calc(100vw - 40px)); padding: 22px 28px 20px 66px; transform: rotate(-1.2deg); text-align: left; }
+.pause-panel h2 { margin: 0 0 4px; font-size: 40px; }
+.pause-panel p { margin: 0 0 14px; color: #5a4a3a; }
+.pause-btn, .pause-btn:hover:not(:disabled), .pause-btn:active:not(:disabled) {
+  display: block; width: 100%; margin: 10px 0 0; padding: 7px 16px 9px; font-size: 21px; text-align: left;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+  background: transparent; color: #2e261e; border: 2.5px solid #3e3328; box-shadow: none;
+  border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px; transition: background 0.12s;
+}
+.pause-btn:hover:not(:disabled) { background: rgba(140,200,225,0.45); }
+.pause-btn small { float: right; font-size: 13px; color: #8a7a68; margin-top: 7px; }
+.pause-panel .pause-note { margin: 14px 0 0; font-size: 12.5px; font-style: italic; color: #7a6a58; }
+/* uitslag: past hij niet op het scherm, dan kun je scrollen (de papiertjes blijven gecentreerd als het wel past) */
+#results { overflow-y: auto; overscroll-behavior: contain; }
+#results .res-row { margin: auto; padding: 26px 0; }
+/* mijlpalen op de uitslag: hooguit zo hoog, de rest scrol je erin */
+#res-ms-lines { max-height: min(150px, 22vh); overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: rgba(62,51,40,0.45) transparent; }
