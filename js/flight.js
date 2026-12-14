@@ -258,13 +258,13 @@
       this.pitchRate += (turn * C.rotateSpeed * (1 + this.bonus.staart) - this.pitchRate) * Math.min(1, (turn ? C.rotateAccel : C.rotateDamp) * dt);
       this.angle += this.pitchRate * dt;
       if (!turn && speed > 1) this.angle += wrapAngle(phi - this.angle) * C.weathervane * dt;
-      // Bij vaart duwt de luchtstroom je neus terug: verder dan de overtrekhoek van je vliegrichting af
-      // draai je niet (dan buig je zo hard als je vlieger kan). Pas als je langzaam gaat, kun je overtrekken.
-      if (this.phase === 'air' && !this.onGround && speed > 12 && this.wings.look.type !== 'none') {
+      // Bij vaart duwt de luchtstroom je neus terug als je loslaat: verder dan de overtrekhoek van je
+      // vliegrichting af blijft hij niet staan. Houd je de pijltjes vast, dan draai je gewoon door (ook over de kop).
+      if (!turn && this.phase === 'air' && !this.onGround && speed > 12 && this.wings.look.type !== 'none') {
         const off = wrapAngle(this.angle - phi), lim = C.stallAngle * 0.95;
         if (Math.abs(off) > lim) {
           const grip = Math.min(1, (speed - 12) / 30);
-          this.angle -= Math.sign(off) * (Math.abs(off) - lim) * Math.min(1, 12 * grip * dt);
+          this.angle -= Math.sign(off) * (Math.abs(off) - lim) * Math.min(1, 4 * grip * dt);
         }
       }
       if (this.onGround && !this.boosting) { this.pitchRate = 0; this.angle += wrapAngle(0 - this.angle) * 6 * dt; }

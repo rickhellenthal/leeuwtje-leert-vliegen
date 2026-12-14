@@ -143,3 +143,4 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Werkplaats: records en alles daaronder een papierregel omhoog (naast de onderste regel van de som); maanmunten alleen nog in de Zwarte Markt
 - [x] Werkplaats: meer ruimte tussen de meters (schans, brandstof) en de uitrustingsvakken
 - [x] Werkplaats zonder bonusuitrusting: het grote papier ligt in het midden van het scherm (met bonusuitrusting blijft het bovenaan, met het briefje eronder)
+- [x] Kantelen: met de pijltjes vast draai je altijd door, ook over de kop (de luchtstroom duwt je neus pas terug als je loslaat)
