@@ -95,3 +95,6 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Zwarte Markt: spullen liggen los op twee planken, elk met eigen maat en scheefstand; zwart silhouet tot je het koopt (kleur bij aanwijzen); klik op het spul zelf om te kopen
 - [x] Schansvijl (Zwarte Markt, eenmalig): blauwe tekentafel met krijttekening en schuifje om de hoek van de schansrand te kiezen (12°–45°, standaard 28°)
 - [x] Spiekbril (Zwarte Markt, eenmalig): zonder bril zijn de cijfers verstopt (levenspunten van een obstakel, afstand tot het volgende obstakel, brandstof/knallen over)
+- [x] Scorebord: klikken werkt net als spatie (animatie afmaken → records/medailles → werkplaats)
+- [x] Zwarte Markt: prijskaartjes niet meer doorzichtig; eigen tekeningen voor de Schansvijl (schansmachine met tandwiel, slinger en spindel), Gekamde manen (kam) en Glimvet (potje gel)
+- [x] Medailles voor achteruit vliegen: 30 m (brons), 120 m (zilver), 300 m (goud) achter de schansrand

@@ -88,7 +88,7 @@
       this.crashed = false;
       this.time = 0;
       this.groundTime = 0;
-      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0, maxImpact: 0 };
+      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0, maxImpact: 0, backX: 0 };
       this.brokenAt = {}; // wanneer elk obstakel gesloopt werd (voor de levensbalk)
       this.pickups = [];
       this.generatedTo = 30;
@@ -435,6 +435,11 @@
         this.zone = z;
       }
       s.maxX = Math.max(s.maxX, this.x);
+      // achteruit vliegen: hoe ver je achter de rand van de schans (x = 0) komt
+      if (-this.x > s.backX) {
+        if (s.backX < 15 && -this.x >= 15) this.messages.push({ text: 'Achteruit?!', life: 1.4, big: true });
+        s.backX = -this.x;
+      }
       s.maxY = Math.max(s.maxY, this.height);
       s.maxSpeed = Math.max(s.maxSpeed, this.speed);
     }

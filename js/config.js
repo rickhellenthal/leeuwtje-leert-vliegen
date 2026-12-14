@@ -15,6 +15,7 @@ KH.config = {
   rotateSpeed: 1.6,      // rad/s: hoe snel Leeuwtje hooguit kantelt met de pijltjes
   rotateAccel: 4,        // hoe vlot hij op draaisnelheid komt (laag = zwaarder, draait met aanloop)
   rotateDamp: 5,         // hoe vlot het draaien uitloopt als je loslaat
+  pivotToWing: 0.5,      // draaipunt in de lucht: 0 = Leeuwtjes middelpunt, 1 = midden van de vlieger
   weathervane: 0.15,     // hoe sterk Leeuwtje vanzelf met de wind mee draait (laag = je houdt je hoek vast)
   liftScale: 2.6,        // lift van vliegers × dit (de getallen in de catalogus blijven vergelijkbaar)
   maxLoad: 2,            // lift trekt hooguit zoveel × de zwaartekracht: geen plotselinge zwiepen omhoog
@@ -387,6 +388,9 @@ KH.medals = [
   { id: 'beving1', tier: 'brons', icon: '💥', name: 'Bevinkje', desc: `Raak de grond met ${KH.quakes[0].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[0].kmh },
   { id: 'beving2', tier: 'zilver', icon: '🌋', name: 'Aardbeving', desc: `Raak de grond met ${KH.quakes[1].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[1].kmh },
   { id: 'beving3', tier: 'goud', icon: '🌍', name: 'Mega-aardbeving', desc: `Raak de grond met ${KH.quakes[2].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[2].kmh },
+  { id: 'achteruit1', tier: 'brons', icon: '↩️', name: 'Verkeerde kant op', desc: 'Vlieg 30 m achteruit, terug langs de rand van de schans.', check: (c) => c.stats.backX >= 30 },
+  { id: 'achteruit2', tier: 'zilver', icon: '🔄', name: 'Omkeerder', desc: 'Vlieg 120 m achteruit, voorbij het begin van de schans.', check: (c) => c.stats.backX >= 120 },
+  { id: 'achteruit3', tier: 'goud', icon: '🪃', name: 'Boemerang', desc: 'Vlieg 300 m achteruit, de verkeerde kant van de savanne in.', check: (c) => c.stats.backX >= 300 },
   { id: 'verzamelaar', tier: 'goud', icon: '🪁', name: 'Verzamelaar', desc: 'Heb alle vliegers.', check: (c) => c.save.owned.wings.length >= KH.catalog.wings.items.length },
 ];
 

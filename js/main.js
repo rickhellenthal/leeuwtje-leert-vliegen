@@ -175,6 +175,11 @@
     else if (KH.ui.resultsCanLeave) goShop();
   }
   document.getElementById('btn-continue').onclick = resultsNext;
+  // Klikken op het scorebord werkt net als spatie: animatie afmaken → records/mijlpalen → werkplaats
+  document.getElementById('results').addEventListener('click', (e) => {
+    if (state !== 'results' || e.target.closest('button')) return; // knoppen doen hun eigen ding
+    resultsNext();
+  });
   document.getElementById('btn-menu').onclick = goMenu;
   window.addEventListener('keydown', (e) => {
     // Vliegplan: spatie/Enter = vliegen, Esc = terug naar de werkplaats

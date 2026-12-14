@@ -630,7 +630,7 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 #menu-paper .menu-item.minor { font-size: 18px; margin-top: 4px; margin-bottom: 0; border-style: dashed; border-width: 2px; transform: rotate(0.8deg); }
 
 /* ---------- uitslag: papiertje dat rij voor rij optelt ---------- */
-#results { background: rgba(40, 25, 10, 0.25); }
+#results { background: rgba(40, 25, 10, 0.25); cursor: pointer; }
 .results-panel.paper {
   position: relative; width: min(620px, calc(100vw - 40px)); padding: 22px 30px 22px 72px; text-align: left; transform: rotate(-0.8deg);
   animation: res-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
@@ -891,8 +891,8 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 }
 .market-buy::before { content: ''; position: absolute; left: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #2a1a10; }
 .market-buy:hover:not(:disabled) { background: #fff3d0; transform: rotate(-1deg) scale(1.08); }
-.market-buy.poor { opacity: 0.6; }
-.market-buy:disabled { background: #3a5a2a; color: #e6f2d0; border-color: #1e3014; opacity: 0.9; cursor: default; }
+.market-buy.poor { background: #cbbd98; color: #5a4a3a; } /* te duur: wat doffer papier, maar niet doorzichtig */
+.market-buy:disabled { background: #3a5a2a; color: #e6f2d0; border-color: #1e3014; opacity: 1; cursor: default; }
 .mk-shelf:last-child { margin-bottom: 0; }
 
 /* Schansvijl: blauwe tekentafel met krijtlijnen, schuift van onderen in beeld */
@@ -1081,3 +1081,7 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .medal-info:not(.got) .medal-face { font-size: 30px; }
 .medal-break { grid-column: 1 / -1; height: 2px; margin: 2px 8%; width: 84%; background: rgba(255,255,255,0.08); border-radius: 2px; }
 .medal-case-head { padding-right: 70px; }
+
+/* getekende spullen op de markt: zelfde maat-systeem als de emoji (1em hoog × hun eigen verhouding) */
+.mk-item.art { display: block; }
+.mk-art-svg { display: block; height: 1em; width: auto; overflow: visible; }

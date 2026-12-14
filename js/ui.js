@@ -199,6 +199,64 @@
     }, 380);
   }
 
+  // Eigen tekeningen voor spullen op de Zwarte Markt (in plaats van een emoji). Zwart silhouet tot je ze koopt.
+  function gearPath(cx, cy, r, teeth, depth) {
+    let d = '';
+    for (let i = 0; i < teeth * 2; i++) {
+      const a0 = (i / (teeth * 2)) * Math.PI * 2, a1 = ((i + 1) / (teeth * 2)) * Math.PI * 2;
+      const rr = i % 2 ? r - depth : r;
+      d += `${i ? 'L' : 'M'}${(cx + Math.cos(a0) * rr).toFixed(1)} ${(cy + Math.sin(a0) * rr).toFixed(1)} L${(cx + Math.cos(a1) * rr).toFixed(1)} ${(cy + Math.sin(a1) * rr).toFixed(1)} `;
+    }
+    return d + 'Z';
+  }
+  const INKC = '#1c140e';
+  const MARKET_ART = {
+    // Schansvijl: een schansmachine. Een metalen schansje op een scharnier, een draaispindel eronder,
+    // een groot tandwiel met een slinger en een schaalboogje dat de hoek aangeeft.
+    schanshoek: `<svg viewBox="0 0 170 120" class="mk-art-svg">
+      <g stroke="${INKC}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="6" y="100" width="158" height="14" rx="3" fill="#5a5f68"/>
+        <rect x="14" y="104" width="8" height="6" rx="1" fill="#8a9099"/><rect x="148" y="104" width="8" height="6" rx="1" fill="#8a9099"/>
+        <path d="M118 30 A70 70 0 0 0 62 98" fill="none" stroke="#c9a14a" stroke-width="5"/>
+        <path d="M108 38 l6 6 M96 50 l6 5 M85 64 l7 4 M76 80 l7 3" stroke="#c9a14a" stroke-width="2.5"/>
+        <rect x="96" y="56" width="10" height="44" fill="#9aa1aa"/>
+        <path d="M96 62 h10 M96 70 h10 M96 78 h10 M96 86 h10 M96 94 h10" stroke-width="2"/>
+        <path d="M20 98 L132 44 L140 54 L28 100 Z" fill="#d4d8de"/>
+        <path d="M24 96 L132 46" stroke="#ffffff" stroke-width="2" opacity="0.8"/>
+        <circle cx="24" cy="98" r="7" fill="#7a8088"/><circle cx="24" cy="98" r="2.5" fill="${INKC}"/>
+        <rect x="90" y="48" width="22" height="9" rx="2" fill="#7a8088"/>
+        <path d="${gearPath(132, 82, 22, 10, 5)}" fill="#c9862e"/>
+        <circle cx="132" cy="82" r="9" fill="#e0a64a"/><circle cx="132" cy="82" r="3" fill="${INKC}"/>
+        <path d="M132 82 L158 64" stroke-width="5"/><path d="M132 82 L158 64" stroke="#7a8088" stroke-width="2"/>
+        <rect x="153" y="50" width="11" height="17" rx="5" fill="#d7362b"/>
+        <path d="M44 26 L60 26 L60 40 L44 40 Z" fill="#fbf3dc"/><path d="M47 37 L57 29 M47 37 L57 37" stroke-width="2"/>
+        <path d="M52 40 L52 56 M52 56 L70 76" stroke-width="2" stroke-dasharray="3 4" opacity="0.6"/>
+      </g></svg>`,
+    // Gekamde manen: een kam van schildpadkleur
+    stroomlijn: `<svg viewBox="0 0 140 70" class="mk-art-svg">
+      <g stroke="${INKC}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M8 22 Q8 10 22 10 L126 10 Q134 10 134 18 L134 26 Q134 30 128 30 L14 30 Q8 30 8 22 Z" fill="#b8642a"/>
+        <path d="M18 16 Q30 13 40 18 M60 14 Q74 19 86 14 M100 17 Q112 13 124 17" stroke="#7a3a14" stroke-width="2.5" opacity="0.7"/>
+        <path d="M14 30 ${Array.from({ length: 22 }, (_, i) => { const x = 16 + i * 5.2; const long = i < 11; return `M${x.toFixed(1)} 30 L${x.toFixed(1)} ${long ? 62 : 56}`; }).join(' ')}" stroke="#b8642a" stroke-width="3.2"/>
+        <path d="${Array.from({ length: 22 }, (_, i) => { const x = 16 + i * 5.2; return `M${(x - 1.6).toFixed(1)} 30 L${(x - 1.6).toFixed(1)} ${i < 11 ? 62 : 56}`; }).join(' ')}" stroke="${INKC}" stroke-width="0.9" opacity="0.55"/>
+        <path d="M14 30 L128 30" stroke-width="2.5"/>
+        <path d="M14 14 Q60 11 120 13" stroke="#ffd2a6" stroke-width="2" opacity="0.6"/>
+      </g></svg>`,
+    // Glimvet: een potje glimmende gel / haarwax
+    vacht: `<svg viewBox="0 0 100 100" class="mk-art-svg">
+      <g stroke="${INKC}" stroke-width="3" stroke-linejoin="round">
+        <ellipse cx="50" cy="90" rx="38" ry="6" fill="#1a3a6a"/>
+        <path d="M12 44 L12 86 Q12 96 50 96 Q88 96 88 86 L88 44 Z" fill="#8fd3f0"/>
+        <path d="M16 54 Q50 62 84 54 L84 86 Q84 92 50 92 Q16 92 16 86 Z" fill="#3fa9e0" stroke="none" opacity="0.85"/>
+        <path d="M22 58 L22 84" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+        <rect x="30" y="62" width="40" height="20" rx="4" fill="#fbf3dc"/>
+        <path d="M50 66 l2.4 4.6 5 .8 -3.7 3.4 .9 5 -4.6 -2.4 -4.6 2.4 .9 -5 -3.7 -3.4 5 -.8z" fill="#f5c03b" stroke-width="1.5"/>
+        <path d="M8 34 Q8 26 18 26 L82 26 Q92 26 92 34 L92 44 Q92 48 86 48 L14 48 Q8 48 8 44 Z" fill="#2a5fa8"/>
+        <path d="M14 32 L86 32" stroke="#6ea0e0" stroke-width="2.5" opacity="0.8"/>
+        <path d="M30 22 Q36 12 46 20 Q54 8 64 18" fill="none" stroke="#8fd3f0" stroke-width="3" stroke-linecap="round"/>
+      </g></svg>`,
+  };
+
   // Wat de hyena van de Zwarte Markt fluistert
   const MARKET_QUOTES = [
     'Psst… jij daar. Ik heb spulletjes die je nergens anders vindt. Alleen voor maanmunten.',
@@ -465,8 +523,8 @@
       const quote = $('market-quote');
       const say = (html) => { delete quote.dataset.keep; quote.innerHTML = html; };
       // elk spul heeft zijn eigen maat en ligt een beetje anders op de plank
-      const look = { geluk: [0.8, -12], vacht: [1.05, 4], stroomlijn: [0.95, -6], tank: [1.25, 0], magneet: [0.95, 14],
-        kop: [1.05, -4], schanshoek: [1.15, -18], info: [0.8, 8] };
+      const look = { geluk: [0.8, -12], vacht: [1.05, 4], stroomlijn: [1.05, -6], tank: [1.25, 0], magneet: [0.95, 14],
+        kop: [1.05, -4], schanshoek: [1.6, 0], info: [0.8, 8] };
       const perShelf = Math.ceil(KH.bonusShop.length / 2);
       let shelf = null;
       KH.bonusShop.forEach((b, i) => {
@@ -486,7 +544,8 @@
         // het voorwerp zelf: klik = kopen (of bij de Schansvijl: de tekentafel openen)
         const thing = document.createElement('button');
         thing.className = 'mk-item';
-        thing.textContent = b.icon;
+        if (MARKET_ART[b.id]) { thing.innerHTML = MARKET_ART[b.id]; thing.classList.add('art'); }
+        else thing.textContent = b.icon;
         thing.setAttribute('aria-label', b.name);
         el.appendChild(thing);
 

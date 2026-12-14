@@ -792,8 +792,26 @@
       // ontwerp-eenheden → pixels: Leeuwtje is ± 56 eenheden = lionMeters lang, maar nooit kleiner dan ± 60 px
       const k = Math.max((this.cam.s * C.lionMeters) / 56, 1.1);
       ctx.save();
-      ctx.translate(this.sx(f.x), this.sy(f.y)); // (x, y) = middelpunt = draaipunt
+      ctx.translate(this.sx(f.x), this.sy(f.y)); // (x, y) = Leeuwtjes middelpunt
+      // Draaipunt: met een vlieger ligt het tussen Leeuwtje en het midden van de vlieger (die hangt boven
+      // en achter hem), anders zwaait de grote vlieger in een wijde boog om hem heen. Op de schans draait
+      // hij gewoon om zijn middelpunt (dan blijft hij op de baan); na de afsprong schuift het draaipunt
+      // in een halve tel naar zijn plek, zodat er niets verspringt.
+      const wl = f.looks.wings;
+      let pvx = 0, pvy = 0;
+      if (wl && wl.type !== 'none') {
+        if (this.pivotFlight !== f || f.phase !== 'air') { this.pivotFlight = f; this.pivotSince = f.phase === 'air' ? f.time : null; }
+        else if (this.pivotSince == null) this.pivotSince = f.time;
+        const blend = this.pivotSince == null ? 0 : clamp((f.time - this.pivotSince) / 0.5, 0, 1);
+        const P = KH.lionParts;
+        const wingCX = P.wingX ? P.wingX(8 - (wl.len || 60) / 2, wl) : -14; // midden van de vlieger (ontwerp-eenheden)
+        const share = C.pivotToWing * blend;
+        pvx = (wingCX - 4) * share * k;   // 4, -18 = Leeuwtjes middelpunt (CX, CY in lion.js)
+        pvy = (-47 + 18) * share * k;     // -47 = hoogte van de vleugel (GLIDE_Y in gear-ink.js)
+      }
+      ctx.translate(pvx, pvy);
       ctx.rotate(-f.angle);
+      ctx.translate(-pvx, -pvy);
       ctx.scale(k, k);
       KH.drawLionCentered(ctx, {
         t: f.time,
