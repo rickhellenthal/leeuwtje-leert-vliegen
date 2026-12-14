@@ -130,7 +130,9 @@
       const dirX = sp > 3 ? f.vx / sp : 1, dirY = sp > 3 ? f.vy / sp : 0;
       const aheadX = C.lookAheadX * Math.max(0.3, dirX), aheadY = C.lookAheadY * dirY;
       const targetX = f.x + (this.W * aheadX) / s;
-      const targetY = Math.max(f.y + 1.5 + (this.H * aheadY) / s, (this.H * 0.3) / s);
+      // nooit onder de grond kijken, behalve als Leeuwtje in de zee duikt: dan gaat de camera mee naar beneden
+      const floorY = (this.H * 0.3) / s + Math.min(0, f.y) * 1.5; // onder water zakt de ondergrens snel mee
+      const targetY = Math.max(f.y + 1.5 + (this.H * aheadY) / s, floorY);
       const kp = snap ? 1 : 1 - Math.exp(-dt * 8);
       this.cam.x = lerp(this.cam.x, targetX, kp);
       this.cam.y = lerp(this.cam.y, targetY, kp);
@@ -151,6 +153,8 @@
       this.drawSkyThings();
       this.drawNearHills();
       this.drawGround();
+      this.drawQuakeCracks(f);
+      this.drawMounds(f);
       this.drawTrees(f);
       this.drawSigns();
       this.drawRock(f);
@@ -162,6 +166,8 @@
       this.drawLooseSled(f);
       this.drawDrops(f);
       this.drawLion(f);
+      this.drawPile(f);
+      this.drawWaterTint();
       this.ox = 0; this.oy = 0; // HUD trilt niet mee
       if (showHud) { this.drawHud(f); this.drawGauges(f); }
       ctx.globalAlpha = 1;
@@ -413,6 +419,116 @@
     }
 
     // Grond per omgeving: savanne (gras), oase (zand), zee (water). Elk stuk tekenen we apart.
+    // Kraken in de grond na een aardbeving: zigzagscheuren vanuit het punt waar Leeuwtje neerkwam
+    drawQuakeCracks(f) {
+      if (!f.cracks || !f.cracks.length) return;
+      const ctx = this.ctx, s = this.cam.s, gy = this.sy(0);
+      if (gy > this.H + 20) return;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(45,25,10,0.85)'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const c of f.cracks) {
+        if (Math.abs(c.x - this.cam.x) * s > this.W + c.len * s) continue;
+        // naar links en naar rechts een scheur, die smaller wordt; plus een paar zijtakjes
+        for (const dir of [-1, 1]) {
+          const n = 7;
+          let px = this.sx(c.x), py = gy;
+          ctx.lineWidth = Math.max(1.5, clamp(c.len * 0.02, 0.1, 0.3) * s);
+          ctx.beginPath(); ctx.moveTo(px, py);
+          for (let i = 1; i <= n; i++) {
+            const t = i / n;
+            const x = this.sx(c.x + dir * c.len * t), y = gy + (hash(c.seed + i * 7.1 + dir) - 0.3) * Math.min(c.len, 4) * 0.25 * s;
+            ctx.lineTo(x, Math.max(gy, y));
+            if (i === 3 || i === 5) { // zijtakje naar beneden
+              const bx = x + dir * c.len * 0.12 * s, by = gy + c.len * 0.18 * s * (0.6 + hash(c.seed + i));
+              ctx.moveTo(x, Math.max(gy, y)); ctx.lineTo(bx, by); ctx.moveTo(x, Math.max(gy, y));
+            }
+            px = x; py = y;
+          }
+          ctx.stroke();
+        }
+        // donkere spleet in het midden
+        ctx.fillStyle = 'rgba(30,15,5,0.7)';
+        ctx.beginPath(); ctx.ellipse(this.sx(c.x), gy + 1, Math.min(c.len * 0.12, 1.4) * s, Math.max(2, Math.min(c.len * 0.03, 0.35) * s), 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Een opgeschoven zandhoop. x0 = de plek waar hij tegen Leeuwtje aan ligt, h = hoogte (m), dir = kant waar hij
+    // naartoe schuift. Steil opgestuwd tegen zijn neus, de top door de tegenwind terug over hem heen geblazen,
+    // en naar voren een lange, lage helling. wobble: de hoop is in beweging (de top golft wat).
+    sandHeap(x0, h, dir, wobble = 0) {
+      const ctx = this.ctx, s = this.cam.s, gy = this.sy(0);
+      const t = performance.now() / 1000;
+      const w = wobble ? Math.sin(t * 23) * 0.05 * h : 0, w2 = wobble ? Math.sin(t * 17 + 1) * 0.06 * h : 0;
+      const P = (u, v) => [this.sx(x0 + dir * u * h), gy - v * h * s];
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.fillStyle = '#d9b46a';
+      ctx.strokeStyle = 'rgba(90,60,20,0.65)'; ctx.lineWidth = Math.max(1.5, 0.07 * s);
+      ctx.beginPath();
+      ctx.moveTo(...P(-0.2, 0));
+      ctx.quadraticCurveTo(...P(-0.05, 0.45), ...P(0, 0.8));                 // steile kant tegen Leeuwtje
+      ctx.quadraticCurveTo(...P(-0.1, 1.0 + w / h), ...P(-0.3, 0.98 + w2 / h)); // top die terug krult
+      ctx.quadraticCurveTo(...P(0.05, 1.18), ...P(0.4, 1.05));
+      ctx.quadraticCurveTo(...P(1.0, 0.85), ...P(1.6, 0.4));                 // lange helling naar voren
+      ctx.quadraticCurveTo(...P(2.2, 0.05), ...P(2.8, 0));
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // schaduwkant en korrels
+      ctx.fillStyle = 'rgba(150,100,40,0.28)';
+      ctx.beginPath(); ctx.moveTo(...P(-0.2, 0)); ctx.quadraticCurveTo(...P(-0.05, 0.45), ...P(0, 0.8)); ctx.quadraticCurveTo(...P(0.3, 0.5), ...P(0.5, 0)); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,200,0.45)';
+      ctx.beginPath(); ctx.moveTo(...P(0.1, 1.0)); ctx.quadraticCurveTo(...P(0.6, 1.0), ...P(1.2, 0.6)); ctx.quadraticCurveTo(...P(0.6, 0.85), ...P(0.1, 1.0)); ctx.fill();
+      ctx.fillStyle = 'rgba(120,80,30,0.45)';
+      for (let i = 0; i < 7; i++) { const [px, py] = P(0.2 + hash(i * 3.3) * 1.6, 0.1 + hash(i * 7.7) * 0.5); ctx.fillRect(px, py, Math.max(1.5, 0.06 * s), Math.max(1.5, 0.06 * s)); }
+      ctx.restore();
+    }
+    drawMounds(f) {
+      if (!f.mounds) return;
+      for (const m of f.mounds) if (Math.abs(m.x - this.cam.x) * this.cam.s < this.W + 200) this.sandHeap(m.x, m.size, m.dir || 1);
+    }
+    // De zandhoop die Leeuwtje voor zich uit schuift; ingegraven: zijn kop zit in de hoop, staart steekt eruit
+    drawPile(f) {
+      const dir = f.pileDir || 1;
+      if (f.stuck && f.stuck.side === 'dig') { this.sandHeap(f.x + dir * 0.3, C.pileMax * 0.75, dir); return; }
+      if (f.pile > 0.05) this.sandHeap(f.x + dir * C.lionRadius * 0.9, f.pile, dir, Math.abs(f.vx) > 1);
+    }
+
+    // Zeebodem: zand met wat stenen en wuivend zeewier
+    drawSeabed(X0, X1, a, b, bed) {
+      const ctx = this.ctx, s = this.cam.s, t = performance.now() / 1000;
+      const g = ctx.createLinearGradient(0, bed, 0, bed + 6 * s);
+      g.addColorStop(0, '#8f8a62'); g.addColorStop(1, '#3d4a3e');
+      ctx.fillStyle = g;
+      ctx.fillRect(X0, bed, X1 - X0, this.H - bed);
+      const sp = 7;
+      for (let i = Math.floor(a / sp); i * sp < b; i++) {
+        const h = hash(i * 5.1 + 3);
+        const x = this.sx(i * sp + hash(i * 2.3) * sp);
+        if (h < 0.35) { // steen
+          ctx.fillStyle = '#5a6158';
+          ctx.beginPath(); ctx.ellipse(x, bed, (0.6 + h * 2) * s, (0.4 + h) * s, 0, Math.PI, 0); ctx.fill();
+        } else if (h > 0.6) { // zeewier
+          const len = (2 + (h - 0.6) * 12) * s;
+          ctx.strokeStyle = h > 0.8 ? '#3f7d3a' : '#5f8f2e'; ctx.lineWidth = Math.max(1.5, 0.25 * s); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(x, bed);
+          const sway = Math.sin(t * 1.3 + i) * 0.25 * len;
+          ctx.quadraticCurveTo(x - sway, bed - len * 0.5, x + sway, bed - len);
+          ctx.stroke();
+        }
+      }
+    }
+    // Onder water: blauwe waas over alles wat onder het wateroppervlak zit (ook over Leeuwtje)
+    drawWaterTint() {
+      const gy = this.sy(0);
+      if (gy > this.H) return;
+      const s = this.cam.s, z = KH.zones.find((zz) => zz.key === 'zee');
+      const x0 = Math.max(0, this.sx(z.from));
+      if (x0 >= this.W) return;
+      this.ctx.fillStyle = 'rgba(30,110,170,0.28)';
+      this.ctx.fillRect(x0, Math.max(0, gy + Math.max(1, 0.15 * s)), this.W - x0, this.H);
+    }
+
     drawGround() {
       const ctx = this.ctx;
       const gy = this.sy(0);
@@ -426,11 +542,14 @@
         if (a >= b) continue;
         const X0 = Math.floor(this.sx(a)), X1 = Math.ceil(this.sx(b));
         const key = zs[k].key;
-        const g = ctx.createLinearGradient(0, gy, 0, this.H);
-        const col = key === 'zee' ? ['#7cc7e8', '#3f93c8', '#1f5f8f'] : key === 'oase' ? ['#f0d898', '#dcb96c', '#b08a45'] : ['#d4b65a', '#b8963f', '#8a6a2c'];
-        g.addColorStop(0, col[0]); g.addColorStop(0.05, col[1]); g.addColorStop(1, col[2]);
+        // de zee wordt dieper steeds donkerder (vast in de wereld, zodat je dat ziet als je duikt), met een zandbodem
+        const bed = this.sy(-C.sea.depth);
+        const g = key === 'zee' ? ctx.createLinearGradient(0, gy, 0, bed) : ctx.createLinearGradient(0, gy, 0, this.H);
+        const col = key === 'zee' ? ['#7cc7e8', '#3f93c8', '#0c2c4e'] : key === 'oase' ? ['#f0d898', '#dcb96c', '#b08a45'] : ['#d4b65a', '#b8963f', '#8a6a2c'];
+        g.addColorStop(0, col[0]); g.addColorStop(key === 'zee' ? 0.01 : 0.05, col[1]); g.addColorStop(1, col[2]);
         ctx.fillStyle = g;
         ctx.fillRect(X0, gy, X1 - X0, this.H - gy);
+        if (key === 'zee' && bed < this.H) this.drawSeabed(X0, X1, a, b, bed);
         ctx.fillStyle = key === 'zee' ? '#d8f1fb' : key === 'oase' ? '#f8e6b0' : '#e3c86e';
         ctx.fillRect(X0, gy, X1 - X0, Math.max(2, 0.3 * s));
         if (key === 'zee') {
@@ -587,9 +706,9 @@
       const s = this.cam.s;
       const rp = f.ramp.points;
       const top = f.ramp.top, base = f.ramp.base;
-      const wx = rp[0].x;                       // x van de loodrechte wand
+      const wx = f.ramp.wallX;                  // x van de loodrechte wand
       const end = rp[rp.length - 1];
-      const tw = 16 + f.ramp.height * 0.12;     // breedte van de toren
+      const tw = f.ramp.topW;                   // breedte van de toren (zie buildRamp)
       const L = wx - tw;                        // linkerkant van de toren
       // linkerflank: onderaan breder, grillig, met een ronde schouder bovenaan
       const outline = [[L - 7, 0]];
@@ -597,7 +716,7 @@
         const t = k / 9;
         outline.push([L - 7 * (1 - t) * (1 - t) + (hash(k * 3.7) - 0.5) * 2.2, top * 0.9 * t]);
       }
-      outline.push([L + tw * 0.06, top * 0.96], [L + tw * 0.2, top + 0.3], [L + tw * 0.45, top + 0.5], [wx - 0.2, top]);
+      outline.push([L + tw * 0.04, top * 0.96], [rp[0].x - 1.0, top - 0.6], [rp[0].x - 0.3, top]);
       // langs de wand en de kom
       for (let i = 0; i < rp.length; i += 3) outline.push([rp[i].x, rp[i].y]);
       outline.push([end.x, end.y]);
@@ -654,9 +773,8 @@
         ctx.strokeStyle = INK; ctx.lineWidth = this.inkW; ctx.stroke();
       }
 
-      // acacia bovenop en de graspluk die over de rand hangt
-      this.drawAcacia(this.sx(L + tw * 0.4), this.sy(top + 0.6), 9 * s);
-      this.drawGrassCap(L + tw * 0.12, wx + 0.5, top);
+      // acacia bovenop (het gras over de bovenkant hoort bij de baan, zie drawRamp)
+      this.drawAcacia(this.sx(L + tw * 0.4), this.sy(top + 0.15), 9 * s);
 
       // bordje
       if (s > 4) {
@@ -679,35 +797,6 @@
         if (u < 1) d = Math.max(d, len * Math.pow(1 - u, 1.4));
       }
       return d;
-    }
-
-    // Dikke pluk droog gras bovenop de toren, met plukken die over de rand hangen.
-    drawGrassCap(xa, xb, top) {
-      const ctx = this.ctx;
-      const s = this.cam.s;
-      const pts = [];
-      const n = Math.max(8, Math.ceil((xb - xa) / 0.35));
-      for (let i = 0; i <= n; i++) {
-        const x = xa + ((xb - xa) * i) / n;
-        pts.push([x, top + 0.8 + (hash(i * 1.7) - 0.5) * 0.25]);
-      }
-      pts.push([xb + 0.2, top + 0.2], [xb, top - 1.6]); // de pluk die over de wand hangt
-      for (let i = n; i >= 0; i--) {
-        const x = xa + ((xb - xa) * i) / n;
-        const edge = Math.min(1, (x - xa) / 2.5);           // links loopt de pluk dun uit
-        pts.push([x, top + 0.8 - edge * (1.3 + this.grassDrip(x + 40, 1.5, 1.8))]);
-      }
-      ctx.beginPath();
-      pts.forEach(([x, y], i) => (i ? ctx.lineTo(this.sx(x), this.sy(y)) : ctx.moveTo(this.sx(x), this.sy(y))));
-      ctx.closePath();
-      ctx.fillStyle = '#d9ae48'; ctx.fill();
-      ctx.strokeStyle = INK; ctx.lineWidth = this.inkW; ctx.lineJoin = 'round'; ctx.stroke();
-      // lichte bovenkant en sprietjes
-      ctx.strokeStyle = '#f2d685'; ctx.lineWidth = Math.max(1.2, 0.25 * s); ctx.lineCap = 'round';
-      ctx.beginPath();
-      for (let i = 0; i <= n; i++) { const [x, y] = pts[i]; i ? ctx.lineTo(this.sx(x), this.sy(y - 0.2)) : ctx.moveTo(this.sx(x), this.sy(y - 0.2)); }
-      ctx.stroke();
-      this.grassBlades(pts.slice(0, n + 1).map(([x, y]) => ({ x, y, nx: 0, ny: 1 })));
     }
 
     // Sprietjes droog gras langs een rand; elke punt heeft een richting (nx, ny) naar buiten.
@@ -743,7 +832,7 @@
       const ctx = this.ctx;
       const s = this.cam.s;
       const pts = f.ramp.points;
-      const i0 = Math.max(0, f.ramp.dropEndIndex - 6);   // 3 m de wand op
+      const i0 = 0;                                       // de hele baan, ook de vlakke bovenkant
       const sStart = pts[i0].s;
       const topE = [], botE = [];
       for (let i = i0; i < pts.length; i++) {
@@ -751,7 +840,7 @@
         const dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy) || 1;
         const nx = dy / d, ny = -dx / d;                    // naar binnen (de berg in)
         const toEnd = f.ramp.length - p.s;
-        const t = 1.2 * Math.min(1, (p.s - sStart) / 3.5, 0.15 + toEnd / 2.5); // laag groeit op vanaf de wand, puntig bij de rand
+        const t = 1.2 * Math.min(1, 0.35 + (p.s - sStart) / 1.5, 0.15 + toEnd / 2.5); // laag even dik over de hele baan, puntig bij de rand
         const drip = -ny > 0.75 ? this.grassDrip(p.s) * Math.min(1, (p.s - sStart) / 6, toEnd / 4) : 0;
         topE.push({ x: p.x, y: p.y, nx: -nx, ny: -ny });
         botE.push([p.x + nx * t, p.y + ny * t - drip]);
@@ -1116,31 +1205,36 @@
         const front = this.sx(ob.x - ob.width / 2 + f.stuck.dx);
         lx = front - 24 * k * c; // neus zit ± 34 eenheden voor zijn middelpunt
         this.drawDent(lx + 28 * k * c, headY, k);
-      } else if (f.stuck) {
-        // van rechts of van boven erin geknald
-        const ob = KH.obstacles.find((o) => o.id === f.stuck.id);
-        const top = f.stuck.side === 'top';
+      } else if (f.stuck && f.stuck.side !== 'dig') {
+        // van rechts of van boven in een obstakel geknald, of keihard de grond in ('ground')
+        const ob = f.stuck.side === 'ground' ? null : KH.obstacles.find((o) => o.id === f.stuck.id);
+        const top = f.stuck.side === 'top' || !ob;
+        const topH = ob ? ob.height : 0;
         const hx = 28 * Math.cos(f.angle) * k, hy = -(28 * Math.sin(f.angle) + 6) * k; // kop t.o.v. zijn middelpunt (px)
         const nx = top ? 0 : -1, ny = top ? 1 : 0; // richting het obstakel in (scherm)
         // wijst zijn kop het obstakel in, dan steekt de kop erin; anders ligt hij er met zijn lijf tegenaan
         const headIn = (hx * nx + hy * ny) / Math.hypot(hx, hy) > 0.3;
         const edge = (p) => {
+          if (!ob) return 0;
           if (f.stuck.dx == null) f.stuck.dx = clamp(this.visibleEdge(ob, f, f.stuck.side, p), 0, top ? ob.height * 0.5 : ob.width * 0.5);
           return f.stuck.dx;
         };
         let cx, cy; // raakpunt op het scherm
-        if (top) { cx = lx + (headIn ? hx : 0); cy = this.sy(ob.height - edge(cx)); }
+        if (top) { cx = lx + (headIn ? hx : 0); cy = this.sy(topH - edge(cx)); }
         else { cy = ly + (headIn ? hy : 0); cx = this.sx(ob.x + ob.width / 2 - edge(cy)); }
         if (headIn) {
-          const dx = cx + nx * 4 * k, dy = cy + ny * 4 * k; // kop steekt er een stukje in
+          const deep = ob ? 4 : 16; // in een obstakel steekt de kop er een stukje in, in de grond verdwijnt hij erin
+          const dx = cx + nx * deep * k, dy = cy + ny * deep * k;
           lx = dx - hx; ly = dy - hy;
-          this.drawDent(dx, dy, k);
+          this.drawDent(ob ? dx : cx, ob ? dy : cy, k);
         } else {
-          lx = cx - nx * 18 * k; ly = cy - ny * 18 * k;
+          lx = cx - nx * (ob ? 18 : 8) * k; ly = cy - ny * (ob ? 18 : 8) * k; // in de grond zakt hij half weg
           this.drawDent(cx, cy, k);
         }
       }
       ctx.save();
+      // vast in de grond: wat onder de grond zit, zie je niet
+      if (f.stuck && (f.stuck.side === 'ground' || f.stuck.side === 'dig')) { ctx.beginPath(); ctx.rect(0, 0, this.W, this.sy(0) + 2); ctx.clip(); }
       ctx.translate(lx, ly);
       // Draaipunt: met een vlieger ligt het tussen Leeuwtje en het midden van de vlieger (die hangt boven
       // en achter hem), anders zwaait de grote vlieger in een wijde boog om hem heen. Op de schans draait
@@ -1200,12 +1294,12 @@
       ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
       for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(px + 10, py + i * panelH / 5); ctx.lineTo(px + panelW - 10, py + i * panelH / 5 + 3); ctx.stroke(); }
 
-      // --- snelheidsmeter: vaste schaal per vlucht, twee keer de topsnelheid van je vlieger (afgerond op 50) ---
-      // Zo staat het rode stuk altijd op dezelfde plek. Harder dan de schaal: de naald trilt tegen de aanslag.
+      // --- snelheidsmeter: vaste schaal per vlucht, 4/3 × de topsnelheid van je vlieger (afgerond op 50) ---
+      // Zo is alleen het laatste kwart rood, altijd op dezelfde plek. Harder dan de schaal: de naald trilt tegen de aanslag.
       if (this.gaugeFlight !== f) { this.gaugeFlight = f; this.gaugeKmh = KH.kmh(f.speed); }
       this.gaugeKmh += (KH.kmh(f.speed) - this.gaugeKmh) * 0.25;
       const kmh = this.gaugeKmh;
-      const max = Math.ceil((KH.kmh(f.topSpeed) * 2) / 50) * 50;
+      const max = Math.ceil((KH.kmh(f.topSpeed) * 4) / 3 / 50) * 50;
       const cx = px + 12 + fuelGap + r, cy = py + 12 + r;
       const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25; // van linksonder naar rechtsonder
       ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();   // koperen rand
@@ -1241,7 +1335,7 @@
 
       // --- hoogtemeter: verschuivende strook ---
       const ax = px + fuelGap + size + 22, ay = py + 12, ah = size;
-      const h = f.height;
+      const h = f.inWater ? Math.min(0, f.y) : f.height; // onder water: hoe diep (negatief)
       ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.roundRect(ax - 4, ay - 4, altW + 8, ah + 8, 10); ctx.fill();
       ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.roundRect(ax, ay, altW, ah, 7); ctx.fill();
       ctx.save();

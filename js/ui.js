@@ -501,6 +501,13 @@
         if (!m) { info.innerHTML = '<p class="medal-info-hint">Wijs een medaille aan om te zien wat je ervoor moet doen.</p>'; info.className = 'medal-info fading'; return; }
         const day = save.medals[m.id];
         info.className = `medal-info fading ${m.tier}` + (day ? ' got' : '');
+        // geheime medaille: pas na het halen zie je wat het is
+        if (m.secret && !day) {
+          info.innerHTML = `<div class="medal-face">❓</div>
+            <div><b>Geheime medaille</b><small class="medal-tier">${KH.medalTiers[m.tier].label}</small>
+            <p>Dit is een geheim. Probeer eens iets geks…</p><em>Nog niet behaald</em></div>`;
+          return;
+        }
         info.innerHTML = `<div class="medal-face">${m.icon}</div>
           <div><b>${m.name}</b><small class="medal-tier">${KH.medalTiers[m.tier].label}</small>
           <p>${m.desc}</p><em>${day ? `Behaald op dag ${day}` : 'Nog niet behaald'}</em></div>`;
@@ -530,8 +537,9 @@
         const el = document.createElement('button');
         el.type = 'button';
         el.className = `medal ${m.tier}` + (day ? ' got' : '');
-        el.setAttribute('aria-label', m.name);
-        el.innerHTML = `<span class="medal-ribbon"></span><span class="medal-face"><span>${m.icon}</span></span>`;
+        const hidden = m.secret && !day;
+        el.setAttribute('aria-label', hidden ? 'Geheime medaille' : m.name);
+        el.innerHTML = `<span class="medal-ribbon"></span><span class="medal-face"><span>${hidden ? '❓' : m.icon}</span></span>`;
         el.onmouseenter = el.onfocus = () => showInfo(m);
         el.onmouseleave = () => showInfo(null);
         el.onclick = () => showInfo(m, true);
@@ -896,7 +904,7 @@
     // Uitslag: rij voor rij optellen (waarde + balkje, dan de munten), daarna pas het totaal.
     renderResults(res, save, newRecords, newMedals = []) {
       $('res-day').textContent = save.day;
-      $('res-title').textContent = res.crashed ? 'Au! Leeuwtje botste…' : pickCheer(res.distance);
+      $('res-title').textContent = res.stuckIn === 'dig' ? 'Leeuwtje heeft zich ingegraven!' : res.stuckIn === 'ground' ? 'Au! Leeuwtje zit vast in de grond…' : res.crashed ? 'Au! Leeuwtje botste…' : pickCheer(res.distance);
       const lines = $('res-lines');
       lines.innerHTML = '';
       $('res-ms-lines').innerHTML = '';

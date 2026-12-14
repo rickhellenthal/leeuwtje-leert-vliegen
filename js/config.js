@@ -36,6 +36,9 @@ KH.config = {
   thinAirHeight: 900,    // dunne lucht: op deze hoogte (m) geeft je vlieger nog de helft van zijn lift, op 2× zo hoog een vijfde
   overDrag: 1.5,         // boven de topsnelheid (in het rood): weerstand groeit hard mee met (v/top)² − 1
   rampBase: 12,          // hoogte van de bovenkant van het schansblok (m)
+  rampStartFlat: 3,      // Leeuwtje begint zoveel meter voor de rand van de vlakke bovenkant
+  rampTopRadius: 3,      // straal (m) van de ronde rand tussen de bovenkant en de wand
+  rampStartPush: 1,      // zacht duwtje (m/s) waarmee hij bovenaan op gang komt
   rampKneeRadius: 5,     // straal van de bocht onderaan de wand (m): kort en scherp
   rampCurl: 1.8,         // hoe laat de kom omhoog krult (1 = gelijkmatig, hoger = vlakker en dan steil aan het eind)
   rampRunShare: 0.6,     // het vlakke lengte-deel is zo'n deel van de schanslengte
@@ -45,6 +48,10 @@ KH.config = {
   rampRunAccel: 1.5,     // extra versnelling over de schanslengte (Leeuwtje zet zich af)
   body: { bounce: 0.2, friction: 1.1, drag: 0.0022, landKeep: 0.7 }, // Leeuwtje zelf, zonder slee (na de schans); landKeep = hoeveel vaart je houdt bij een harde landing
   shakePx: 16,           // hoeveel pixels het scherm maximaal trilt bij een klap
+  pileGrow: 0.06,        // zandhoop: zoveel meter hoger per meter die je over de grond schuift
+  pileMax: 3,            // zo hoog (m) en je hebt jezelf ingegraven
+  pileDrag: 9,           // remming van de zandhoop: hoogte × dit (m/s²)
+  sea: { buoyancy: 3, drag: 2.6, depth: 60 }, // zee: opwaartse kracht (× zwaartekracht als hij helemaal onder is), waterweerstand (per seconde), diepte tot de bodem (m)
   stopSpeed: 0.6,        // onder deze snelheid op de grond is de vlucht klaar
   pay: { distance: 0.27, height: 0.53, speed: 0.24 }, // munten per meter / meter / km/u (getoonde km/u); eerste sprong ± 30 munten
   speedShown: 0.45,      // getoonde km/u = echte snelheid × 3,6 × dit: het spel voelt vlot, maar de getallen blijven klein
@@ -367,6 +374,8 @@ KH.zones = [
 ];
 KH.zoneAt = (x) => { let z = KH.zones[0]; for (const zz of KH.zones) if (x >= zz.from) z = zz; return z; };
 // Aardbevingen: hoe hard (getoonde km/u, recht naar beneden) je de grond raakt. Elke klap levert een medaille op.
+KH.dives = [10, 25, 50]; // dieptes (m) voor de duikmedailles
+KH.groundStuckKmh = 140; // zo hard (getoonde km/u) recht naar beneden: Leeuwtje zit vast in de grond
 KH.quakes = [
   { kmh: 40, text: 'Bonk! Een bevinkje!' },
   { kmh: 75, text: 'Aardbeving!' },
@@ -418,6 +427,10 @@ KH.medals = [
   { id: 'achteruit1', tier: 'brons', icon: '↩️', name: 'Verkeerde kant op', desc: 'Vlieg 30 m achteruit, terug langs de rand van de schans.', check: (c) => c.stats.backX >= 30 },
   { id: 'achteruit2', tier: 'zilver', icon: '🔄', name: 'Omkeerder', desc: 'Vlieg 120 m achteruit, voorbij het begin van de schans.', check: (c) => c.stats.backX >= 120 },
   { id: 'achteruit3', tier: 'goud', icon: '🪃', name: 'Boemerang', desc: 'Vlieg 300 m achteruit, de verkeerde kant van de savanne in.', check: (c) => c.stats.backX >= 300 },
+  { id: 'duik1', tier: 'brons', icon: '🤿', name: 'Snorkelaar', desc: `Duik ${KH.dives[0]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[0] },
+  { id: 'duik2', tier: 'zilver', icon: '🐠', name: 'Diepzeeduiker', desc: `Duik ${KH.dives[1]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[1] },
+  { id: 'duik3', tier: 'goud', icon: '🐙', name: 'Zeebodemknaller', desc: `Duik ${KH.dives[2]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[2] },
+  { id: 'mol', tier: 'goud', secret: true, icon: '🕳️', name: 'Mol', desc: 'Graaf jezelf in: boost over de grond tot je vastzit in je eigen zandhoop.', check: (c) => c.stats.dug },
   { id: 'verzamelaar', tier: 'goud', icon: '🪁', name: 'Verzamelaar', desc: 'Heb alle vliegers.', check: (c) => c.save.owned.wings.length >= KH.catalog.wings.items.length },
 ];
 

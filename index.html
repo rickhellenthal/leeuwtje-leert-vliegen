@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Leeuwtje leert vliegen</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="css/style.css">
+  <!-- Altijd de nieuwste bestanden laden (anders houdt de browser soms een oude versie vast) -->
+  <script>window.KH_V = Date.now(); document.write('<link rel="stylesheet" href="css/style.css?v=' + KH_V + '">');</script>
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -197,16 +198,11 @@
     </div>
   </div>
 
-  <script src="js/config.js"></script>
-  <script src="js/save.js"></script>
-  <script src="js/input.js"></script>
-  <script src="js/flight.js"></script>
-  <script src="js/lion.js"></script>
-  <script src="js/lion-sketch.js"></script>
-  <script src="js/gear-ink.js"></script>
-  <script src="js/lion-sketch2.js"></script>
-  <script src="js/draw.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/main.js"></script>
+  <script>
+    // in deze volgorde laden, elk met een nieuw versienummer (zie boven)
+    for (const f of ['config', 'save', 'input', 'flight', 'lion', 'lion-sketch', 'gear-ink', 'lion-sketch2', 'draw', 'ui', 'main']) {
+      document.write('<script src="js/' + f + '.js?v=' + KH_V + '"><\/script>');
+    }
+  </script>
 </body>
 </html>

@@ -25,9 +25,21 @@
       points.push({ x, y, s: length });
     };
     const top = base + r + H;                  // de wand is H hoog boven de bocht
+    // 0) de vlakke bovenkant van de rots (even breed als de toren), met een ronde rand naar de wand.
+    //    Leeuwtje begint rampStartFlat meter voor de rand en glijdt er rustig af.
+    const topW = 16 + H * 0.12;              // breedte van de rotstoren (ook in draw.js gebruikt)
+    const rc = Math.min(C.rampTopRadius, H * 0.4);
+    const flat = Math.max(C.rampStartFlat, topW * 0.85 - rc);
+    const nFlat = Math.max(2, Math.ceil(flat / step));
+    for (let i = 0; i <= nFlat; i++) add(-rc - flat + (flat * i) / nFlat, top);
+    const nEdge = 16;
+    for (let i = 1; i <= nEdge; i++) {
+      const th = ((Math.PI / 2) * i) / nEdge;
+      add(-rc + rc * Math.sin(th), top - rc + rc * Math.cos(th));
+    }
     // 1) hoogte-deel: recht naar beneden
-    const nDrop = Math.max(1, Math.ceil(H / step));
-    for (let i = 0; i <= nDrop; i++) add(0, top - (H * i) / nDrop);
+    const nDrop = Math.max(1, Math.ceil((H - rc) / step));
+    for (let i = 1; i <= nDrop; i++) add(0, top - rc - ((H - rc) * i) / nDrop);
     const dropEndIndex = points.length - 1;
     // 2) bocht van recht omlaag naar vlak (kwartcirkel, middelpunt rechts)
     const nKnee = Math.max(6, Math.ceil((r * Math.PI) / 2 / (step * 0.5)));
@@ -51,7 +63,7 @@
     // schuif alles zo dat het afzetpunt op x = 0 ligt
     const endX = points[points.length - 1].x;
     for (const p of points) p.x -= endX;
-    return { points, length, height: H, angle: a, startX: points[0].x, top, kneeIndex, dropEndIndex, base, endY: points[points.length - 1].y };
+    return { points, length, height: H, angle: a, startX: points[0].x, wallX: -endX, topW, startS: flat - C.rampStartFlat, top, kneeIndex, dropEndIndex, base, endY: points[points.length - 1].y };
   }
 
   class Flight {
@@ -83,18 +95,22 @@
       this.boostHeld = true;
       this.payloadHeld = true;
       this.phase = phase; // idle | ramp | air | done
-      this.rampS = 0;
-      this.placeOnRamp(0);
+      this.rampS = this.ramp.startS;  // een paar meter voor de rand van de bovenkant
+      this.rampT = 0;
+      this.placeOnRamp(this.rampS);
       this.vx = 0; this.vy = 0;
       this.onGround = false;
       this.boosting = false;
       this.crashed = false;
-      this.stuck = null;              // vast in een obstakel (na een botsing die hem niet sloopte)
+      this.stuck = null;              // vast in een obstakel (na een botsing die hem niet sloopte), in de grond of ingegraven
+      this.pile = 0;                  // zandhoop die hij voor zich uit schuift (m), als hij over de grond boost
+      this.mounds = [];               // achtergelaten zandhopen: { x, size }
+      this.cracks = [];               // kraken in de grond van aardbevingen: { x, len (m), seed }
       this.medalToasts = [];          // net behaalde medailles, rechtsboven in beeld (opslaan gebeurt pas bij de uitslag)
       this.medalCheckT = 0;
       this.time = 0;
       this.groundTime = 0;
-      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0, maxImpact: 0, backX: 0 };
+      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0, maxImpact: 0, backX: 0, dug: false, maxDepth: 0, seabed: false };
       this.brokenAt = {}; // wanneer elk obstakel gesloopt werd (voor de levensbalk)
       this.pickups = [];
       this.generatedTo = 30;
@@ -147,10 +163,14 @@
       // snelheid uit de diepste val tot nu toe: omhoog over het lengte-deel kost geen snelheid
       this.rampMinY = Math.min(this.rampMinY ?? this.ramp.top, this.rampY);
       const drop = Math.max(0, this.ramp.top - this.rampMinY);
-      const v = (Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * this.rampS) + 1) * (this.sled.boost || 1) * (1 + this.bonus.vacht);
+      // bovenaan: rustig op gang komen (een zacht duwtje dat in ruim een seconde opbouwt)
+      this.rampT = (this.rampT || 0) + dt;
+      const nudge = C.rampStartPush * Math.min(1, this.rampT / 1.2);
+      const run = Math.max(0, this.rampS - this.ramp.startS);
+      const v = (Math.sqrt(2 * C.gravity * drop * eff * eff + 2 * C.rampRunAccel * run) + nudge) * (this.sled.boost || 1) * (1 + this.bonus.vacht);
       // Op de schans schuift Leeuwtje zichtbaar wat sneller op dan zijn echte snelheid (vlotter gevoel);
       // dat extraatje loopt af naar 0 bij de rand, zodat de overgang naar de vlucht soepel is.
-      const visual = 1 + C.rampVisualBoost * (1 - this.rampS / this.ramp.length);
+      const visual = 1 + C.rampVisualBoost * (1 - this.rampS / this.ramp.length) * Math.min(1, drop / 4); // pas als hij echt valt
       this.rampS += v * dt * visual;
       if (this.rampS >= this.ramp.length) {
         this.placeOnRamp(this.ramp.length);
@@ -216,7 +236,7 @@
       // te ver omhoog = overtrekken (lift valt weg).
       const aoa = wrapAngle(this.angle - phi);
       this.aoa = aoa;
-      if (speed > 0.5) {
+      if (speed > 0.5 && !this.inWater) { // onder water geen lift of luchtweerstand (zie stepWater)
         const abs = Math.abs(aoa);
         let cl;
         if (abs < C.stallAngle) cl = Math.sin(2 * aoa);
@@ -265,9 +285,14 @@
       this.x += this.vx * dt;
       this.y += this.vy * dt;
 
-      // Grond (buik raakt de grond als het middelpunt op hoogte R zit)
+      // Zee: je kunt erin duiken. Hoe harder je erin gaat, hoe dieper je komt.
       this.onGround = false;
-      if (this.y <= R) {
+      const wasInWater = this.inWater;
+      this.inWater = KH.zoneAt(this.x).key === 'zee' && this.y < R;
+      if (this.inWater) {
+        this.stepWater(dt, wasInWater);
+      } else if (this.y <= R) {
+      // Grond (buik raakt de grond als het middelpunt op hoogte R zit)
         this.y = R;
         if (this.vy < -4) {
           // klap op de grond: het scherm trilt, harder bij een hardere landing
@@ -275,21 +300,40 @@
           this.shake = Math.max(this.shake, Math.min(1, 0.25 + impact / 35));
           this.vy = -this.vy * C.body.bounce;
           this.vx *= C.body.landKeep;
-          if (KH.zoneAt(this.x).key === 'zee') { // in het water: plons!
-            this.spawnSparkle(this.x, 0.5, '#bfe6f5', 14);
-            if (!this.splashed) { this.splashed = true; this.messages.push({ text: 'Plons!', life: 1.2, big: true }); }
-          } else {
-            this.spawnDust(8);
-            this.quake(impact);
-          }
+          this.spawnDust(8);
+          this.quake(impact);
+          if (this.stuck) return;
         } else {
           this.vy = Math.max(0, this.vy);
           this.onGround = true;
+          // over de grond schuiven: je duwt een zandhoop voor je uit. Hoe harder je gaat, hoe sneller hij groeit,
+          // en hoe groter hij is, hoe harder hij remt. Is hij zo groot als het maar kan, dan heb je jezelf ingegraven.
+          if (Math.abs(this.vx) > 0.5) {
+            this.pile = Math.min(C.pileMax, this.pile + Math.abs(this.vx) * dt * C.pileGrow);
+            this.pileDir = Math.sign(this.vx);
+            if (Math.random() < Math.min(1, Math.abs(this.vx) / 15)) this.spawnSand(this.x + this.pileDir * (R + this.pile * 0.5), this.pile, this.vx);
+            if (this.pile >= C.pileMax) {
+              this.y = R * 0.35;
+              this.vx = 0; this.vy = 0; this.pitchRate = 0;
+              this.stuck = { side: 'dig', time: this.time };
+              this.crashed = true;
+              this.stats.dug = true;
+              this.spawnDust(30);
+              this.messages.push({ text: 'Ingegraven!', life: 3, big: true });
+              return;
+            }
+          }
+          if (this.pile > 0) this.vx -= Math.sign(this.vx) * Math.min(Math.abs(this.vx), this.pile * C.pileDrag * dt);
           const decel = C.body.friction * g * dt;
           if (Math.abs(this.vx) <= decel) this.vx = 0;
           else this.vx -= Math.sign(this.vx) * decel;
           if (Math.abs(this.vx) > 3 && Math.random() < 0.3) this.spawnDust(1);
         }
+      }
+
+      if (this.pile > 0 && this.height > 0.6) {
+        this.mounds.push({ x: this.x + (this.pileDir || 1) * R * 0.9, size: this.pile, dir: this.pileDir || 1 });
+        this.pile = 0;
       }
 
       // parachute: valsnelheid begrenzen zolang hij open is
@@ -306,7 +350,7 @@
 
       // Klaar als Leeuwtje stil ligt
       speed = this.speed;
-      if (this.onGround && speed < C.stopSpeed && !this.boosting) {
+      if ((this.onGround || (this.inWater && this.y > -R)) && speed < C.stopSpeed && !this.boosting) {
         this.groundTime += dt;
         if (this.groundTime > 0.6) this.phase = 'done';
       } else {
@@ -432,6 +476,42 @@
     }
 
     // Klap op het land: hoe harder recht naar beneden, hoe zwaarder de aardbeving.
+    // In de zee: opwaartse kracht (je drijft weer naar boven) en flinke waterweerstand, die je afremt.
+    // De weerstand groeit gewoon mee met je snelheid, dus hoe harder je erin knalt, hoe dieper je komt.
+    stepWater(dt, wasInWater) {
+      const W = C.sea, g = C.gravity;
+      if (!wasInWater) {
+        const hit = -this.vy;
+        this.spawnSparkle(this.x, 0.4, '#d8f1fb', 10 + Math.min(30, Math.round(hit)));
+        if (hit > 4) {
+          this.shake = Math.max(this.shake, Math.min(0.8, hit / 60));
+          if (!this.splashed) { this.splashed = true; this.messages.push({ text: 'Plons!', life: 1.2, big: true }); }
+        }
+      }
+      const sub = Math.min(1, Math.max(0, (R - this.y) / (2 * R))); // hoe ver hij onder water zit (0 = buik raakt het water)
+      this.vy += g * W.buoyancy * sub * dt;
+      const surf = this.y > -2 * R ? 0.8 : 0; // aan de oppervlakte: golfjes dempen het dobberen
+      const keep = Math.max(0, 1 - W.drag * Math.max(sub, surf) * dt);
+      this.vx *= keep; this.vy *= keep;
+      // drijvend aan de oppervlakte: rustig rechtop komen
+      if (this.speed < 3 && this.y > -R && !this.boosting) { this.pitchRate = 0; this.angle += wrapAngle(0 - this.angle) * 2 * dt; }
+      // zeebodem
+      if (this.y < -W.depth + R) {
+        this.y = -W.depth + R;
+        if (this.vy < 0) { this.vy = -this.vy * 0.2; this.vx *= 0.8; this.spawnSparkle(this.x, this.y - R, '#e8d6a0', 12); }
+        if (!this.stats.seabed) { this.stats.seabed = true; this.messages.push({ text: 'De zeebodem!', life: 2, big: true }); }
+      }
+      // diepte bijhouden en bij het keerpunt laten zien hoe diep je kwam
+      const depth = -this.y;
+      if (depth > this.stats.maxDepth) this.stats.maxDepth = depth;
+      if (this.diveDown && this.vy >= 0 && depth > 3) this.messages.push({ text: `${Math.round(depth)} m diep!`, life: 2, big: true });
+      this.diveDown = this.vy < 0;
+      if (sub > 0.6 && Math.random() < 0.25 + Math.min(0.6, this.speed / 30)) this.spawnBubble();
+    }
+    spawnBubble() {
+      this.particles.push({ x: this.x + rand(-0.6, 0.6), y: this.y + rand(-0.3, 0.6), vx: rand(-0.5, 0.5), vy: rand(1, 2.5), life: rand(0.8, 1.6), maxLife: 1.6, size: rand(0.12, 0.3), color: 'rgba(225,245,255,0.8)', g: -2 });
+    }
+
     quake(impact) {
       this.stats.maxImpact = Math.max(this.stats.maxImpact, impact);
       const kmh = KH.kmh(impact);
@@ -440,6 +520,17 @@
       if (q < 0) return;
       this.shake = 1;
       this.spawnDust(12 + q * 14);
+      // een krak in de grond, groter naarmate je harder neerkwam
+      this.cracks.push({ x: this.x, len: 1.5 + (kmh - KH.quakes[0].kmh) * 0.1, seed: Math.random() * 1000 });
+      // echt hard: Leeuwtje boort zich de grond in en zit vast
+      if (kmh >= KH.groundStuckKmh) {
+        this.y = R * 0.6;
+        this.vx = 0; this.vy = 0; this.pitchRate = 0;
+        this.stuck = { side: 'ground', time: this.time };
+        this.crashed = true;
+        this.messages.push({ text: 'Vastgeplant in de grond!', life: 3, big: true });
+        return;
+      }
       this.messages.push({ text: KH.quakes[q].text, life: 1.6 + q * 0.4, big: true });
     }
 
@@ -635,6 +726,16 @@
         });
       }
     }
+    // zand dat over de top van de zandhoop vooruit spat (alsof je er hard doorheen ploegt)
+    spawnSand(x, h, vx) {
+      const n = 1 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < n; i++) {
+        this.particles.push({
+          x: x + rand(-0.3, 0.3), y: h * 0.9 + 0.2, vx: vx * rand(0.5, 1.1), vy: rand(1.5, 4) + Math.abs(vx) * 0.08,
+          life: rand(0.3, 0.7), maxLife: 0.7, size: rand(0.12, 0.3), color: Math.random() < 0.5 ? '#d9b46a' : '#c99a4c', g: 14,
+        });
+      }
+    }
     spawnSparkle(x, y, color, n) {
       for (let i = 0; i < n; i++) {
         const a = rand(0, Math.PI * 2), v = rand(2, 7);
@@ -692,7 +793,7 @@
       }
       const total = lines.reduce((t, l) => t + l.amount, 0);
       const duration = Math.floor(s.airTime);
-      return { lines, total, distance, height, kmh, duration, crashed: this.crashed };
+      return { lines, total, distance, height, kmh, duration, crashed: this.crashed, stuckIn: this.stuck && this.stuck.side };
     }
   }
 
