@@ -125,13 +125,24 @@
       shape(ctx, S, ellipsePts(hx - hr * 0.78, hy + hr * 0.25, 2.8, hr * 0.45, 0.2, 10), d.cap);
       line(ctx, S, [[hx - hr * 0.1, hy - hr * 1.02], [hx - hr * 0.2, hy - hr * 0.5]], lw * 0.5);
     }
-    // vliegbril
+    // vliegbril: normaal op het voorhoofd; o.goggles (0..1) schuift hem over de ogen (hard vliegen, tegen de wind)
     if (d.goggles) {
+      const g = Math.max(0, Math.min(1, o.goggles || 0));
+      const mix = (a, b) => a + (b - a) * g;
       const gy = hy - hr * (d.cap ? 0.78 : 0.62);
-      line(ctx, S, [[hx - hr * 0.95, gy + 2.5], [hx - hr * 0.3, gy + 0.5], [hx + hr * 0.1, gy]], lw * 1.8);
-      for (const gx of [hx + hr * 0.15, hx + hr * 0.7]) {
-        shape(ctx, S, ellipsePts(gx, gy, 2.9, 2.7, 0, 10), d.goggles, { lw });
-        ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(gx - 0.9, gy - 0.9, 0.8, 0, Math.PI * 2); ctx.fill();
+      // glazen: van het voorhoofd naar precies over de ogen, en iets groter
+      const lenses = [[hx + hr * 0.15, gy, 2.9, e1, 1], [hx + hr * 0.7, gy, 2.9, e2, 0.85]]
+        .map(([fx, fy, r, [ex, ey], sc]) => [mix(fx, ex), mix(fy, ey), mix(r, pr.eye * sc * 1.75)]);
+      const [l1, l2] = lenses;
+      // bandje achter om de kop, naar het eerste glas
+      line(ctx, S, [[hx - hr * 0.95, mix(gy + 2.5, l1[1] + 1.5)], [hx - hr * 0.3, mix(gy + 0.5, l1[1] + 0.3)], [l1[0] - l1[2] * 0.9, l1[1]]], lw * 1.8);
+      if (g > 0.5) line(ctx, S, [[l1[0] + l1[2] * 0.9, l1[1]], [l2[0] - l2[2] * 0.9, l2[1]]], lw * 1.2); // neusbruggetje
+      // op de ogen wordt het glas doorzichtig, zodat je zijn ogen erachter ziet
+      const [cr, cg, cb] = [1, 3, 5].map((i) => parseInt(d.goggles.slice(i, i + 2), 16));
+      const fill = `rgba(${cr},${cg},${cb},${mix(1, 0.45)})`;
+      for (const [gx, gyy, r] of lenses) {
+        shape(ctx, S, ellipsePts(gx, gyy, r, r * 0.93, 0, 12), fill, { lw });
+        ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(gx - r * 0.32, gyy - r * 0.32, r * 0.28, 0, Math.PI * 2); ctx.fill();
       }
     }
 

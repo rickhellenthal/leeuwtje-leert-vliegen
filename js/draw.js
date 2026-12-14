@@ -1550,6 +1550,7 @@
         boosting: f.boosting,
         fast: f.speed > 30,
         crashed: f.crashed,
+        goggles: this.goggleOn(f),
       });
       ctx.restore();
       this.drawWingTrail(f, lx, ly, pvx, pvy, k);
@@ -1557,6 +1558,19 @@
 
     // Windsliert achter de punt van je vlieger: alleen in de lucht, en vooral als je een bocht maakt
     // (hoe harder je draait en hoe sneller je gaat, hoe duidelijker). Hij hangt vast in de lucht en vervaagt.
+    // Vliegbril: boven 150 km/u zet Leeuwtje hem op (tegen de wind), onder 135 km/u gaat hij weer omhoog.
+    // Geeft 0 (op het voorhoofd) .. 1 (over de ogen), met een korte schuifbeweging.
+    goggleOn(f) {
+      const g = this._goggle && this._goggle.f === f ? this._goggle : (this._goggle = { f, v: 0, on: false, t: f.time });
+      const kmh = KH.kmh(f.speed);
+      if (kmh > 150 && !f.crashed) g.on = true;
+      else if (kmh < 135 || f.crashed) g.on = false;
+      const dt = Math.max(0, Math.min(0.1, f.time - g.t));
+      g.t = f.time;
+      g.v = Math.max(0, Math.min(1, g.v + (g.on ? 1 : -1) * dt / 0.25));
+      return g.v * g.v * (3 - 2 * g.v); // zacht in en uit
+    }
+
     drawWingTrail(f, lx, ly, pvx, pvy, k) {
       const wl = f.looks.wings, P = KH.lionParts;
       if (this.trailFlight !== f) { this.trailFlight = f; this.trail = []; this.trailAngle = f.angle; this.trailTime = f.time; this.trailTurn = 0; }
