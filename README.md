@@ -12,6 +12,7 @@ Er is niets te installeren. Lokaal kan ook: open `index.html` in je browser (dub
 - **Enter**: lanceren vanuit de werkplaats
 - In de catalogus: **← / →** bladeren, **Esc** sluiten
 - **M** (of het 🎵-knopje rechtsboven): muziek aan/uit; het 🔊-knopje ernaast zet de geluidjes aan/uit
+- **Telefoon of tablet**: houd hem liggend. Tijdens het vliegen staan er knoppen op het scherm: ⟲ ⟳ kantelen (links), 🚀 raket en 📦 lading (rechts), ⏸ pauze (linksboven)
 
 Je voortgang wordt automatisch in de browser opgeslagen.
 Testtip: open de console van je browser (F12) en typ `KH.geef(5000, 10)` voor 5.000 munten en 10 maanmunten (werkt in de werkplaats van een geopend spel).

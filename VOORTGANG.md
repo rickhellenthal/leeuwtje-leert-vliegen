@@ -148,3 +148,4 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Ruimtehelm: zodra "Je bent in de ruimte!" in beeld komt (2600 m) zakt er een glazen helm met kraag over Leeuwtjes kop, onder 2400 m gaat hij weer af
 - [x] Oversturen remt minder abrupt: schuin of dwars in de wind remt hooguit 90 m/s² (van 400 naar 100 km/u in ± 1,5 s in plaats van ± 0,4 s)
 - [x] Uitslag: het medaillebord is even breed als het recordbriefje erboven
+- [x] Telefoon en tablet: staand verschijnt 'Draai je telefoon'; liggend schaalt alles mee (de pagina doet alsof het scherm minstens 1280 × 760 is) en zijn er tijdens het vliegen knoppen op het scherm (kantelen, raket, lading, pauze); de eerste aanraking zet het spel schermvullend (js/touch.js)

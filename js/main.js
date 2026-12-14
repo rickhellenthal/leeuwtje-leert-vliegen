@@ -363,6 +363,7 @@
     if (!covered) renderer.render(flight, save, state === 'flight' || state === 'paused');
     flight.x = real.x; flight.y = real.y; flight.angle = real.angle;
     if (state === 'shop') KH.ui.animate(now / 1000);
+    document.body.classList.toggle('flying', state === 'flight'); // aanraakknoppen alleen tijdens het vliegen (js/touch.js)
     updateMusic();
     requestAnimationFrame(frame);
   }

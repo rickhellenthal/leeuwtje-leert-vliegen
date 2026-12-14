@@ -2436,8 +2436,10 @@
         ctx.font = '16px system-ui, sans-serif';
         ctx.fillStyle = '#fff';
         ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.4)';
-        let tip = f.rocket.thrust > 0 ? '← → kantelen   ·   spatie = raket' : '← → kantelen';
-        if (f.payload.kind === 'drop' || f.payload.kind === 'trick') tip += '   ·   Shift = lading';
+        const vinger = document.body.classList.contains('touch'); // telefoon: de knoppen op het scherm (js/touch.js)
+        let tip = vinger ? '⟲ ⟳ kantelen' : '← → kantelen';
+        if (f.rocket.thrust > 0) tip += vinger ? '   ·   🚀 raket' : '   ·   spatie = raket';
+        if (f.payload.kind === 'drop' || f.payload.kind === 'trick') tip += vinger ? '   ·   📦 lading' : '   ·   Shift = lading';
         ctx.strokeText(tip, this.W / 2, this.H - 30);
         ctx.fillText(tip, this.W / 2, this.H - 30);
         ctx.globalAlpha = 1;
