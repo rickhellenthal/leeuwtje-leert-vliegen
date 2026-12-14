@@ -800,7 +800,7 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 /* ---------- Zwarte Markt: een donker achterkamertje, schermvullend ---------- */
 #market { background: #0b0809; align-items: stretch; justify-content: stretch; }
 .mk-room {
-  position: relative; flex: 1; overflow: hidden; color: #e8dcc0; font-family: Georgia, 'Times New Roman', serif;
+  position: relative; flex: 1; overflow: clip; color: #e8dcc0; font-family: Georgia, 'Times New Roman', serif;
   display: grid; grid-template-columns: minmax(260px, 34%) 1fr; align-items: end; gap: 2vw; padding: 70px 4vw 0;
   background:
     radial-gradient(ellipse 38% 55% at 64% 2%, rgba(255,200,120,0.20), transparent 70%),  /* lichtbundel van de lamp */
@@ -850,42 +850,82 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .market-quote b { font-style: normal; font-variant: small-caps; font-size: 16px; }
 .market-quote .market-now { display: block; margin-top: 4px; font-style: normal; font-size: 13px; color: #6a4a2a; }
 
-/* kast met planken */
+/* kast met planken: de spullen liggen los op de planken, elk met zijn eigen vorm en maat */
 .mk-cabinet {
-  position: relative; z-index: 2; align-self: end; margin-bottom: 6vh; padding: 16px 16px 0;
-  background: linear-gradient(90deg, #2a1a10, #3a2616 50%, #2a1a10); border-radius: 6px 6px 0 0;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.7), inset 0 0 0 6px #1c1009;
+  position: relative; z-index: 2; align-self: end; margin-bottom: 6vh; padding: 10px 18px 0;
+  background: linear-gradient(90deg, #4a3220, #5e4028 50%, #4a3220); border-radius: 6px 6px 0 0;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.7), inset 0 0 0 8px #2e1e12, inset 0 0 60px rgba(0,0,0,0.55);
 }
-.mk-shelves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #1a100a; box-shadow: inset 0 0 40px rgba(0,0,0,0.9); }
-.mk-slot {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-  min-height: min(30vh, 230px); padding: 34px 10px 0; text-align: center;
-  border-bottom: 16px solid #5a3a22; box-shadow: 0 6px 0 #2a1a10, inset -3px 0 0 #2a1a10;
+.mk-shelves { display: flex; flex-direction: column; }
+.mk-shelf {
+  position: relative; display: flex; align-items: flex-end; justify-content: space-around; gap: 10px;
+  min-height: min(29vh, 230px); padding: 24px 8px 0;
+  border-bottom: 14px solid #7a5434; box-shadow: 0 5px 0 #2e1e12;
 }
-.mk-slot::after { /* rand van de plank */
-  content: ''; position: absolute; left: 0; right: 0; bottom: -16px; height: 4px; background: rgba(255,220,170,0.18);
+.mk-shelf::after { /* lichte rand voorop de plank */
+  content: ''; position: absolute; left: 0; right: 0; bottom: -14px; height: 3px; background: rgba(255,225,180,0.22);
 }
-.mk-item {
-  font-size: clamp(46px, 6vw, 74px); line-height: 1; transform: rotate(var(--tilt, 0deg)); transition: transform 0.15s, filter 0.15s;
-  filter: drop-shadow(0 6px 4px rgba(0,0,0,0.7)) saturate(0.8) brightness(0.9);
+.mk-thing { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.mk-item, .mk-item:hover:not(:disabled), .mk-item:active:not(:disabled) {
+  padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer;
+  font-size: calc(clamp(44px, 5.4vw, 72px) * var(--size, 1)); line-height: 1;
+  transform: rotate(var(--tilt, 0deg)); transform-origin: 50% 100%; transition: transform 0.15s, filter 0.2s;
+  /* nog niet gekocht: volledig zwart silhouet */
+  filter: brightness(0) drop-shadow(0 4px 3px rgba(0,0,0,0.6));
 }
-.mk-slot:hover .mk-item { transform: translateY(-6px) rotate(var(--tilt, 0deg)) scale(1.08); filter: drop-shadow(0 0 14px rgba(255,210,130,0.55)) drop-shadow(0 8px 4px rgba(0,0,0,0.7)); }
-.mk-label { margin: 10px 0 8px; }
-.mk-label b { display: block; font-size: 15px; font-variant: small-caps; letter-spacing: 0.5px; color: #f0e2c0; }
-.market-pips { display: flex; gap: 5px; justify-content: center; margin-top: 4px; }
-.market-pips i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #a993c4; background: transparent; }
-.market-pips i.on { background: radial-gradient(circle at 35% 30%, #e6d6ff, #8a5ad6); }
-/* prijskaartje aan een touwtje */
+.mk-thing.owned .mk-item, .mk-thing:hover .mk-item, .mk-item:focus-visible {
+  filter: drop-shadow(0 0 12px rgba(255,210,130,0.45)) drop-shadow(0 5px 3px rgba(0,0,0,0.7)); outline: none;
+}
+.mk-thing:hover .mk-item { transform: translateY(-6px) rotate(var(--tilt, 0deg)) scale(1.08); }
+.mk-label { margin: 6px 0 4px; min-height: 30px; }
+.mk-label b { display: block; font-size: 14px; font-variant: small-caps; letter-spacing: 0.5px; color: #f0e2c0; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+.market-pips { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: 1px; }
+.market-pips { gap: 2px; padding-left: 6px; border-left: 1px solid rgba(42,26,16,0.35); }
+.market-pips i { width: 5px; height: 11px; border-radius: 2px; background: rgba(74,42,98,0.22); }
+.market-pips i.on { background: #8a5ad6; }
+/* prijskaartje hangt aan de voorkant van de plank */
 .market-buy, .market-buy:hover:not(:disabled), .market-buy:active:not(:disabled) {
-  position: absolute; right: 12px; top: 10px; padding: 3px 10px 3px 16px; font: bold 14px Georgia, serif;
-  background: #e9dcb8; color: #2a1a10; border: 1.5px solid #6a4a2a; border-radius: 3px 12px 12px 3px; box-shadow: 0 3px 6px rgba(0,0,0,0.5);
-  transform: rotate(8deg);
+  position: relative; margin: 4px 0 -27px; z-index: 1; padding: 2px 9px 2px 15px; font: bold 13px Georgia, serif; white-space: nowrap;
+  background: #e9dcb8; color: #2a1a10; border: 1.5px solid #6a4a2a; border-radius: 3px 11px 11px 3px; box-shadow: 0 3px 6px rgba(0,0,0,0.5);
+  transform: rotate(-4deg);
 }
 .market-buy::before { content: ''; position: absolute; left: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #2a1a10; }
-.market-buy:hover:not(:disabled) { background: #fff3d0; transform: rotate(3deg) scale(1.08); }
-.market-buy:disabled { opacity: 0.55; cursor: not-allowed; }
-.mk-slot.sold .mk-item { filter: grayscale(0.6) brightness(0.6); }
-.mk-slot.sold .market-buy { background: #5a1a22; color: #f0d0d0; opacity: 0.9; }
+.market-buy:hover:not(:disabled) { background: #fff3d0; transform: rotate(-1deg) scale(1.08); }
+.market-buy.poor { opacity: 0.6; }
+.market-buy:disabled { background: #3a5a2a; color: #e6f2d0; border-color: #1e3014; opacity: 0.9; cursor: default; }
+.mk-shelf:last-child { margin-bottom: 0; }
+
+/* Schansvijl: blauwe tekentafel met krijtlijnen, schuift van onderen in beeld */
+.mk-desk {
+  position: absolute; left: 4vw; right: 4vw; bottom: max(16px, 4vh); z-index: 5; height: min(44vh, 320px);
+  display: grid; grid-template-columns: minmax(170px, 24%) 1fr 150px; grid-template-rows: minmax(0, 1fr); gap: 20px; padding: 22px 26px;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 24px),
+    linear-gradient(180deg, #2f86bd, #2368a0);
+  border: 10px solid #c9ccd2; border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,0.7);
+  color: #fff; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+  transform: translateY(calc(100% + 8vh)); visibility: hidden; transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0s 0.45s;
+}
+.mk-desk.open { transform: none; visibility: visible; transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.mk-desk-btns { display: flex; flex-direction: column; gap: 14px; }
+.chalk-btn, .chalk-btn:hover:not(:disabled), .chalk-btn:active:not(:disabled) {
+  font: inherit; font-size: 22px; color: #fff; text-align: left; padding: 6px 14px;
+  background: transparent; border: 2.5px solid rgba(255,255,255,0.85); border-radius: 3px 8px 4px 9px; box-shadow: none;
+}
+.chalk-btn:hover:not(:disabled) { background: rgba(255,255,255,0.12); }
+.mk-desk-draw { display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 0; }
+.mk-desk-draw h3 { margin: 0; font-size: 28px; font-weight: normal; }
+.mk-desk-draw h3 .angle-num { position: relative; display: inline-block; min-width: 2.2em; font-size: 20px; opacity: 0.85; }
+/* "(standaard)" hangt los naast het getal: de titel verspringt niet als het verschijnt */
+#angle-std { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 6px; font-size: 15px; white-space: nowrap; visibility: hidden; }
+#angle-std.on { visibility: visible; }
+#angle-svg { width: 100%; height: 0; min-height: 0; flex: 1 1 0; }
+.chalk { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; }
+.chalk.thin { stroke-width: 2; opacity: 0.65; }
+.chalk.arrow { stroke: #ffe27a; stroke-width: 3.5; }
+.mk-desk-slider { display: flex; align-items: center; gap: 10px; min-height: 0; }
+.mk-desk-slider small { font-size: 13px; line-height: 1.4; opacity: 0.9; }
+#angle-range { writing-mode: vertical-lr; direction: rtl; height: 92%; width: 34px; accent-color: #ffffff; cursor: ns-resize; }
 @media (max-width: 760px) {
   .mk-room { grid-template-columns: 1fr; align-items: start; overflow-y: auto; }
   .mk-hyena { display: none; }

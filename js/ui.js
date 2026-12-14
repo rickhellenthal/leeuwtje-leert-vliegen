@@ -456,46 +456,122 @@
       this.renderMarket();
       throwIn('market');
     },
-    closeMarket() { popState.market = false; throwOut('market', () => popState.market); },
+    closeMarket() { this.closeAngleDesk(); popState.market = false; throwOut('market', () => popState.market); },
     renderMarket() {
       const save = currentSave;
       $('market-moon').textContent = fmt(save.moon || 0);
       const grid = $('market-grid');
       grid.innerHTML = '';
       const quote = $('market-quote');
+      const say = (html) => { delete quote.dataset.keep; quote.innerHTML = html; };
+      // elk spul heeft zijn eigen maat en ligt een beetje anders op de plank
+      const look = { geluk: [0.8, -12], vacht: [1.05, 4], stroomlijn: [0.95, -6], tank: [1.25, 0], magneet: [0.95, 14],
+        kop: [1.05, -4], schanshoek: [1.15, -18], info: [0.8, 8] };
+      const perShelf = Math.ceil(KH.bonusShop.length / 2);
+      let shelf = null;
       KH.bonusShop.forEach((b, i) => {
+        if (i % perShelf === 0) { shelf = document.createElement('div'); shelf.className = 'mk-shelf'; grid.appendChild(shelf); }
         const lvl = KH.bonusLevel(save, b.id), max = b.cost.length;
+        const unlock = b.kind === 'unlock';
         const cost = b.cost[lvl];
+        const [size, tilt] = look[b.id] || [1, 0];
         const el = document.createElement('div');
-        el.className = 'mk-slot' + (lvl >= max ? ' sold' : '');
-        el.style.setProperty('--tilt', `${((i * 5) % 7 - 3) * 1.2}deg`);
+        el.className = 'mk-thing' + (lvl > 0 ? ' owned' : '') + (lvl >= max ? ' sold' : '');
+        el.style.setProperty('--size', size);
+        el.style.setProperty('--tilt', `${tilt}deg`);
         let pips = '';
-        for (let k = 0; k < max; k++) pips += `<i class="${k < lvl ? 'on' : ''}"></i>`;
-        const now = lvl ? `Nu ${b.sign}${KH.bonusSteps[lvl]}% ${b.what}` : 'Nog niet gekocht';
-        el.innerHTML = `<span class="mk-item">${b.icon}</span>
-          <div class="mk-label"><b>${b.name}</b><div class="market-pips">${pips}</div></div>`;
-        // aanwijzen: de hyena vertelt wat het is
+        if (!unlock) for (let k = 0; k < max; k++) pips += `<i class="${k < lvl ? 'on' : ''}"></i>`;
+        const now = unlock ? (lvl ? b.owned : 'Nog niet gekocht')
+          : (lvl ? `Nu ${b.sign}${KH.bonusSteps[lvl]}% ${b.what}` : 'Nog niet gekocht') + (lvl < max ? ` · volgende: ${b.sign}${KH.bonusSteps[lvl + 1]}%` : ' · meer heb ik niet');
+        // het voorwerp zelf: klik = kopen (of bij de Schansvijl: de tekentafel openen)
+        const thing = document.createElement('button');
+        thing.className = 'mk-item';
+        thing.textContent = b.icon;
+        thing.setAttribute('aria-label', b.name);
+        el.appendChild(thing);
+
         el.onmouseenter = () => {
           quote.dataset.keep = quote.dataset.keep || quote.textContent;
-          quote.innerHTML = `<b>${b.name}.</b> ${b.desc} <span class="market-now">${now}${lvl < max ? ` · volgende: ${b.sign}${KH.bonusSteps[lvl + 1]}%` : ' · meer heb ik niet'}</span>`;
+          quote.innerHTML = `<b>${b.name}.</b> ${b.desc} <span class="market-now">${now}</span>`;
         };
         el.onmouseleave = () => { if (quote.dataset.keep) { quote.textContent = quote.dataset.keep; delete quote.dataset.keep; } };
+        const buy = () => {
+          if (b.id === 'schanshoek' && lvl > 0) return this.openAngleDesk();
+          if (lvl >= max) return say('Dat heb je al, vriend. Meer heb ik er niet van.');
+          if ((save.moon || 0) < cost) return say(`Daar heb je niet genoeg maanmunten voor. Kost <b>🌙 ${cost}</b>. Kom terug met meer medailles.`);
+          if (!handlers.buyBonus(b.id)) return;
+          say(['Hehehe. Goede keus.', 'Niks tegen niemand zeggen, hè?', 'Pak aan. En je hebt mij nooit gezien.'][(i + lvl) % 3]);
+          if (b.id === 'schanshoek') this.openAngleDesk();
+        };
+        thing.onclick = buy;
         const btn = document.createElement('button');
         btn.className = 'market-buy';
-        if (lvl >= max) { btn.textContent = 'Uitverkocht'; btn.disabled = true; }
-        else {
+        if (lvl >= max) {
+          btn.textContent = b.id === 'schanshoek' ? 'Aanpassen' : 'Van jou';
+          btn.disabled = b.id !== 'schanshoek';
+        } else {
           btn.textContent = `🌙 ${cost}`;
-          btn.disabled = (save.moon || 0) < cost;
-          btn.title = btn.disabled ? 'Niet genoeg maanmunten' : `Kopen: ${b.sign}${KH.bonusSteps[lvl + 1]}% ${b.what}`;
-          btn.onclick = () => {
-            if (!handlers.buyBonus(b.id)) return;
-            delete quote.dataset.keep;
-            quote.textContent = ['Hehehe. Goede keus.', 'Niks tegen niemand zeggen, hè?', 'Pak aan. En je hebt mij nooit gezien.'][lvl % 3];
-          };
+          btn.classList.toggle('poor', (save.moon || 0) < cost);
+          btn.title = (save.moon || 0) < cost ? 'Niet genoeg maanmunten' : 'Kopen';
         }
+        if (pips) btn.insertAdjacentHTML('beforeend', `<span class="market-pips">${pips}</span>`);
+        btn.title = b.name + (btn.title ? ` · ${btn.title}` : '');
+        btn.onclick = buy;
         el.appendChild(btn);
-        grid.appendChild(el);
+        shelf.appendChild(el);
       });
+    },
+
+    // ---------- Schansvijl: tekentafel voor de schanshoek ----------
+    openAngleDesk() {
+      const save = currentSave;
+      const [lo, hi] = KH.rampAngleRange;
+      const range = $('angle-range');
+      range.min = lo; range.max = hi; range.step = 1;
+      range.value = KH.rampAngleOf(save);
+      this.drawAngle(+range.value);
+      $('mk-desk').classList.add('open');
+      $('mk-desk').setAttribute('aria-hidden', 'false');
+      this.angleDeskOpen = true;
+    },
+    closeAngleDesk() {
+      $('mk-desk').classList.remove('open');
+      $('mk-desk').setAttribute('aria-hidden', 'true');
+      this.angleDeskOpen = false;
+    },
+    // Krijttekening van het blok met de kom die omhoog krult tot de gekozen hoek, plus een pijl voor de afsprong.
+    drawAngle(deg) {
+      const C = KH.config, x0 = 30, base = 130, arrow = 60; // blok staat op de grondlijn (y = base + 30)
+      // vorm van de kom bij een hoek: punten van links naar de rand, in tekening-coördinaten
+      const shape = (d) => {
+        const a = (d * Math.PI) / 180, n = 40, pts = [[0, 0]];
+        let x = 0, y = 0;
+        for (let i = 1; i <= n; i++) {
+          const th = a * Math.pow((i - 0.5) / n, C.rampCurl);
+          x += Math.cos(th) / n; y += Math.sin(th) / n;
+          pts.push([x, y]);
+        }
+        const sc = 210 / x;
+        const P = pts.map(([px, py]) => [x0 + px * sc, base - 40 - py * sc]);
+        const [ex, ey] = P[P.length - 1];
+        return { a, P, ex, ey, ax: ex + Math.cos(a) * arrow, ay: ey - Math.sin(a) * arrow };
+      };
+      // het tekenvlak is zo hoog als nodig bij de steilste hoek: dan valt de pijl er nooit buiten en verspringt er niets
+      const steep = shape(KH.rampAngleRange[1]);
+      const top = Math.min(steep.ay, steep.ey - 46) - 14, bottom = base + 30 + 10;
+      const svg = $('angle-svg');
+      svg.setAttribute('viewBox', `0 ${top.toFixed(1)} 340 ${(bottom - top).toFixed(1)}`);
+      const { a, P, ex, ey, ax, ay } = shape(deg);
+      const curve = P.map(([px, py]) => `L${px.toFixed(1)} ${py.toFixed(1)}`).join(' ');
+      const head = (k) => `${(ax - Math.cos(a + k) * 12).toFixed(1)} ${(ay + Math.sin(a + k) * 12).toFixed(1)}`;
+      svg.innerHTML = `
+        <path class="chalk" d="M${x0} ${base + 30} ${curve} L${ex.toFixed(1)} ${base + 30}"/>
+        <path class="chalk thin" d="M10 ${base + 30} L330 ${base + 30}"/>
+        <path class="chalk thin" d="M${ex.toFixed(1)} ${ey.toFixed(1)} L${(ex + 70).toFixed(1)} ${ey.toFixed(1)}" stroke-dasharray="5 6"/>
+        <path class="chalk thin" d="M${(ex + 46).toFixed(1)} ${ey.toFixed(1)} A46 46 0 0 0 ${(ex + Math.cos(a) * 46).toFixed(1)} ${(ey - Math.sin(a) * 46).toFixed(1)}"/>
+        <path class="chalk arrow" d="M${ex.toFixed(1)} ${ey.toFixed(1)} L${ax.toFixed(1)} ${ay.toFixed(1)} M${head(0.5)} L${ax.toFixed(1)} ${ay.toFixed(1)} L${head(-0.5)}"/>`;
+      $('angle-val').textContent = `${deg}°`;
+      $('angle-std').classList.toggle('on', deg === KH.config.rampAngle);
     },
 
     // ---------- vliegplan: obstakels van vandaag ----------
@@ -848,6 +924,9 @@
   $('medals').addEventListener('click', (e) => { if (e.target.id === 'medals') KH.ui.closeMedals(); });
   $('btn-market').onclick = () => KH.ui.openMarket();
   $('market-close').onclick = () => KH.ui.closeMarket();
+  $('angle-range').oninput = (e) => { const d = +e.target.value; KH.ui.drawAngle(d); handlers.setRampAngle(d); };
+  $('angle-reset').onclick = () => { const d = KH.config.rampAngle; $('angle-range').value = d; KH.ui.drawAngle(d); handlers.setRampAngle(d); };
+  $('angle-done').onclick = () => KH.ui.closeAngleDesk();
   $('market').addEventListener('click', (e) => { if (e.target.id === 'market') KH.ui.closeMarket(); });
   $('board').addEventListener('click', (e) => { if (e.target.id === 'board') KH.ui.closeBoard(); });
   setupHints();

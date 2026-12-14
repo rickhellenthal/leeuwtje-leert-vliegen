@@ -151,6 +151,21 @@
         </svg>
       </div>
       <div class="mk-cabinet"><div id="market-grid" class="mk-shelves"></div></div>
+      <!-- Schansvijl: tekentafel om de hoek van de schansrand aan te passen -->
+      <div class="mk-desk" id="mk-desk" aria-hidden="true">
+        <div class="mk-desk-btns">
+          <button class="chalk-btn" id="angle-done">Klaar</button>
+          <button class="chalk-btn" id="angle-reset">Hoek terugzetten</button>
+        </div>
+        <div class="mk-desk-draw">
+          <h3>Schanshoek <span class="angle-num"><span id="angle-val"></span><small id="angle-std">(standaard)</small></span></h3>
+          <svg id="angle-svg" viewBox="0 0 320 180" aria-hidden="true"></svg>
+        </div>
+        <div class="mk-desk-slider">
+          <input type="range" id="angle-range" aria-label="Schanshoek">
+          <small>↑ steiler<br>Sleep om de<br>hoek aan te passen<br>↓ vlakker</small>
+        </div>
+      </div>
     </div>
   </div>
 

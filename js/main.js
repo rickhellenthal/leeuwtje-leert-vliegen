@@ -80,6 +80,14 @@
       refresh();
       return true;
     },
+    // Schansvijl: eigen hoek van de schansrand
+    setRampAngle(deg) {
+      if (!KH.hasBonus(save, 'schanshoek')) return;
+      save.rampAngle = deg;
+      autoSave();
+      flight = new KH.Flight(save, 'idle'); // schans in de achtergrond verandert mee
+      renderer.updateCamera(flight, 0, true);
+    },
     equip(cat, id) {
       if (!save.owned[cat].includes(id)) return;
       save.equipped[cat] = id;
@@ -191,7 +199,7 @@
       return;
     }
     if (KH.ui.marketOpen) {
-      if (e.code === 'Escape') KH.ui.closeMarket();
+      if (e.code === 'Escape') { if (KH.ui.angleDeskOpen) KH.ui.closeAngleDesk(); else KH.ui.closeMarket(); }
       return;
     }
     if (KH.ui.catalogOpen) {

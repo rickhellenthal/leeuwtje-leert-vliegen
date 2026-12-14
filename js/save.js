@@ -21,6 +21,7 @@ KH.newSave = function () {
     medals: {},          // id van medaille → dag waarop behaald
     moon: 0,             // maanmunten (van medailles) voor de Zwarte Markt
     bonus: {},           // id van Zwarte-Markt-upgrade → niveau
+    rampAngle: 0,        // eigen schanshoek (graden) met de Schansvijl; 0 = standaard
     totalCoins: 0,
   };
 };

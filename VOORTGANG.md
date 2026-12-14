@@ -92,3 +92,6 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Zwarte Markt sluit soepel: kamer fadet weg, hyena zakt omlaag, kast schuift weg (aparte keyframes voor open en dicht)
 - [x] Vliegplan versimpeld: alleen plaatje, naam en hoe vaak gesloopt, zonder randjes
 - [x] Medaillekistje: rijen medailles per soort (brons rond, zilver achthoekig, goud groter), niet behaald = donker silhouet; uitleg alleen van de medaille die je aanwijst, zonder maanmunten
+- [x] Zwarte Markt: spullen liggen los op twee planken, elk met eigen maat en scheefstand; zwart silhouet tot je het koopt (kleur bij aanwijzen); klik op het spul zelf om te kopen
+- [x] Schansvijl (Zwarte Markt, eenmalig): blauwe tekentafel met krijttekening en schuifje om de hoek van de schansrand te kiezen (12°–45°, standaard 28°)
+- [x] Spiekbril (Zwarte Markt, eenmalig): zonder bril zijn de cijfers verstopt (levenspunten van een obstakel, afstand tot het volgende obstakel, brandstof/knallen over)

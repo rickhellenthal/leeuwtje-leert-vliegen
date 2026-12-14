@@ -401,7 +401,19 @@ KH.bonusShop = [
   { id: 'tank', icon: '🛢️', name: 'Geheime tank', desc: 'Een extra tankje, verstopt onder je sjaal: meer brandstof.', what: 'brandstof', sign: '+', cost: [1, 2, 3] },
   { id: 'magneet', icon: '🧲', name: 'Muntmagneet', desc: 'Muntjes, ballonnen en vogels pak je al van verder weg.', what: 'pakafstand', sign: '+', cost: [2, 3, 4] },
   { id: 'kop', icon: '⛑️', name: 'IJzeren helm', desc: 'Obstakels krijgen meer schade als je ertegenaan knalt.', what: 'schade', sign: '+', cost: [2, 3, 4] },
+  // Eenmalige spullen (kind: 'unlock'): één keer kopen, daarna van jou.
+  { id: 'schanshoek', kind: 'unlock', icon: '📐', name: 'Schansvijl', cost: [3],
+    desc: 'Vijl het laatste stukje van de schans bij: zelf kiezen hoe schuin je eraf schiet.',
+    owned: 'Klik erop om de hoek van je schans aan te passen.' },
+  { id: 'info', kind: 'unlock', icon: '🔍', name: 'Spiekbril', cost: [2],
+    desc: 'Laat cijfers zien die nu verstopt zijn: de levenspunten van een obstakel, hoe ver het volgende obstakel nog is, en hoeveel brandstof of knallen je nog hebt.',
+    owned: 'Je ziet nu alle cijfers tijdens het vliegen.' },
 ];
+// Schanshoek met de Schansvijl: tussen deze grenzen (graden); zonder vijl geldt config.rampAngle.
+KH.rampAngleRange = [12, 45];
 KH.bonusLevel = (save, id) => (save.bonus && save.bonus[id]) || 0;
 // effect als fractie: 0, 0.05, 0.10 of 0.15
 KH.bonusPct = (save, id) => KH.bonusSteps[Math.min(3, KH.bonusLevel(save, id))] / 100;
+KH.hasBonus = (save, id) => KH.bonusLevel(save, id) > 0;
+// Hoek van de schansrand (graden): eigen keuze als je de Schansvijl hebt, anders de standaard.
+KH.rampAngleOf = (save) => (KH.hasBonus(save, 'schanshoek') && save.rampAngle ? save.rampAngle : KH.config.rampAngle);

@@ -9,8 +9,8 @@
   // Schans als één grote savanneberg: het HOOGTE-deel gaat loodrecht langs de wand naar beneden,
   // dan een korte scherpe bocht, dan het LENGTE-deel als kom die aan het eind omhoog krult
   // tot een scherpe rand. H = schanshoogte, L = schanslengte (uit de meters).
-  function buildRamp(H, L) {
-    const a = (C.rampAngle * Math.PI) / 180;   // afzethoek van het schansje aan het eind
+  function buildRamp(H, L, angleDeg = C.rampAngle) {
+    const a = (angleDeg * Math.PI) / 180;   // afzethoek van het schansje aan het eind
     const r = C.rampKneeRadius;                // straal van de bocht onderaan de wand
     const base = C.rampBase;                   // hoogte van de bovenkant van het blok
     const run = L * C.rampRunShare;            // lengte van de kom
@@ -55,7 +55,7 @@
   class Flight {
     constructor(save, phase = 'ramp') {
       this.save = save;
-      this.ramp = buildRamp(KH.meterValue(save, 'height'), KH.meterValue(save, 'length'));
+      this.ramp = buildRamp(KH.meterValue(save, 'height'), KH.meterValue(save, 'length'), KH.rampAngleOf(save));
       this.sled = KH.gear(save, 'sled');
       this.wings = KH.gear(save, 'wings');
       // topsnelheid van de vlieger in m/s (de catalogus noemt getoonde km/u); daarboven zit je in het rood

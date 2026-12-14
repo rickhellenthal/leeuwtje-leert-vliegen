@@ -967,7 +967,8 @@
       // status onderaan
       const state = f.rocketKind === 'toggle' ? (f.rocketOn && f.fuel > 0 ? 'AAN' : 'uit')
         : f.rocketKind === 'oneshot' ? (f.rocketOn ? (f.fuel > 0 ? 'brandt' : 'op') : 'klaar')
-        : f.rocketKind === 'shots' ? `${f.shotsLeft}×` : f.fuel > 0 ? `${Math.round((f.fuel / f.fuelMax) * 100)}%` : 'op';
+        : f.fuel <= 0 ? 'op' : !KH.hasBonus(f.save, 'info') ? '' // cijfers alleen met de Spiekbril
+        : f.rocketKind === 'shots' ? `${f.shotsLeft}×` : `${Math.round((f.fuel / f.fuelMax) * 100)}%`;
       ctx.font = `bold ${Math.round(Math.max(10, w * 0.36))}px system-ui, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#fff6e0';
@@ -1066,7 +1067,7 @@
       // afstand: aan de kant waar de punt niet zit
       ctx.font = 'bold 15px system-ui, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const text = `${Math.floor(dist)} m`;
+      const text = KH.hasBonus(f.save, 'info') ? `${Math.floor(dist)} m` : ''; // afstand alleen met de Spiekbril
       const below = Math.sin(ang) < 0.3;
       const ty2 = below ? cy + r + 14 : cy - r - 14;
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.45)';
@@ -1100,7 +1101,9 @@
       ctx.fillText(ob.name, bx, py + 26);
       ctx.textAlign = 'right'; ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.fillStyle = broken ? '#7cc443' : '#ffe6b0';
-      ctx.fillText(broken ? `Gesloopt! +${ob.bonus}` : `${Math.ceil(hp)} / ${ob.hp}`, bx + bw, py + 26);
+      // levenspunten alleen met de Spiekbril (Zwarte Markt)
+      const txt = broken ? `Gesloopt! +${ob.bonus}` : KH.hasBonus(f.save, 'info') ? `${Math.ceil(hp)} / ${ob.hp}` : '';
+      if (txt) ctx.fillText(txt, bx + bw, py + 26);
       // balk
       const by = py + 36, bh = 26;
       ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.roundRect(bx - 3, by - 3, bw + 6, bh + 6, 9); ctx.fill();
