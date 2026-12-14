@@ -87,6 +87,17 @@
     },
   });
 
+  // Klaar? Eerst het vliegplan: welke dag, welke obstakels. Spatie (of de knop) en je gaat.
+  function openPlan() {
+    state = 'plan';
+    KH.ui.renderPlan(save);
+    KH.ui.show('plan');
+  }
+  function backToShop() {
+    state = 'shop';
+    KH.ui.show('shop');
+  }
+
   function launch() {
     state = 'flight';
     KH.ui.hideAll();
@@ -146,7 +157,9 @@
     KH.ui.show('results');
   }
 
-  document.getElementById('btn-launch').onclick = launch;
+  document.getElementById('btn-launch').onclick = openPlan;
+  document.getElementById('plan-go').onclick = launch;
+  document.getElementById('plan-back').onclick = backToShop;
   // Verder op de uitslag: animatie afmaken → (records/mijlpalen bekijken) → naar de werkplaats
   function resultsNext() {
     if (!KH.ui.resultsDone) KH.ui.finishResults();
@@ -156,10 +169,17 @@
   document.getElementById('btn-continue').onclick = resultsNext;
   document.getElementById('btn-menu').onclick = goMenu;
   window.addEventListener('keydown', (e) => {
-    // Spatie in de werkplaats = altijd "Klaar?": meteen vliegen (ook met de catalogus of mijlpalen open)
-    if (state === 'shop' && e.code === 'Space' && !e.repeat) {
+    // Vliegplan: spatie/Enter = vliegen, Esc = terug naar de werkplaats
+    if (state === 'plan') {
+      if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); launch(); }
+      else if (e.code === 'Escape') backToShop();
+      return;
+    }
+    const popup = KH.ui.boardOpen || KH.ui.medalsOpen || KH.ui.marketOpen || KH.ui.catalogOpen;
+    // Spatie in de werkplaats = "Klaar?" (naar het vliegplan), maar niet als er nog iets open ligt
+    if (state === 'shop' && e.code === 'Space') {
       e.preventDefault();
-      launch(); // sluit ook de catalogus, de mijlpalen, de medailles en de Zwarte Markt
+      if (!popup && !e.repeat) openPlan();
       return;
     }
     if (KH.ui.boardOpen) {
@@ -181,7 +201,7 @@
       return;
     }
     if (e.code !== 'Enter' && e.code !== 'Space') return;
-    if (state === 'shop' && e.code === 'Enter') launch();
+    if (state === 'shop' && e.code === 'Enter') openPlan();
     else if (state === 'results') {
       // eerst de optel-animatie afmaken, dan records/mijlpalen, en pas dan naar de werkplaats
       if (!e.repeat) resultsNext();
@@ -226,6 +246,6 @@
   requestAnimationFrame(frame);
 
   // Handig om in de console mee te testen.
-  KH.debug = { get save() { return save; }, get flight() { return flight; }, get slot() { return slot; }, renderer, launch, goShop, openSlot, goMenu };
+  KH.debug = { get save() { return save; }, get flight() { return flight; }, get slot() { return slot; }, renderer, launch, openPlan, goShop, openSlot, goMenu };
   showTitle();
 })();

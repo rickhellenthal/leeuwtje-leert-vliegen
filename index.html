@@ -103,29 +103,62 @@
     </div>
   </div>
 
-  <!-- Zwarte Markt: een schimmig kraampje in het donker -->
+  <!-- Zwarte Markt: een donker achterkamertje met planken vol spullen, en een schimmige hyena -->
   <div id="market" class="overlay hidden">
-    <div class="market-stall">
-      <div class="market-awning"></div>
-      <div class="market-lantern"><i></i></div>
-      <div class="market-head">
-        <div class="market-seller" aria-hidden="true">
-          <svg viewBox="0 0 120 110"><g fill="#2a2030" stroke="#0e0a12" stroke-width="3" stroke-linejoin="round">
-            <path d="M8 108 Q14 58 60 52 Q106 58 112 108Z"/>
-            <path d="M28 58 Q30 18 60 12 Q90 18 92 58 Q76 66 60 66 Q44 66 28 58Z"/>
+    <div class="mk-room">
+      <button class="mk-back" id="market-close" title="Terug (Esc)">◀ Wegwezen</button>
+      <div class="market-purse">🌙 <span id="market-moon">0</span><small>maanmunten</small></div>
+      <div class="mk-lamp" aria-hidden="true"><i></i></div>
+      <div class="mk-dealer">
+        <div class="mk-bubble"><h2>De Zwarte Markt</h2><p class="market-quote" id="market-quote"></p></div>
+        <svg class="mk-hyena" viewBox="0 0 240 300" aria-hidden="true">
+          <g stroke="#140e0a" stroke-width="3.5" stroke-linejoin="round">
+            <!-- jas -->
+            <path d="M22 300 Q28 196 120 180 Q212 196 218 300Z" fill="#5e5a3c"/>
+            <path d="M96 184 L120 250 L144 184 Q120 176 96 184Z" fill="#c4ab78"/>
+            <path d="M96 184 L84 300 M144 184 L156 300" fill="none"/>
+            <path d="M96 184 L112 232 L92 226 Z M144 184 L128 232 L148 226 Z" fill="#4a4730"/>
+            <!-- oren -->
+            <circle cx="70" cy="86" r="22" fill="#b0955f"/><circle cx="170" cy="86" r="22" fill="#b0955f"/>
+            <circle cx="70" cy="88" r="11" fill="#5a4028" stroke="none"/><circle cx="170" cy="88" r="11" fill="#5a4028" stroke="none"/>
+            <!-- kop -->
+            <ellipse cx="120" cy="124" rx="60" ry="54" fill="#b0955f"/>
           </g>
-          <ellipse cx="60" cy="46" rx="22" ry="16" fill="#0b080e"/>
-          <circle class="eye" cx="51" cy="45" r="3.2" fill="#ffd84a"/><circle class="eye" cx="69" cy="45" r="3.2" fill="#ffd84a"/>
-          <path d="M50 55 Q60 60 70 55" stroke="#ffd84a" stroke-width="1.6" fill="none" opacity="0.55"/></svg>
-        </div>
-        <div class="market-talk">
-          <h2>De Zwarte Markt</h2>
-          <p class="market-quote" id="market-quote"></p>
-        </div>
-        <div class="market-purse">🌙 <span id="market-moon">0</span><small>maanmunten</small></div>
+          <g fill="#5a4630">
+            <ellipse cx="80" cy="140" rx="6" ry="4.5"/><ellipse cx="94" cy="160" rx="4.5" ry="3.5"/><ellipse cx="160" cy="138" rx="6" ry="4.5"/>
+            <ellipse cx="148" cy="162" rx="4" ry="3.5"/><ellipse cx="74" cy="118" rx="4" ry="3"/><ellipse cx="166" cy="116" rx="4" ry="3"/>
+          </g>
+          <g stroke="#140e0a" stroke-width="3" stroke-linejoin="round">
+            <ellipse cx="120" cy="152" rx="32" ry="24" fill="#3e2f22"/>
+            <ellipse cx="120" cy="138" rx="11" ry="7.5" fill="#0c0908"/>
+            <path d="M98 160 Q120 176 142 160" fill="none" stroke="#efe3c4" stroke-width="3"/>
+            <path d="M108 164 l3 6 3 -5 M126 165 l3 5 3 -6" fill="#efe3c4" stroke-width="1.5"/>
+            <!-- zonnebril -->
+            <rect x="80" y="106" width="34" height="20" rx="7" fill="#0b0b0e"/>
+            <rect x="126" y="106" width="34" height="20" rx="7" fill="#0b0b0e"/>
+            <path d="M114 113 Q120 109 126 113 M80 112 L62 104 M160 112 L178 104" fill="none"/>
+          </g>
+          <path class="mk-glint" d="M86 111 L96 111 M132 111 L142 111" stroke="#cfd8ff" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- hoed -->
+          <g stroke="#140e0a" stroke-width="3.5" stroke-linejoin="round">
+            <ellipse cx="120" cy="80" rx="78" ry="13" fill="#2a2930"/>
+            <path d="M74 80 Q74 34 120 32 Q166 34 166 80 Q120 88 74 80Z" fill="#33323a"/>
+            <path d="M76 66 Q120 74 164 66 L165 76 Q120 84 75 76Z" fill="#6a1d2a"/>
+          </g>
+        </svg>
       </div>
-      <div id="market-grid" class="market-grid"></div>
-      <button class="market-close" id="market-close" title="Terug (Esc)">Wegwezen</button>
+      <div class="mk-cabinet"><div id="market-grid" class="mk-shelves"></div></div>
+    </div>
+  </div>
+
+  <!-- Vluchtplan: welke obstakels staan er vandaag, en welke heb je al eens gesloopt -->
+  <div id="plan" class="overlay table hidden">
+    <button class="board-close plan-back" id="plan-back" title="Terug (Esc)">◀ Terug</button>
+    <div class="plan-paper paper">
+      <h2 class="hand">Dag <span id="plan-day">1</span> <small>· het vliegplan</small></h2>
+      <p class="plan-sub hand">Onderweg staan deze obstakels. Sloop ze voor een flinke bonus!</p>
+      <ol id="plan-list" class="plan-list"></ol>
+      <button class="plan-go hand" id="plan-go">Vliegen! <small>(spatie)</small></button>
     </div>
   </div>
 

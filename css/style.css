@@ -416,7 +416,7 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .book.booklet { width: min(960px, calc(100vw - 120px)); }
 /* blad bovenaan houden, zodat het uitlegpapiertje onderin de ruimte heeft */
 .overlay.table { align-items: flex-start; padding-top: 22px; }
-.shop-panel.paper { max-height: calc(100vh - 160px); }
+.shop-panel.paper { max-height: calc(100vh - 44px); overflow-y: auto; }
 .hint-paper { padding: 12px 22px 24px 64px; }
 .hint-paper.show { transform: translate(-50%, 22px) rotate(-1deg); }
 .menu-zone { top: 10%; bottom: 10%; }
@@ -728,14 +728,14 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 }
 
 /* ---------- medailles en Zwarte Markt: zelfde "op tafel gooien" als het klembord ---------- */
-#medals, #market { background: rgba(10,6,2,0.5); }
+#medals { background: rgba(10,6,2,0.5); }
 #medals.thrown { animation: dim-table 0.35s ease-out both; }
 #market.thrown { animation: market-dark 0.5s ease-out both; }
 @keyframes market-dark { from { opacity: 0; } to { opacity: 1; } }
-#medals.thrown .medal-case, #market.thrown .market-stall { animation: throw-book 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+#medals.thrown .medal-case { animation: throw-book 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 #medals.closing { animation: undim-table 0.36s ease-in both; }
 #market.closing { animation: market-dark 0.36s ease-in reverse both; }
-#medals.closing .medal-case, #market.closing .market-stall { animation: toss-book 0.36s cubic-bezier(0.5, 0, 0.8, 0.4) both; }
+#medals.closing .medal-case { animation: toss-book 0.36s cubic-bezier(0.5, 0, 0.8, 0.4) both; }
 
 /* shop: maanmunten naast de munten */
 .moon-count { margin-left: 14px; color: #5a4a8a; }
@@ -800,75 +800,99 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .res-medal small { display: block; font-size: 11.5px; color: #cfe0c8; }
 .res-medal em { font-style: normal; font-weight: bold; color: #c9a6ff; white-space: nowrap; }
 
-/* ---------- Zwarte Markt: schimmig kraampje in het donker ---------- */
-#market { background: radial-gradient(ellipse at 50% 40%, rgba(30,10,40,0.55), rgba(4,2,8,0.92) 75%); }
-.market-stall {
-  position: relative; width: min(900px, calc(100vw - 80px)); max-height: 94vh; overflow: visible;
-  padding: 64px 28px 26px; border-radius: 6px;
+/* ---------- Zwarte Markt: een donker achterkamertje, schermvullend ---------- */
+#market { background: #0b0809; align-items: stretch; justify-content: stretch; }
+.mk-room {
+  position: relative; flex: 1; overflow: hidden; color: #e8dcc0; font-family: Georgia, 'Times New Roman', serif;
+  display: grid; grid-template-columns: minmax(260px, 34%) 1fr; align-items: end; gap: 2vw; padding: 70px 4vw 0;
   background:
-    radial-gradient(ellipse at 78% 8%, rgba(255,190,90,0.22), transparent 45%),
-    repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 3px, transparent 3px 9px),
-    linear-gradient(180deg, #2b1838, #170c20 70%);
-  border: 10px solid #2a1a10; box-shadow: inset 0 0 60px rgba(0,0,0,0.8), 0 30px 60px rgba(0,0,0,0.7);
-  color: #e8dcc0; font-family: Georgia, 'Times New Roman', serif;
+    radial-gradient(ellipse 38% 55% at 64% 2%, rgba(255,200,120,0.20), transparent 70%),  /* lichtbundel van de lamp */
+    radial-gradient(ellipse at 50% 120%, rgba(0,0,0,0.8), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.018) 0 2px, transparent 2px 70px),      /* planken in de muur */
+    linear-gradient(180deg, #3a3236, #241e22 55%, #161214);
 }
-.market-awning {
-  position: absolute; left: -18px; right: -18px; top: -26px; height: 58px; z-index: 2;
-  background: repeating-linear-gradient(90deg, #3a0f2e 0 46px, #120a12 46px 92px);
-  border-radius: 4px 4px 0 0; box-shadow: 0 8px 14px rgba(0,0,0,0.6);
-  clip-path: polygon(0 0, 100% 0, 100% 70%, 97% 100%, 94% 70%, 91% 100%, 88% 70%, 85% 100%, 82% 70%, 79% 100%, 76% 70%, 73% 100%, 70% 70%, 67% 100%, 64% 70%, 61% 100%, 58% 70%, 55% 100%, 52% 70%, 49% 100%, 46% 70%, 43% 100%, 40% 70%, 37% 100%, 34% 70%, 31% 100%, 28% 70%, 25% 100%, 22% 70%, 19% 100%, 16% 70%, 13% 100%, 10% 70%, 7% 100%, 4% 70%, 1% 100%, 0 70%);
+.mk-room::after { /* vloer */
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 9vh; z-index: 0;
+  background: linear-gradient(180deg, #2a1e16, #140e0a); box-shadow: 0 -4px 12px rgba(0,0,0,0.6);
 }
-.market-lantern { position: absolute; right: 70px; top: 26px; width: 22px; height: 30px; z-index: 3; }
-.market-lantern::before { content: ''; position: absolute; left: 10px; top: -14px; width: 2px; height: 14px; background: #111; }
-.market-lantern i {
-  position: absolute; inset: 0; border-radius: 6px 6px 10px 10px; border: 3px solid #1a120a;
-  background: radial-gradient(circle at 50% 60%, #fff3b0, #ffb347 55%, #a8501a);
-  box-shadow: 0 0 30px 10px rgba(255,170,60,0.35);
-  animation: lantern 2.6s ease-in-out infinite;
+.mk-lamp { position: absolute; left: 64%; top: 0; width: 2px; height: 34px; background: #111; z-index: 1; }
+.mk-lamp i {
+  position: absolute; left: 50%; top: 32px; width: 46px; height: 22px; transform: translateX(-50%);
+  border-radius: 46px 46px 6px 6px; background: #2a2a2e; border: 2px solid #0c0c0e;
+}
+.mk-lamp i::after {
+  content: ''; position: absolute; left: 50%; bottom: -7px; width: 16px; height: 10px; transform: translateX(-50%); border-radius: 0 0 10px 10px;
+  background: #ffe7a6; box-shadow: 0 0 30px 12px rgba(255,200,110,0.45); animation: lantern 2.6s ease-in-out infinite;
 }
 @keyframes lantern { 0%, 100% { opacity: 1; } 40% { opacity: 0.82; } 55% { opacity: 0.95; } 70% { opacity: 0.78; } }
-.market-head { display: grid; grid-template-columns: 110px 1fr auto; align-items: center; gap: 18px; margin-bottom: 18px; }
-.market-seller svg { width: 110px; height: 100px; display: block; filter: drop-shadow(0 6px 8px rgba(0,0,0,0.6)); }
-.market-seller .eye { animation: blink 5s infinite; transform-origin: center; transform-box: fill-box; }
-@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
-.market-talk h2 { margin: 0 0 4px; font-size: 34px; letter-spacing: 2px; color: #d9b8ff; text-shadow: 0 0 12px rgba(180,120,255,0.45); font-variant: small-caps; }
-.market-quote { margin: 0; font-style: italic; color: #c8b89a; font-size: 15px; }
+.mk-back, .mk-back:hover:not(:disabled), .mk-back:active:not(:disabled) {
+  position: absolute; left: 22px; top: 18px; z-index: 3; padding: 8px 20px;
+  font: italic bold 18px Georgia, serif; color: #e8dcc0; background: #1a1216; border: 2px solid #5a4048; border-radius: 4px;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.6); transform: rotate(-1.5deg);
+}
+.mk-back:hover:not(:disabled) { background: #2e2026; }
 .market-purse {
-  display: flex; flex-direction: column; align-items: center; padding: 10px 16px; border-radius: 10px;
-  background: rgba(0,0,0,0.35); border: 1px solid rgba(217,184,255,0.3); font-size: 26px; color: #f2e6ff;
+  position: absolute; right: 26px; top: 16px; z-index: 3;
+  display: flex; flex-direction: column; align-items: center; padding: 8px 16px; border-radius: 10px;
+  background: rgba(0,0,0,0.45); border: 1px solid rgba(217,184,255,0.3); font-size: 26px; color: #f2e6ff;
 }
 .market-purse small { font-size: 11px; color: #a993c4; letter-spacing: 1px; }
-.market-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
-.market-item {
-  position: relative; display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto auto auto; column-gap: 10px;
-  padding: 14px 14px 12px; border-radius: 4px; transform: rotate(var(--tilt, 0deg)); min-height: 128px;
-  background: linear-gradient(170deg, #d9c9a0, #b9a473); color: #2a1a10;
-  box-shadow: 0 6px 14px rgba(0,0,0,0.55), inset 0 0 18px rgba(80,50,10,0.35);
-  clip-path: polygon(0 3%, 3% 0, 97% 1%, 100% 4%, 99% 96%, 96% 100%, 4% 99%, 0 95%);
+
+/* de hyena in zijn jas, met een tekstwolkje */
+.mk-dealer { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; align-self: end; }
+.mk-hyena { width: min(100%, 340px); height: auto; display: block; filter: drop-shadow(0 10px 14px rgba(0,0,0,0.7)) brightness(0.92); margin-bottom: -2px; }
+.mk-glint { opacity: 0; animation: glint 6s infinite; }
+@keyframes glint { 0%, 88%, 100% { opacity: 0; } 92% { opacity: 1; } }
+.mk-bubble {
+  position: relative; width: min(100%, 380px); margin-bottom: 18px; padding: 14px 18px; border-radius: 14px;
+  background: #efe5cc; color: #2a1a10; box-shadow: 0 8px 18px rgba(0,0,0,0.6); min-height: 96px;
 }
-.market-item::before { /* touwtje met een speld */
-  content: ''; position: absolute; top: 6px; left: 50%; width: 8px; height: 8px; border-radius: 50%; background: #6a1d2a; box-shadow: 0 1px 2px rgba(0,0,0,0.5);
+.mk-bubble::after { content: ''; position: absolute; left: 50%; bottom: -16px; border: 9px solid transparent; border-top: 9px solid #efe5cc; border-left-width: 14px; transform: translateX(-10px); }
+.mk-bubble h2 { margin: 0 0 4px; font-size: 26px; letter-spacing: 1.5px; color: #4a2a62; font-variant: small-caps; }
+.market-quote { margin: 0; font-style: italic; font-size: 15px; line-height: 1.4; }
+.market-quote b { font-style: normal; font-variant: small-caps; font-size: 16px; }
+.market-quote .market-now { display: block; margin-top: 4px; font-style: normal; font-size: 13px; color: #6a4a2a; }
+
+/* kast met planken */
+.mk-cabinet {
+  position: relative; z-index: 2; align-self: end; margin-bottom: 6vh; padding: 16px 16px 0;
+  background: linear-gradient(90deg, #2a1a10, #3a2616 50%, #2a1a10); border-radius: 6px 6px 0 0;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.7), inset 0 0 0 6px #1c1009;
 }
-.market-icon { grid-row: 1 / 3; font-size: 32px; align-self: center; filter: sepia(0.4); }
-.market-item b { font-size: 17px; font-variant: small-caps; letter-spacing: 0.5px; }
-.market-item p { grid-column: 2; margin: 2px 0 6px; font-size: 12.5px; line-height: 1.35; color: #4a3520; }
-.market-pips { grid-column: 1 / 3; display: flex; gap: 5px; align-items: center; min-height: 30px; padding-right: 90px; }
-.market-pips i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #3a2414; background: transparent; }
+.mk-shelves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #1a100a; box-shadow: inset 0 0 40px rgba(0,0,0,0.9); }
+.mk-slot {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  min-height: min(30vh, 230px); padding: 34px 10px 0; text-align: center;
+  border-bottom: 16px solid #5a3a22; box-shadow: 0 6px 0 #2a1a10, inset -3px 0 0 #2a1a10;
+}
+.mk-slot::after { /* rand van de plank */
+  content: ''; position: absolute; left: 0; right: 0; bottom: -16px; height: 4px; background: rgba(255,220,170,0.18);
+}
+.mk-item {
+  font-size: clamp(46px, 6vw, 74px); line-height: 1; transform: rotate(var(--tilt, 0deg)); transition: transform 0.15s, filter 0.15s;
+  filter: drop-shadow(0 6px 4px rgba(0,0,0,0.7)) saturate(0.8) brightness(0.9);
+}
+.mk-slot:hover .mk-item { transform: translateY(-6px) rotate(var(--tilt, 0deg)) scale(1.08); filter: drop-shadow(0 0 14px rgba(255,210,130,0.55)) drop-shadow(0 8px 4px rgba(0,0,0,0.7)); }
+.mk-label { margin: 10px 0 8px; }
+.mk-label b { display: block; font-size: 15px; font-variant: small-caps; letter-spacing: 0.5px; color: #f0e2c0; }
+.market-pips { display: flex; gap: 5px; justify-content: center; margin-top: 4px; }
+.market-pips i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #a993c4; background: transparent; }
 .market-pips i.on { background: radial-gradient(circle at 35% 30%, #e6d6ff, #8a5ad6); }
+/* prijskaartje aan een touwtje */
 .market-buy, .market-buy:hover:not(:disabled), .market-buy:active:not(:disabled) {
-  position: absolute; right: 12px; bottom: 10px; padding: 4px 12px; font: bold 15px Georgia, serif;
-  background: #2b1838; color: #f2e6ff; border: 2px solid #12081a; border-radius: 4px; box-shadow: 0 2px 0 #12081a;
+  position: absolute; right: 12px; top: 10px; padding: 3px 10px 3px 16px; font: bold 14px Georgia, serif;
+  background: #e9dcb8; color: #2a1a10; border: 1.5px solid #6a4a2a; border-radius: 3px 12px 12px 3px; box-shadow: 0 3px 6px rgba(0,0,0,0.5);
+  transform: rotate(8deg);
 }
-.market-buy:hover:not(:disabled) { background: #4a2a62; transform: translateY(-1px); }
-.market-buy:disabled { opacity: 0.5; cursor: not-allowed; }
-.market-item.sold { filter: brightness(0.8); }
-.market-item.sold .market-buy { background: #5a1a22; opacity: 0.8; transform: rotate(-8deg); }
-.market-close, .market-close:hover:not(:disabled), .market-close:active:not(:disabled) {
-  position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%) rotate(-2deg); padding: 8px 26px; z-index: 3;
-  font: italic bold 18px Georgia, serif; color: #e8dcc0; background: #170c20; border: 2px solid #4a2a62; border-radius: 4px;
-  box-shadow: 0 8px 16px rgba(0,0,0,0.6);
+.market-buy::before { content: ''; position: absolute; left: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #2a1a10; }
+.market-buy:hover:not(:disabled) { background: #fff3d0; transform: rotate(3deg) scale(1.08); }
+.market-buy:disabled { opacity: 0.55; cursor: not-allowed; }
+.mk-slot.sold .mk-item { filter: grayscale(0.6) brightness(0.6); }
+.mk-slot.sold .market-buy { background: #5a1a22; color: #f0d0d0; opacity: 0.9; }
+@media (max-width: 760px) {
+  .mk-room { grid-template-columns: 1fr; align-items: start; overflow-y: auto; }
+  .mk-hyena { display: none; }
 }
-.market-close:hover:not(:disabled) { background: #2b1838; }
 /* menu-knopje naar de markt: donker en geheimzinnig */
 #menu-paper .menu-item.market { color: #4a2a62; font-style: italic; }
 
@@ -913,7 +937,6 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
   fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
 }
 #menu-paper .menu-item.market .menu-icon { fill: currentColor; fill-opacity: 0.15; }
-.market-now { grid-column: 1 / 3; font-size: 12.5px; opacity: 0.85; padding-right: 90px; }
 /* kop van de bladzijde: alles op één regel, ook in een smal venster */
 .page-head span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .page-head small { white-space: nowrap; }
@@ -925,3 +948,40 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .pl-weight { color: #6a4a2a; }
 .slot-body .pl-info { font-size: 11.5px; }
 .sec-desc .sec-note { font-size: 15px; padding: 8px 10px; border-left: 4px solid var(--kc); background: rgba(122,90,42,0.08); }
+
+/* ---------- vliegplan: papiertje op tafel vóór de vlucht ---------- */
+#plan { align-items: center; padding-top: 0; }
+.plan-paper { position: relative; width: min(640px, calc(100vw - 140px)); max-height: calc(100vh - 40px); overflow-y: auto; padding: 22px 30px 26px 70px; transform: rotate(0.8deg); }
+.plan-paper::before {
+  content: ''; position: absolute; top: -12px; left: 50%; width: 120px; height: 28px; transform: translateX(-50%) rotate(-2deg);
+  background: rgba(240,230,190,0.75); box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.plan-paper h2 { font-size: 40px; margin: 0; }
+.plan-paper h2 small { font-size: 22px; color: #7a6a58; }
+.plan-sub { margin: 2px 0 12px; color: #5a4a3a; font-size: 16px; }
+.plan-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.plan-list li {
+  display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 14px; padding: 6px 10px;
+  border: 2.2px solid #3e3328; border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px;
+}
+.plan-list li:nth-child(even) { transform: rotate(-0.6deg); }
+.plan-list li:nth-child(odd) { transform: rotate(0.5deg); }
+.plan-ob b { font-size: 22px; color: #2e261e; position: relative; }
+.plan-ob small { display: block; font-size: 13px; color: #6a5a48; }
+.plan-note { text-align: right; font-size: 13px; color: #6a5a48; }
+.plan-note em { display: block; font-style: normal; font-weight: bold; font-size: 16px; color: #b07c00; }
+/* al eens gesloopt: naam doorgekrast met een rode pennenstreep, vinkje erbij */
+.plan-list li.done .plan-ob b::after {
+  content: ''; position: absolute; left: -4px; right: -6px; top: 52%; height: 3px; background: #c22a1c; border-radius: 2px; transform: rotate(-3deg);
+}
+.plan-list li.done .plan-note span::before { content: '✔ '; color: #2d6a1a; font-weight: bold; }
+.plan-list li.done .plan-note span { color: #2d6a1a; }
+.ob-icon { display: block; }
+.plan-go, .plan-go:hover:not(:disabled), .plan-go:active:not(:disabled) {
+  display: block; margin: 18px auto 0; padding: 8px 30px; font-size: 26px; font-weight: bold; color: #3a2414;
+  background: #f5c03b; border: 0; border-radius: 3px; box-shadow: 0 5px 10px rgba(0,0,0,0.3); transform: rotate(-1.5deg);
+}
+.plan-go:hover:not(:disabled) { background: #ffd35a; transform: rotate(-0.5deg) translateY(-2px); }
+.plan-go small { font-size: 15px; font-weight: normal; }
+.plan-back, .plan-back:hover:not(:disabled), .plan-back:active:not(:disabled) { left: 22px; right: auto; top: 18px; transform: rotate(-4deg); }
+.plan-back:hover:not(:disabled) { transform: rotate(-2deg) translateY(-3px); }

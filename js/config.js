@@ -319,10 +319,10 @@ KH.catalogOrder = ['sled', 'wings', 'rocket', 'payload'];
 // Kapot = bonus en je vliegt erdoorheen. De volgende dag staat er weer een nieuwe.
 // Je kunt er ook gewoon overheen vliegen.
 KH.obstacles = [
-  { id: 'baobab', name: 'Reuzenbaobab', x: 350, height: 45, width: 22, hp: 500, bonus: 250 },
-  { id: 'termiet', name: 'Termietenheuvel', x: 1000, height: 30, width: 16, hp: 1000, bonus: 500 },
-  { id: 'rotsmuur', name: 'Rotsmuur', x: 2000, height: 110, width: 40, hp: 2500, bonus: 1200 },
-  { id: 'palm', name: 'Reuzenpalm', x: 3500, height: 80, width: 14, hp: 4000, bonus: 2000 },
+  { id: 'baobab', name: 'Reuzenbaobab', x: 600, height: 45, width: 22, hp: 500, bonus: 250 },
+  { id: 'termiet', name: 'Termietenheuvel', x: 1300, height: 30, width: 16, hp: 1000, bonus: 500 },
+  { id: 'rotsmuur', name: 'Rotsmuur', x: 2200, height: 110, width: 40, hp: 2500, bonus: 1200 },
+  { id: 'palm', name: 'Reuzenpalm', x: 3600, height: 80, width: 14, hp: 4000, bonus: 2000 },
   { id: 'vuurtoren', name: 'Vuurtoren', x: 5500, height: 160, width: 26, hp: 8000, bonus: 4000 },
 ];
 // Wijzer naar het volgende obstakel en zijn levensbalk verschijnen pas binnen zoveel meter.

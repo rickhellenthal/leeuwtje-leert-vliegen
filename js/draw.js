@@ -95,14 +95,15 @@
       return Math.min(base, this.sy(0)); // nooit onder de grond
     }
 
-    // Heuvels met parallax: f = hoe snel ze opzij meebewegen (0 = stil, 1 = grond).
+    // Heuvels met parallax: f = hoeveel pixels ze opzij schuiven per meter die Leeuwtje vliegt (los van de zoom,
+    // anders springen ze weg zodra de camera in- of uitzoomt, bv. bij een klap op de grond).
     // zoomPow: hoeveel ze meekrimpen met uitzoomen (0 = altijd even groot, zoals echt verre bergen).
     drawHillLayer(f, base, zoomPow, spacing, maxH, color, seed, snowy) {
       const ctx = this.ctx;
       const s = this.cam.s;
       const ls = Math.pow(s / C.basePxPerMeter, zoomPow) * clamp(this.H / 800, 0.7, 1.2);
       if (base - maxH * ls > this.H) return;
-      const off = this.cam.x * s * f;
+      const off = this.cam.x * f;
       const sp = spacing * ls;
       const i0 = Math.floor((off - sp) / sp), i1 = Math.ceil((off + this.W + sp) / sp);
       ctx.fillStyle = color;
@@ -131,14 +132,14 @@
         }
       }
     }
-    drawFarHills() { this.drawHillLayer(0.05, this.hillBase(0.08, 0.34, 120), 0, 520, 190, 'rgba(150,120,170,0.55)', 10, true); }
+    drawFarHills() { this.drawHillLayer(0.6, this.hillBase(0.08, 0.34, 120), 0, 520, 190, 'rgba(150,120,170,0.55)', 10, true); }
     // Heuvels vlakbij: savanne bruin, oase lichte duinen, op zee verdwijnen ze langzaam
     drawNearHills() {
       const x = this.cam.x, z = KH.zones;
       const oase = clamp((x - z[1].from + 200) / 400, 0, 1), zee = clamp((x - z[2].from + 100) / 400, 0, 1);
       if (zee >= 1) return;
       const r = lerp(190, 225, oase), g = lerp(150, 195, oase), b = lerp(90, 130, oase);
-      this.drawHillLayer(0.2, this.hillBase(0.2, 0.42, 45), 0.25, 260, 120, `rgba(${r | 0},${g | 0},${b | 0},${0.75 * (1 - zee)})`, 50, false);
+      this.drawHillLayer(2.2, this.hillBase(0.2, 0.42, 45), 0, 260, 120, `rgba(${r | 0},${g | 0},${b | 0},${0.75 * (1 - zee)})`, 50, false);
     }
 
     drawClouds() {
@@ -905,54 +906,88 @@
       if (fuelW) this.drawFuelGauge(f, px + 12, py + 12, fuelW, size, py + panelH - 1);
     }
 
-    // Brandstofbuis: vult van onder; knallers hebben losse vakjes. Onderaan staat of de raket aan is.
+    // Brandstoftank: een rode metalen tank met dop en een kijkglas waarin je de brandstof ziet staan.
+    // Knallers hebben vier losse vakjes in het glas. Onderaan staat hoeveel er nog over is.
     drawFuelGauge(f, x, y, w, h, textY) {
       const ctx = this.ctx;
-      ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.roundRect(x - 4, y - 4, w + 8, h + 8, 10); ctx.fill();
-      ctx.fillStyle = '#3d2814'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fill();
-      const fill = f.fuel > 0 ? (f.boosting ? '#ffb02e' : '#ff8a1f') : '#888';
+      const capH = 10, top = y + capH, bodyH = h - capH, rad = w * 0.32;
+      // dop en vulhals
+      ctx.fillStyle = '#3a3a40';
+      ctx.beginPath(); ctx.roundRect(x + w * 0.3, y - 2, w * 0.4, capH + 4, 3); ctx.fill();
+      ctx.fillStyle = '#6a6a72'; ctx.fillRect(x + w * 0.3, y + 1, w * 0.4, 2);
+      // tank: rood metaal met glans
+      const g = ctx.createLinearGradient(x, 0, x + w, 0);
+      g.addColorStop(0, '#9a2a20'); g.addColorStop(0.25, '#e0574a'); g.addColorStop(0.45, '#c93a2e'); g.addColorStop(1, '#7a1e16');
+      ctx.fillStyle = g; ctx.strokeStyle = '#3a1410'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(x - 3, top, w + 6, bodyH, rad); ctx.fill(); ctx.stroke();
+      // ribbels boven en onder
+      ctx.strokeStyle = 'rgba(40,10,8,0.55)'; ctx.lineWidth = 2;
+      for (const yy of [top + rad * 0.7, top + bodyH - rad * 0.7]) { ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke(); }
+      // klinknagels
+      ctx.fillStyle = '#f0b0a0';
+      for (const yy of [top + rad * 0.35, top + bodyH - rad * 0.35]) for (const xx of [x + 3, x + w - 3]) { ctx.beginPath(); ctx.arc(xx, yy, 1.6, 0, Math.PI * 2); ctx.fill(); }
+      // kijkglas
+      const gx = x + w * 0.24, gw = w * 0.52, gy = top + rad * 0.7 + 6, gh = bodyH - rad * 1.4 - 12;
+      ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.roundRect(gx - 3, gy - 3, gw + 6, gh + 6, gw * 0.5); ctx.fill();
+      ctx.fillStyle = '#20140c'; ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, gw * 0.45); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, gw * 0.45); ctx.clip();
       if (f.rocketKind === 'shots') {
-        const n = f.rocket.shots, gap = 5, sh = (h - 8 - (n - 1) * gap) / n;
+        const n = f.rocket.shots, gap = 4, sh = (gh - (n - 1) * gap) / n;
         for (let i = 0; i < n; i++) {
-          const yy = y + h - 4 - (i + 1) * sh - i * gap;
-          ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.beginPath(); ctx.roundRect(x + 4, yy, w - 8, sh, 4); ctx.fill();
+          const yy = gy + gh - (i + 1) * sh - i * gap;
+          ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(gx, yy, gw, sh);
           const full = i < f.shotsLeft ? 1 : i === f.shotsLeft && f.shotFuel > 0 ? f.shotFuel / (f.fuelMax / n) : 0;
-          if (full > 0) { ctx.fillStyle = '#c084ff'; ctx.beginPath(); ctx.roundRect(x + 4, yy + sh * (1 - full), w - 8, sh * full, 4); ctx.fill(); }
+          if (full > 0) { ctx.fillStyle = '#c084ff'; ctx.fillRect(gx, yy + sh * (1 - full), gw, sh * full); }
         }
       } else {
-        const frac = clamp(f.fuel / f.fuelMax, 0, 1), ih = h - 8;
-        if (frac > 0) { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x + 4, y + 4 + ih * (1 - frac), w - 8, ih * frac, 4); ctx.fill(); }
+        const frac = clamp(f.fuel / f.fuelMax, 0, 1);
+        const lvl = gy + gh * (1 - frac);
+        ctx.fillStyle = f.boosting ? '#ffb02e' : '#ff8a1f';
+        ctx.fillRect(gx, lvl, gw, gh * frac);
+        // golfje bovenop en belletjes als hij brandt
+        if (frac > 0) {
+          ctx.fillStyle = '#ffd27a'; ctx.fillRect(gx, lvl, gw, 2);
+          if (f.boosting) {
+            ctx.fillStyle = 'rgba(255,240,200,0.7)';
+            const t = performance.now() / 400;
+            for (let k = 0; k < 3; k++) { const by = lvl + ((t + k / 3) % 1) * gh * frac; ctx.beginPath(); ctx.arc(gx + gw * (0.3 + 0.2 * k), gy + gh - (by - lvl), 1.5, 0, Math.PI * 2); ctx.fill(); }
+          }
+        }
         // streepjes per kwart
-        ctx.fillStyle = 'rgba(255,246,224,0.6)';
-        for (let i = 1; i < 4; i++) ctx.fillRect(x + 4, y + 4 + ih * i / 4 - 1, w * 0.35, 2);
+        ctx.fillStyle = 'rgba(255,246,224,0.55)';
+        for (let i = 1; i < 4; i++) ctx.fillRect(gx, gy + gh * i / 4 - 1, gw * 0.4, 2);
       }
-      // raket-icoontje bovenin de buis
-      ctx.font = `${Math.round(w * 0.55)}px system-ui, sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      ctx.fillText('🚀', x + w / 2, y + 6);
+      ctx.restore();
+      // glans op het glas
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(gx + 2, gy + 6, 2, gh - 12);
       // status onderaan
       const state = f.rocketKind === 'toggle' ? (f.rocketOn && f.fuel > 0 ? 'AAN' : 'uit')
         : f.rocketKind === 'oneshot' ? (f.rocketOn ? (f.fuel > 0 ? 'brandt' : 'op') : 'klaar')
         : f.rocketKind === 'shots' ? `${f.shotsLeft}×` : f.fuel > 0 ? `${Math.round((f.fuel / f.fuelMax) * 100)}%` : 'op';
       ctx.font = `bold ${Math.round(Math.max(10, w * 0.36))}px system-ui, sans-serif`;
-      ctx.textBaseline = 'alphabetic';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#fff6e0';
       ctx.fillText(state, x + w / 2, textY);
     }
 
     // ---------- volgend obstakel ----------
-    // Het obstakel waar je op afgaat (binnen KH.obstacleNear meter), of eentje dat net gesloopt is.
+    // Het obstakel waar je op afgaat (binnen KH.obstacleNear meter).
     hudObstacle(f) {
       if (f.phase !== 'air') return null;
       for (const o of KH.obstacles) {
-        if (f.isBroken(o)) {
-          if (f.time - (f.brokenAt[o.id] ?? -99) < 2) return o; // even laten zien dat hij leeg is
-          continue;
-        }
-        if (o.x + o.width / 2 < f.x) continue;
+        if (f.isBroken(o) || o.x + o.width / 2 < f.x) continue;
         return o.x - o.width / 2 - f.x < KH.obstacleNear ? o : null;
       }
       return null;
+    }
+    // Levensbalk alleen na een klap die het obstakel niet meteen sloopte (of een voltreffer met de lading).
+    barObstacle(f) {
+      const h = f.lastHit;
+      if (!h) return null;
+      const ob = KH.obstacles.find((o) => o.id === h.id);
+      if (f.isBroken(ob)) return h.first ? null : f.time - f.brokenAt[ob.id] < 2 ? ob : null; // meteen stuk: geen balk
+      return f.crashed || f.time - h.time < 4 ? ob : null;
     }
 
     // Mini-plaatje van een obstakel in een rondje (middelpunt cx, cy, straal r)
@@ -985,20 +1020,37 @@
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // Rondje bovenin met het volgende obstakel erin; de punt wijst er altijd naartoe (ook als hij onder je is).
+    // Rondje met het volgende obstakel erin. Het schuift langs de rand van het scherm, aan de kant waar het
+    // obstakel is, en de punt wijst er altijd naartoe. Staat het obstakel zelf in beeld, dan verdwijnt het rondje.
     drawObstaclePointer(f, ob) {
       const ctx = this.ctx;
       const front = ob.x - ob.width / 2;
       const dist = Math.max(0, front - f.x);
-      // dichtstbijzijnde punt van het obstakel
-      const tx = Math.max(front, Math.min(f.x, ob.x + ob.width / 2)), ty = clamp(f.y, 0, ob.height);
-      const ang = Math.atan2(-(ty - f.y), tx - f.x); // schermhoek (y naar beneden)
-      const r = clamp(Math.min(this.W, this.H) * 0.06, 32, 46);
-      const cx = this.W / 2, cy = r + 24;
-      // zachtjes laten verschijnen als je in de buurt komt
-      ctx.globalAlpha = clamp((KH.obstacleNear - dist) / 60, 0, 1);
+      // dichtstbijzijnde punt van het obstakel, op het scherm
+      const tx = this.sx(Math.max(front, Math.min(f.x, ob.x + ob.width / 2))), ty = this.sy(clamp(f.y, 0, ob.height));
+      const lx = this.sx(f.x), ly = this.sy(f.y);
+      const r = clamp(Math.min(this.W, this.H) * 0.06, 32, 46), tip = r * 1.55;
+      // het rondje blijft binnen de schermrand (met wat ruimte voor de punt)
+      const m = tip + 10;
+      const x0 = m, x1 = this.W - m, y0 = m, y1 = this.H - m;
+      const inView = tx > 0 && tx < this.W && ty > 0 && ty < this.H;
+      const fade = clamp((KH.obstacleNear - dist) / 60, 0, 1) * (inView ? 0 : 1);
+      this.pointerA = lerp(this.pointerA ?? 0, fade, 0.15); // zacht in- en uitfaden
+      if (this.pointerA < 0.02) return;
+      // van Leeuwtje naar het obstakel: waar raakt die lijn de rand van het vak?
+      const dx = tx - lx, dy = ty - ly;
+      let k = Infinity;
+      if (dx > 0) k = Math.min(k, (x1 - lx) / dx); else if (dx < 0) k = Math.min(k, (x0 - lx) / dx);
+      if (dy > 0) k = Math.min(k, (y1 - ly) / dy); else if (dy < 0) k = Math.min(k, (y0 - ly) / dy);
+      let cx = clamp(lx + dx * k, x0, x1), cy = clamp(ly + dy * k, y0, y1);
+      // niet over het meterpaneel (rechtsonder) of de levensbalk (linksonder): dan schuift hij langs de rand omhoog
+      const gl = this.gaugeLayout(f);
+      if (cx > this.W - gl.panelW - 14 - r && cy > this.H - gl.panelH - 14 - r - 26) cy = this.H - gl.panelH - 14 - r - 26;
+      if (this.barObstacle(f) && cx < 500 + r && cy > this.H - 92 - r - 26) cy = this.H - 92 - r - 26;
+      const ang = Math.atan2(ty - cy, tx - cx);
+      ctx.globalAlpha = this.pointerA;
       // punt
-      const tip = r * 1.55, side = 0.42;
+      const side = 0.42;
       ctx.fillStyle = '#d7362b'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(ang) * tip, cy + Math.sin(ang) * tip);
@@ -1008,11 +1060,12 @@
       ctx.fillStyle = '#fff6e0';
       ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.fill();
       this.drawObstacleIcon(ob, cx, cy, r);
-      // afstand eronder
+      // afstand: aan de kant waar de punt niet zit
       ctx.font = 'bold 15px system-ui, sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      const text = dist > 0 ? `${Math.floor(dist)} m` : 'hier!';
-      const ty2 = cy + r + (Math.sin(ang) > 0.5 ? tip - r + 6 : 8);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const text = `${Math.floor(dist)} m`;
+      const below = Math.sin(ang) < 0.3;
+      const ty2 = below ? cy + r + 14 : cy - r - 14;
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.45)';
       ctx.strokeText(text, cx, ty2);
       ctx.fillStyle = '#fff6d0'; ctx.fillText(text, cx, ty2);
@@ -1031,8 +1084,7 @@
       const panelW = Math.min(470, maxW), panelH = 78;
       if (panelW < 200) return;
       const px = pad, py = this.H - panelH - pad;
-      const dist = Math.max(0, ob.x - ob.width / 2 - f.x);
-      ctx.globalAlpha = broken ? clamp(2 - (f.time - f.brokenAt[ob.id]), 0, 1) : clamp((KH.obstacleNear - dist) / 60, 0, 1);
+      ctx.globalAlpha = broken ? clamp(2 - (f.time - f.brokenAt[ob.id]), 0, 1) : f.crashed ? 1 : clamp(4 - (f.time - f.lastHit.time), 0, 1);
       ctx.fillStyle = '#6b4424';
       ctx.beginPath(); ctx.roundRect(px, py, panelW, panelH, 16); ctx.fill();
       ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 4; ctx.stroke();
@@ -1078,11 +1130,11 @@
       }
 
       // Volgend obstakel: wijzer bovenin en levensbalk linksonder
-      const ob = this.hudObstacle(f);
-      if (ob) {
-        if (!f.isBroken(ob)) this.drawObstaclePointer(f, ob);
-        this.drawObstacleBar(f, ob);
-      }
+      const next = this.hudObstacle(f);
+      if (next) this.drawObstaclePointer(f, next);
+      else this.pointerA = 0;
+      const hit = this.barObstacle(f);
+      if (hit) this.drawObstacleBar(f, hit);
 
       // Berichten
       ctx.textAlign = 'center';
@@ -1117,4 +1169,17 @@
   }
 
   KH.Renderer = Renderer;
+  // Los plaatje van een obstakel (voor het vliegplan): een canvasje van size × size pixels.
+  KH.obstacleIcon = (ob, size) => {
+    const c = document.createElement('canvas');
+    const dpr = window.devicePixelRatio || 1;
+    c.width = c.height = Math.round(size * dpr);
+    c.style.width = c.style.height = size + 'px';
+    c.className = 'ob-icon';
+    const r = Object.create(Renderer.prototype);
+    r.ctx = c.getContext('2d'); r.ctx.scale(dpr, dpr);
+    r.cam = { x: 0, y: 0, s: C.basePxPerMeter };
+    r.drawObstacleIcon(ob, size / 2, size / 2, size / 2 - 2);
+    return c;
+  };
 })();

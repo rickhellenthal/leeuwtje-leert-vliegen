@@ -375,6 +375,7 @@
             this.stats.payloadHits++;
             const dmg = Math.round(p.dmg * (1 + this.bonus.kop));
             const left = this.obstacleHp(ob);
+            this.lastHit = { id: ob.id, time: this.time, first: !this.stats.damage[ob.id] };
             this.stats.damage[ob.id] = (this.stats.damage[ob.id] || 0) + Math.min(dmg, left);
             this.shake = Math.max(this.shake, 0.6);
             this.spawnSplat(d, 16);
@@ -439,6 +440,7 @@
           const kmh = this.speed * 3.6;
           const dmg = Math.round(kmh * KH.damagePerKmh * (1 + this.bonus.kop));
           const left = this.obstacleHp(ob);
+          this.lastHit = { id: ob.id, time: this.time, first: !this.stats.damage[ob.id] };
           this.stats.damage[ob.id] = (this.stats.damage[ob.id] || 0) + Math.min(dmg, left);
           this.shake = 1;
           if (dmg >= left) {

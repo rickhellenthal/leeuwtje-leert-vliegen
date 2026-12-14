@@ -81,6 +81,11 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Nieuwe obstakels: termietenheuvel (1.000 m), reuzenpalm (3.500 m), vuurtoren (5.500 m)
 - [x] Omgevingen: savanne → oase (vanaf 2.700 m: zand, vijvertjes, palmen, lichte duinen) → zee (vanaf 4.600 m: golven, zeilbootjes, plons bij landen)
 - [x] Achtergrondbergen: horizon zakt weg naarmate je hoger vliegt, verre bergen blijven even groot (hoogte beter in te schatten)
-- [x] Obstakels verder uit elkaar (350 / 1.000 / 2.000 / 3.500 / 5.500 m); wijzer-rondje bovenin met plaatje van het volgende obstakel dat er altijd naar wijst (binnen 400 m)
-- [x] Grote levensbalk van het obstakel linksonder; brandstofbuis zit nu in het meterpaneel rechtsonder
+- [x] Obstakels verder uit elkaar (600 / 1.300 / 2.200 / 3.600 / 5.500 m); wijzer-rondje met plaatje van het volgende obstakel, langs de schermrand aan de kant waar het obstakel is (binnen 400 m, weg als het obstakel in beeld is)
+- [x] Grote levensbalk van het obstakel linksonder, alleen na een klap die hem niet meteen sloopt; brandstoftank met kijkglas in het meterpaneel rechtsonder
 - [x] Aardbevingen: hard op de grond klappen geeft een melding en medailles (brons 40, zilver 75, goud 110 km/u recht naar beneden)
+- [x] Achtergrond schuift opzij los van de zoom (springt niet meer weg bij een klap op de grond)
+- [x] Vliegplan vóór de vlucht (Klaar? of spatie): dag, alle obstakels met plaatje, al gesloopte doorgestreept; Terug linksboven, spatie = vliegen
+- [x] Spatie start geen vlucht meer als de catalogus, mijlpalen, medailles of Zwarte Markt open zijn
+- [x] Zwarte Markt als schermvullend donker achterkamertje: kast met planken, prijskaartjes, hyena in jas met hoed en zonnebril die uitlegt wat je aanwijst
+- [x] Werkplaatskaart mag bijna de hele schermhoogte gebruiken; scrollt pas als het echt niet past

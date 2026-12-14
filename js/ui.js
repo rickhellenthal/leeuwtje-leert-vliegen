@@ -210,7 +210,7 @@
 
   KH.ui = {
     show(name) {
-      for (const id of ['title', 'shop', 'results']) $(id).classList.toggle('hidden', id !== name);
+      for (const id of ['title', 'shop', 'plan', 'results']) $(id).classList.toggle('hidden', id !== name);
       if (name !== 'shop') {
         this.closeCatalog();
         if (boardState.open) this.closeBoard();
@@ -445,17 +445,24 @@
       $('market-moon').textContent = fmt(save.moon || 0);
       const grid = $('market-grid');
       grid.innerHTML = '';
+      const quote = $('market-quote');
       KH.bonusShop.forEach((b, i) => {
         const lvl = KH.bonusLevel(save, b.id), max = b.cost.length;
         const cost = b.cost[lvl];
         const el = document.createElement('div');
-        el.className = 'market-item' + (lvl >= max ? ' sold' : '');
-        el.style.setProperty('--tilt', `${((i * 5) % 7 - 3) * 0.7}deg`);
+        el.className = 'mk-slot' + (lvl >= max ? ' sold' : '');
+        el.style.setProperty('--tilt', `${((i * 5) % 7 - 3) * 1.2}deg`);
         let pips = '';
         for (let k = 0; k < max; k++) pips += `<i class="${k < lvl ? 'on' : ''}"></i>`;
-        el.innerHTML = `<span class="market-icon">${b.icon}</span><b>${b.name}</b><p>${b.desc}</p>
-          <div class="market-pips" title="${KH.bonusSteps.slice(1).map((p) => b.sign + p + '%').join(' → ')} ${b.what}">${pips}</div>
-          <small class="market-now">${lvl ? `Nu ${b.sign}${KH.bonusSteps[lvl]}% ${b.what}` : 'Nog niet gekocht'}${lvl < max ? ` · volgende: ${b.sign}${KH.bonusSteps[lvl + 1]}%` : ''}</small>`;
+        const now = lvl ? `Nu ${b.sign}${KH.bonusSteps[lvl]}% ${b.what}` : 'Nog niet gekocht';
+        el.innerHTML = `<span class="mk-item">${b.icon}</span>
+          <div class="mk-label"><b>${b.name}</b><div class="market-pips">${pips}</div></div>`;
+        // aanwijzen: de hyena vertelt wat het is
+        el.onmouseenter = () => {
+          quote.dataset.keep = quote.dataset.keep || quote.textContent;
+          quote.innerHTML = `<b>${b.name}.</b> ${b.desc} <span class="market-now">${now}${lvl < max ? ` · volgende: ${b.sign}${KH.bonusSteps[lvl + 1]}%` : ' · meer heb ik niet'}</span>`;
+        };
+        el.onmouseleave = () => { if (quote.dataset.keep) { quote.textContent = quote.dataset.keep; delete quote.dataset.keep; } };
         const btn = document.createElement('button');
         btn.className = 'market-buy';
         if (lvl >= max) { btn.textContent = 'Uitverkocht'; btn.disabled = true; }
@@ -465,12 +472,33 @@
           btn.title = btn.disabled ? 'Niet genoeg maanmunten' : `Kopen: ${b.sign}${KH.bonusSteps[lvl + 1]}% ${b.what}`;
           btn.onclick = () => {
             if (!handlers.buyBonus(b.id)) return;
-            $('market-quote').textContent = ['Hehehe. Goede keus.', 'Niks tegen niemand zeggen, hè?', 'Pak aan. En je hebt mij nooit gezien.'][lvl % 3];
+            delete quote.dataset.keep;
+            quote.textContent = ['Hehehe. Goede keus.', 'Niks tegen niemand zeggen, hè?', 'Pak aan. En je hebt mij nooit gezien.'][lvl % 3];
           };
         }
         el.appendChild(btn);
         grid.appendChild(el);
       });
+    },
+
+    // ---------- vliegplan: obstakels van vandaag ----------
+    renderPlan(save) {
+      $('plan-day').textContent = save.day;
+      const list = $('plan-list');
+      list.innerHTML = '';
+      for (const ob of KH.obstacles) {
+        const times = (save.timesBroken && save.timesBroken[ob.id]) || 0;
+        const dmg = (save.damage && save.damage[ob.id]) || 0;
+        const li = document.createElement('li');
+        li.className = times ? 'done' : '';
+        li.appendChild(KH.obstacleIcon(ob, 56));
+        const zone = KH.zoneAt(ob.x).name.replace(/^De /, '');
+        const note = times ? `al ${times}× gesloopt` : dmg ? `heeft al schade: ${Math.round((dmg / ob.hp) * 100)}%` : 'nog nooit gesloopt';
+        li.insertAdjacentHTML('beforeend', `<div class="plan-ob"><b class="hand">${ob.name}</b>
+          <small>${fmt(ob.x)} m · ${zone.toLowerCase()} · ${fmt(ob.height)} m hoog</small></div>
+          <div class="plan-note"><span>${note}</span><em>+${fmt(ob.bonus)}</em></div>`);
+        list.appendChild(li);
+      }
     },
 
     // ---------- catalogus: één soort, vier items per opengeslagen boek ----------
