@@ -8,10 +8,13 @@ KH.config = {
   basePxPerMeter: 42,    // inzoomniveau als Leeuwtje laag en langzaam vliegt (≈ 20 m schermhoogte)
   // Uitzoomen bij hoogte en snelheid. Niet te ver: Leeuwtje blijft op het scherm even groot, dus als
   // de wereld te klein wordt lijkt het alsof je langzaam gaat (zelfs op 400 km/u).
-  minZoom: 0.2,          // verder dan dit zoomt de camera nooit uit (× basePxPerMeter)
-  zoomHeight: 90,        // hoe sterk hoogte uitzoomt: zoom = 1 / (1 + hoogte/zoomHeight + snelheid/zoomSpeed)
-  zoomSpeed: 160,        // hoe sterk snelheid (m/s) uitzoomt (hoger = minder)
+  minZoom: 0.085,        // verder dan dit zoomt de camera nooit uit (× basePxPerMeter)
+  zoomHeight: 42,        // hoe sterk hoogte uitzoomt: zoom = 1 / (1 + hoogte/zoomHeight + snelheid/zoomSpeed)
+  zoomSpeed: 85,         // hoe sterk snelheid (m/s) uitzoomt (hoger = minder)
+  lookAheadX: 0.2,       // camera kijkt vooruit: Leeuwtje staat bij horizontaal vliegen zoveel (× schermbreedte) links van het midden
+  lookAheadY: 0.2,       // idem omhoog/omlaag bij klimmen en duiken (× schermhoogte)
   lionMeters: 3,         // hoe lang Leeuwtje getekend wordt (m)
+  lionMinScreen: 0.12,   // uitgezoomd blijft Leeuwtje minstens zo lang (deel van de schermhoogte): goed te zien, ook op een groot scherm
   // Welk ontwerp van Leeuwtje: klassiek | knuffel | avonturier | pluizig | schetsboek | houtskool | waterverf | jager | stoer | tiener | piloot (zie ontwerpen.html).
   // Proberen zonder iets aan te passen: index.html?leeuw=knuffel
   lionDesign: new URLSearchParams(location.search).get('leeuw') || 'stoerCartoon',

@@ -12,7 +12,7 @@
   // Elke soort: hoogteband (from–to m), vakjes van cell m, kans per vakje, grootte (m) en minimale grootte (px).
   // draw(ctx, px, t, dir, r): getekend rond (0, 0), px = lengte in pixels, dir = kijkrichting (±1), r = toeval 0..1
   const SKY_THINGS = [
-    { key: 'zwerm', from: 40, to: 350, cell: 70, chance: 0.28, size: 14, minPx: 26, seed: 1, draw: (ctx, px, t, dir, r) => {
+    { key: 'zwerm', from: 40, to: 350, cell: 70, chance: 0.28, size: 6, minPx: 26, seed: 1, draw: (ctx, px, t, dir, r) => {
       // V-formatie van vogeltjes die klapperen
       ctx.strokeStyle = 'rgba(40,30,25,0.75)'; ctx.lineWidth = Math.max(1.2, px * 0.035); ctx.lineCap = 'round';
       const n = 5 + Math.floor(r * 4);
@@ -23,7 +23,7 @@
         ctx.beginPath(); ctx.moveTo(bx - w, by - flap); ctx.quadraticCurveTo(bx - w * 0.4, by - w * 0.2, bx, by); ctx.quadraticCurveTo(bx + w * 0.4, by - w * 0.2, bx + w, by - flap); ctx.stroke();
       }
     } },
-    { key: 'zeppelin', from: 250, to: 1100, cell: 320, chance: 0.3, size: 60, minPx: 70, seed: 2, draw: (ctx, px, t, dir) => {
+    { key: 'zeppelin', from: 250, to: 1100, cell: 320, chance: 0.3, size: 30, minPx: 70, seed: 2, draw: (ctx, px, t, dir) => {
       ctx.scale(dir, 1);
       const L = px, H = px * 0.3;
       ctx.lineWidth = Math.max(1.5, px * 0.015); ctx.strokeStyle = INK;
@@ -40,7 +40,7 @@
       ctx.fillStyle = INK; const p = Math.abs(Math.sin(t * 20)) * H * 0.25 + 1;
       ctx.fillRect(-L * 0.13, H * 0.59 - p, 2, p * 2);
     } },
-    { key: 'vliegtuig', from: 700, to: 2000, cell: 260, chance: 0.3, size: 26, minPx: 46, seed: 3, draw: (ctx, px, t, dir, r) => {
+    { key: 'vliegtuig', from: 700, to: 2000, cell: 260, chance: 0.3, size: 16, minPx: 46, seed: 3, draw: (ctx, px, t, dir, r) => {
       ctx.scale(dir, 1);
       const L = px;
       // condensstreep naar achteren
@@ -58,7 +58,7 @@
       ctx.fillStyle = '#5ab0d8';
       for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(L * (0.28 - k * 0.1), -L * 0.02, L * 0.018, 0, Math.PI * 2); ctx.fill(); }
     } },
-    { key: 'weerballon', from: 1500, to: 2600, cell: 280, chance: 0.28, size: 16, minPx: 30, seed: 4, draw: (ctx, px, t) => {
+    { key: 'weerballon', from: 1500, to: 2600, cell: 280, chance: 0.28, size: 9, minPx: 30, seed: 4, draw: (ctx, px, t) => {
       const R = px * 0.35, sway = Math.sin(t * 1.3) * px * 0.04;
       ctx.lineWidth = Math.max(1, px * 0.03); ctx.strokeStyle = INK;
       ctx.beginPath(); ctx.moveTo(0, R * 0.9); ctx.lineTo(sway, px * 0.75); ctx.stroke();
@@ -66,7 +66,7 @@
       const g = ctx.createRadialGradient(-R * 0.3, -R * 0.3, R * 0.1, 0, 0, R); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d8dde3');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } },
-    { key: 'satelliet', from: 2400, to: 99999, cell: 300, chance: 0.3, size: 22, minPx: 44, seed: 5, draw: (ctx, px, t, dir) => {
+    { key: 'satelliet', from: 2400, to: 99999, cell: 300, chance: 0.3, size: 12, minPx: 44, seed: 5, draw: (ctx, px, t, dir) => {
       ctx.rotate(t * 0.15 * dir);
       const L = px;
       ctx.lineWidth = Math.max(1.2, px * 0.025); ctx.strokeStyle = INK;
@@ -85,7 +85,7 @@
       // knipperlichtje
       if (Math.sin(t * 4) > 0.6) { ctx.fillStyle = '#ff4040'; ctx.beginPath(); ctx.arc(L * 0.1, L * 0.08, L * 0.03, 0, Math.PI * 2); ctx.fill(); }
     } },
-    { key: 'ufo', from: 2600, to: 99999, cell: 600, chance: 0.12, size: 22, minPx: 44, seed: 6, draw: (ctx, px, t) => {
+    { key: 'ufo', from: 2600, to: 99999, cell: 600, chance: 0.12, size: 12, minPx: 44, seed: 6, draw: (ctx, px, t) => {
       const L = px; ctx.translate(0, Math.sin(t * 2) * L * 0.06);
       ctx.lineWidth = Math.max(1.2, px * 0.025); ctx.strokeStyle = INK;
       ctx.fillStyle = 'rgba(140,230,255,0.75)'; ctx.beginPath(); ctx.ellipse(0, -L * 0.08, L * 0.2, L * 0.18, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -123,8 +123,13 @@
       const k = snap ? 1 : 1 - Math.exp(-dt * (this.cam.s > targetS ? 1.2 : 2.5)); // uitzoomen rustig, inzoomen vlot
       this.cam.s = lerp(this.cam.s, targetS, k);
       const s = this.cam.s;
-      const targetX = f.x + (this.W * 0.12) / s;
-      const targetY = Math.max(f.y + 1.5, (this.H * 0.3) / s);
+      // Vooruitkijken: de camera schuift op in de vliegrichting, zodat je ziet wat eraan komt.
+      // Horizontaal staat Leeuwtje dan links (± 30% van de breedte), bij duiken hoger en bij klimmen lager.
+      const sp = f.speed;
+      const dirX = sp > 3 ? f.vx / sp : 1, dirY = sp > 3 ? f.vy / sp : 0;
+      const aheadX = C.lookAheadX * Math.max(0.3, dirX), aheadY = C.lookAheadY * dirY;
+      const targetX = f.x + (this.W * aheadX) / s;
+      const targetY = Math.max(f.y + 1.5 + (this.H * aheadY) / s, (this.H * 0.3) / s);
       const kp = snap ? 1 : 1 - Math.exp(-dt * 8);
       this.cam.x = lerp(this.cam.x, targetX, kp);
       this.cam.y = lerp(this.cam.y, targetY, kp);
@@ -1000,7 +1005,7 @@
       const sl = f.looseSled;
       if (!sl) return;
       const ctx = this.ctx;
-      const k = Math.max((this.cam.s * C.lionMeters) / 56, 1.1);
+      const k = this.lionScale();
       ctx.save();
       ctx.translate(this.sx(sl.x), this.sy(sl.y));
       ctx.rotate(-sl.angle);
@@ -1014,7 +1019,7 @@
     drawDrops(f) {
       if (!f.drops || !f.drops.length) return;
       const ctx = this.ctx;
-      const k = Math.max((this.cam.s * C.lionMeters) / 56, 1.1) * 1.4; // iets groter dan echt, anders zie je ze amper
+      const k = this.lionScale() * 1.4; // iets groter dan echt, anders zie je ze amper
       for (const d of f.drops) {
         ctx.save();
         ctx.translate(this.sx(d.x), this.sy(d.y));
@@ -1025,10 +1030,16 @@
       }
     }
 
+    // Ontwerp-eenheden → pixels voor Leeuwtje (en zijn slee en lading): echte maat, of uitgezoomd
+    // minstens lionMinScreen van de schermhoogte, anders wordt hij een stipje.
+    lionScale() {
+      return Math.max((this.cam.s * C.lionMeters) / 56, (this.H * C.lionMinScreen) / 56, 1.1);
+    }
+
     drawLion(f) {
       const ctx = this.ctx;
-      // ontwerp-eenheden → pixels: Leeuwtje is ± 56 eenheden = lionMeters lang, maar nooit kleiner dan ± 60 px
-      const k = Math.max((this.cam.s * C.lionMeters) / 56, 1.1);
+      // ontwerp-eenheden → pixels: Leeuwtje is ± 56 eenheden = lionMeters lang, maar nooit kleiner dan lionMinScreen × schermhoogte
+      const k = this.lionScale();
       ctx.save();
       ctx.translate(this.sx(f.x), this.sy(f.y)); // (x, y) = Leeuwtjes middelpunt
       // Draaipunt: met een vlieger ligt het tussen Leeuwtje en het midden van de vlieger (die hangt boven
@@ -1067,9 +1078,10 @@
     // ---------- snelheidsmeter en hoogtemeter (rechtsonder) ----------
     // Afmetingen van het meterpaneel; met een raket komt er links een brandstofbuis bij.
     gaugeLayout(f) {
-      const size = clamp(Math.min(this.W, this.H) * 0.26, 130, 210);
-      const altW = size * 0.42;
-      const fuelW = f.rocket.thrust > 0 ? size * 0.2 : 0;
+      // laag en breed: de snelheidsmeter bepaalt de hoogte, hoogtemeter en tank zijn breder
+      const size = clamp(Math.min(this.W, this.H) * 0.2, 110, 165);
+      const altW = size * 0.6;
+      const fuelW = f.rocket.thrust > 0 ? size * 0.27 : 0;
       const fuelGap = fuelW ? fuelW + 14 : 0;
       return { size, altW, fuelW, fuelGap, panelW: size + altW + 36 + fuelGap, panelH: size + 24 };
     }
@@ -1088,14 +1100,12 @@
       ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
       for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(px + 10, py + i * panelH / 5); ctx.lineTo(px + panelW - 10, py + i * panelH / 5 + 3); ctx.stroke(); }
 
-      // --- snelheidsmeter: schaal groeit mee (100, 200, 400, 800 km/u) ---
-      // Naald loopt soepel mee; de schaal groeit alleen (nooit terug), anders springt hij heen en weer
-      // als je rond een grens (bv. 95 km/u) schommelt.
-      if (this.gaugeFlight !== f) { this.gaugeFlight = f; this.gaugeKmh = KH.kmh(f.speed); this.gaugeMax = 100; }
+      // --- snelheidsmeter: vaste schaal per vlucht, twee keer de topsnelheid van je vlieger (afgerond op 50) ---
+      // Zo staat het rode stuk altijd op dezelfde plek. Harder dan de schaal: de naald trilt tegen de aanslag.
+      if (this.gaugeFlight !== f) { this.gaugeFlight = f; this.gaugeKmh = KH.kmh(f.speed); }
       this.gaugeKmh += (KH.kmh(f.speed) - this.gaugeKmh) * 0.25;
       const kmh = this.gaugeKmh;
-      while (kmh > this.gaugeMax * 0.95 && this.gaugeMax < 1600) this.gaugeMax *= 2;
-      const max = this.gaugeMax;
+      const max = Math.ceil((KH.kmh(f.topSpeed) * 2) / 50) * 50;
       const cx = px + 12 + fuelGap + r, cy = py + 12 + r;
       const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25; // van linksonder naar rechtsonder
       ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();   // koperen rand
@@ -1123,7 +1133,8 @@
       ctx.font = `bold ${Math.round(r * 0.2)}px system-ui, sans-serif`;
       ctx.fillText(String(Math.round(kmh)), cx, cy + r * 0.56);
       // naald
-      const na = a0 + (a1 - a0) * clamp(kmh / max, 0, 1);
+      const pegged = kmh > max ? Math.sin(performance.now() / 30) * 0.012 : 0; // tegen de aanslag: trillen
+      const na = a0 + (a1 - a0) * (clamp(kmh / max, 0, 1) - Math.abs(pegged));
       ctx.strokeStyle = '#d7362b'; ctx.lineWidth = Math.max(3, r * 0.04); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(cx - Math.cos(na) * r * 0.12, cy - Math.sin(na) * r * 0.12); ctx.lineTo(cx + Math.cos(na) * r * 0.78, cy + Math.sin(na) * r * 0.78); ctx.stroke();
       ctx.fillStyle = '#3d2814'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.08, 0, Math.PI * 2); ctx.fill();
@@ -1139,28 +1150,21 @@
       let step = 5; while (h > step * 12 && step < 1000) step *= 2;
       const pxPerM = ah / (step * 6);
       const mid = ay + ah / 2;
-      ctx.font = `bold ${Math.round(altW * 0.22)}px system-ui, sans-serif`;
+      ctx.font = `bold ${Math.round(size * 0.13)}px system-ui, sans-serif`;
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       const first = Math.floor((h - ah / 2 / pxPerM) / step) - 1;
       for (let i = first; i < first + 9; i++) {
-        const m = i * step;
-        if (m < 0) continue;
+        const m = i * step; // loopt gewoon door onder 0 (−5, −10, …)
         const yy = mid - (m - h) * pxPerM;
         ctx.fillStyle = '#3d2814';
         ctx.fillRect(ax, yy - 1, altW * 0.25, 2);
         ctx.fillRect(ax, yy - pxPerM * step / 2 - 0.5, altW * 0.12, 1);
         ctx.fillText(String(m), ax + altW - 6, yy);
       }
-      // grond
-      const gyy = mid + h * pxPerM;
-      if (gyy < ay + ah) { ctx.fillStyle = '#b8963f'; ctx.fillRect(ax, gyy, altW, ay + ah - gyy); }
       ctx.restore();
       // aanwijzer
       ctx.fillStyle = '#d7362b';
       ctx.beginPath(); ctx.moveTo(ax - 10, mid - 8); ctx.lineTo(ax + 6, mid); ctx.lineTo(ax - 10, mid + 8); ctx.fill();
-      ctx.fillStyle = '#fff6e0'; ctx.font = `bold ${Math.round(altW * 0.2)}px system-ui, sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`${Math.round(h)} m`, ax + altW / 2, py + panelH - 1);
       ctx.textBaseline = 'alphabetic';
       if (fuelW) this.drawFuelGauge(f, px + 12, py + 12, fuelW, size, py + panelH - 1);
     }
@@ -1225,7 +1229,7 @@
         : f.rocketKind === 'oneshot' ? (f.rocketOn ? (f.fuel > 0 ? 'brandt' : 'op') : 'klaar')
         : f.fuel <= 0 ? 'op' : !KH.hasBonus(f.save, 'info') ? '' // cijfers alleen met de Spiekbril
         : f.rocketKind === 'shots' ? `${f.shotsLeft}×` : `${Math.round((f.fuel / f.fuelMax) * 100)}%`;
-      ctx.font = `bold ${Math.round(Math.max(10, w * 0.36))}px system-ui, sans-serif`;
+      ctx.font = `bold ${Math.round(Math.max(10, w * 0.28))}px system-ui, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#fff6e0';
       ctx.fillText(state, x + w / 2, textY);
