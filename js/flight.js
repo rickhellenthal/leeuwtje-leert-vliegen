@@ -5,6 +5,7 @@
   const R = C.lionRadius; // middelpunt → buik
   const rand = (a, b) => a + Math.random() * (b - a);
   const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const sfx = (name, arg) => KH.sfx && KH.sfx.play(name, arg); // geluidseffecten (js/sfx.js)
   // Meldingen als je voor het eerst in een vlucht zo hoog komt (hoort bij de hoogtebanden in draw.js)
   const ALTITUDE_MSGS = [[2000, 'Hoger dan de vliegtuigen!'], [2600, 'Je bent in de ruimte!']];
 
@@ -192,6 +193,7 @@
         // springers: de veer schiet je aan het eind van de schans omhoog (hop = extra vaart omhoog, m/s)
         const hop = this.sled.hop || 0;
         const a = this.ramp.angle;
+        sfx(hop > 0 ? 'boing' : 'lanceer');
         if (hop > 0) { this.messages.push({ text: 'Boing!', life: 0.9, big: hop >= 20 }); this.spawnSparkle(this.x, this.y - R, '#ffffff', 8 + Math.round(hop / 2)); }
         this.vx = v * Math.cos(a); this.vy = v * Math.sin(a) + hop;
         this.angle = Math.atan2(this.vy, this.vx); // neus mee met je nieuwe vliegrichting
@@ -237,6 +239,7 @@
         this.vx = 0; this.vy = 0; this.boosting = false;
         this.stuck = { side: 'moon', time: this.time }; // (hij draait daarna rustig om, zie hierboven)
         this.stats.moon = true;
+        sfx('maan');
         this.shake = Math.max(this.shake, 0.2); // zachte landing: maar een klein schokje
         this.messages.push({ text: 'Geland op de maan!', life: 3.5, big: true });
         return;
@@ -350,6 +353,7 @@
           this.vy = -this.vy * C.body.bounce;
           this.vx *= C.body.landKeep;
           this.spawnDust(8);
+          sfx('stuiter', Math.min(1, impact / 30));
           this.quake(impact);
           if (this.stuck) return;
         } else {
@@ -369,6 +373,7 @@
               this.stats.dug = true;
               this.spawnDust(30);
               this.messages.push({ text: 'Ingegraven!', life: 3, big: true });
+              sfx('ingegraven');
               return;
             }
           }
@@ -421,7 +426,7 @@
       const press = input.boost && !this.boostHeld;
       this.boostHeld = input.boost;
       this.boosting = false;
-      if (!(rk.thrust > 0) || !canControl) { this.rocketOn = false; return; }
+      if (!(rk.thrust > 0) || !canControl) { this.rocketOn = false; this.boostSound = false; return; }
       switch (this.rocketKind) {
         case 'toggle':
           if (press && this.fuel > 0) {
@@ -445,6 +450,7 @@
             this.shotFuel = per;
             this.shake = Math.max(this.shake, 0.45);
             this.messages.push({ text: 'PANG!', life: 0.6, big: true });
+            sfx('pang');
           }
           this.boosting = this.shotFuel > 0;
           if (this.boosting) this.shotFuel = Math.max(0, this.shotFuel - dt * rk.burn);
@@ -454,6 +460,8 @@
         default:
           this.boosting = input.boost && this.fuel > 0;
       }
+      if (this.boosting && !this.boostSound) sfx('raketAan'); // raket gaat aan: fwoesj
+      this.boostSound = this.boosting;
       if (this.boosting) this.fuel = Math.max(0, this.fuel - dt * rk.burn);
       if (this.fuel <= 0) this.rocketOn = false;
     }
@@ -464,6 +472,7 @@
       if (this.payloadLeft <= 0) return;
       if (p.kind === 'drop') {
         this.payloadLeft--;
+        sfx('los');
         this.drops.push({ x: this.x - 0.6, y: this.y - 0.9, vx: this.vx * 0.9, vy: Math.min(this.vy, 0) - 1, fromH: this.height, spin: rand(-6, 6), angle: 0 });
         // laatste eruit: het lege netje laat ook los en dwarrelt naar beneden
         if (this.payloadLeft === 0) this.looseNet = { x: this.x, y: this.y - 0.9, vx: this.vx * 0.85, vy: Math.min(this.vy, 0) - 0.5, angle: this.angle, spin: rand(-4, 4), life: 6 };
@@ -475,18 +484,22 @@
           this.y = Math.max(this.y, R + 0.05);
           this.spawnDust(10);
           this.messages.push({ text: 'Boing!', life: 1.2, big: true });
+          sfx('boing');
         } else if (p.effect === 'gust') {
           const sp = this.speed || 1;
           const dirX = this.speed > 1 ? this.vx / sp : 1, dirY = this.speed > 1 ? this.vy / sp : 0;
           this.vx += dirX * 22; this.vy += dirY * 22 + 4;
           for (let i = 0; i < 18; i++) this.particles.push({ x: this.x - 3 + rand(-1, 1), y: this.y + rand(-2, 2), vx: this.vx + rand(4, 14), vy: rand(-2, 2), life: rand(0.3, 0.7), maxLife: 0.7, size: rand(0.15, 0.3), color: '#ffffff', g: 0 });
           this.messages.push({ text: 'Wiiiieeesj!', life: 1.2, big: true });
+          sfx('windstoot');
         } else if (p.effect === 'chute') {
           this.chuteT = 4; // een paar tellen langzaam vallen
           this.messages.push({ text: 'Parachute open!', life: 1.2, big: true });
+          sfx('parachute');
         } else if (p.effect === 'turbo') {
           this.turboT = 2.5; // een paar tellen extra duw
           this.messages.push({ text: 'Turbo!', life: 1.2, big: true });
+          sfx('turbo');
         }
       }
     }
@@ -518,8 +531,10 @@
               this.brokenAt[ob.id] = this.time;
               this.spawnDebris(ob);
               this.messages.push({ text: `Voltreffer! ${ob.name} gesloopt! +${ob.bonus}`, life: 3, big: true });
+              sfx('gesloopt');
             } else {
               this.messages.push({ text: `Voltreffer! −${dmg}`, life: 1.6, big: true });
+              sfx('botsing');
             }
           }
         }
@@ -528,6 +543,7 @@
           const coins = Math.floor(d.fromH * p.pay);
           this.stats.payloadCoins += coins;
           this.spawnSplat(d, 10);
+          sfx('plof');
           if (coins > 0) this.messages.push({ text: `Plof! +${coins}`, life: 1.2 });
         }
       }
@@ -543,6 +559,7 @@
         const hit = -this.vy;
         this.spawnSparkle(this.x, 0.4, '#d8f1fb', 10 + Math.min(30, Math.round(hit)));
         if (hit > 4) {
+          sfx('plons');
           this.shake = Math.max(this.shake, Math.min(0.8, hit / 60));
           if (!this.splashed) { this.splashed = true; this.messages.push({ text: 'Plons!', life: 1.2, big: true }); }
         }
@@ -558,7 +575,7 @@
       if (this.y < -W.depth + R) {
         this.y = -W.depth + R;
         if (this.vy < 0) { this.vy = -this.vy * 0.2; this.vx *= 0.8; this.spawnSparkle(this.x, this.y - R, '#e8d6a0', 12); }
-        if (!this.stats.seabed) { this.stats.seabed = true; this.messages.push({ text: 'De zeebodem!', life: 2, big: true }); }
+        if (!this.stats.seabed) { this.stats.seabed = true; sfx('zeebodem'); this.messages.push({ text: 'De zeebodem!', life: 2, big: true }); }
       }
       // diepte bijhouden en bij het keerpunt laten zien hoe diep je kwam
       const depth = -this.y;
@@ -578,6 +595,7 @@
       KH.quakes.forEach((t, i) => { if (kmh >= t.kmh) q = i; });
       if (q < 0) return;
       this.shake = 1;
+      sfx('beving', q);
       this.spawnDust(12 + q * 14);
       // een krak in de grond, groter naarmate je harder neerkwam
       this.cracks.push({ x: this.x, len: 1.5 + (kmh - KH.quakes[0].kmh) * 0.1, seed: Math.random() * 1000 });
@@ -588,6 +606,7 @@
         this.stuck = { side: 'ground', time: this.time };
         this.crashed = true;
         this.messages.push({ text: 'Vastgeplant in de grond!', life: 3, big: true });
+        sfx('vast');
         return;
       }
       this.messages.push({ text: KH.quakes[q].text, life: 1.6 + q * 0.4, big: true });
@@ -598,7 +617,7 @@
       // nieuwe omgeving bereikt? even melden
       const z = KH.zoneAt(this.x);
       if (z !== this.zone) {
-        if (this.zone) this.messages.push({ text: `${z.name}!`, life: 2.5, big: true });
+        if (this.zone) { this.messages.push({ text: `${z.name}!`, life: 2.5, big: true }); sfx('plek'); }
         this.zone = z;
       }
       s.maxX = Math.max(s.maxX, this.x);
@@ -609,7 +628,7 @@
       }
       // hoogterecords onderweg even melden (één keer per vlucht)
       for (const [h, text] of ALTITUDE_MSGS) {
-        if (s.maxY < h && this.height >= h) this.messages.push({ text, life: 2.5, big: true });
+        if (s.maxY < h && this.height >= h) { this.messages.push({ text, life: 2.5, big: true }); sfx('plek'); }
       }
       s.maxY = Math.max(s.maxY, this.height);
       s.maxSpeed = Math.max(s.maxSpeed, this.speed);
@@ -624,7 +643,7 @@
       for (const m of KH.medals) {
         if (this.save.medals[m.id] || this.medalToasts.some((t) => t.medal === m)) continue;
         res = res || this.results();
-        if (m.check({ res, stats: this.stats, save: this.save })) this.medalToasts.push({ medal: m, time: this.time });
+        if (m.check({ res, stats: this.stats, save: this.save })) { this.medalToasts.push({ medal: m, time: this.time }); sfx('medaille'); }
       }
     }
 
@@ -657,6 +676,7 @@
             dmg += Math.round(boom.blast * (1 + this.bonus.kop));
             this.spawnBlast(hitX, hitY);
             this.messages.push({ text: 'KABOEM!', life: 1.4, big: true });
+            sfx('kaboem');
           }
           const left = this.obstacleHp(ob);
           this.lastHit = { id: ob.id, time: this.time, first: !this.stats.damage[ob.id] };
@@ -668,6 +688,7 @@
             this.vx *= 0.7; this.vy *= 0.7;
             this.spawnDebris(ob);
             this.messages.push({ text: `${ob.name} gesloopt! +${ob.bonus}`, life: 3, big: true });
+            sfx('gesloopt');
           } else {
             // niet stuk: Leeuwtje knalt erin en blijft er met zijn kop in vastzitten
             if (side === 'top') this.y = ob.height + R; else this.x = hitX;
@@ -675,6 +696,7 @@
             this.stuck = { id: ob.id, time: this.time, side };
             this.crashed = true;
             this.messages.push({ text: `Boem! De ${ob.name} heeft schade`, life: 4, big: true });
+            sfx('botsing');
             this.spawnDebris(ob, 12);
             this.spawnDust(20, hitX);
           }
@@ -715,14 +737,17 @@
         p.taken = true;
         if (p.type === 'coin') {
           this.stats.coins++;
+          sfx('munt');
           this.spawnSparkle(p.x, p.y, '#ffd23f', 6);
         } else if (p.type === 'balloon') {
           this.stats.balloons++;
+          sfx('ballon');
           this.vy = Math.max(this.vy, 0) + (this.hasCharm('balloons') ? 26 : 16);
           this.spawnSparkle(p.x, p.y, `hsl(${p.hue},80%,60%)`, 12);
           this.messages.push({ text: 'Plop! Omhoog!', life: 1.2 });
         } else if (p.type === 'birds') {
           this.stats.birds++;
+          sfx('vogels');
           const sp = this.speed || 1;
           this.vx += (this.vx / sp) * 12;
           this.vy += (this.vy / sp) * 12 + 3;

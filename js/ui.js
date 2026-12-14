@@ -1,6 +1,7 @@
 // Schermen in HTML: titel, winkel (meters + uitrusting), catalogus en uitslag.
 (function () {
   const $ = (id) => document.getElementById(id);
+  const sfx = (name, arg) => KH.sfx && KH.sfx.play(name, arg); // geluidseffecten (js/sfx.js)
   const fmt = (n) => Math.round(n).toLocaleString('nl-NL');
 
   const catalogState = { open: false, cat: 'sled', page: 0 };
@@ -153,6 +154,7 @@
     return c;
   }
   function pageFlip(dir, render) {
+    sfx('blad');
     if (flip) flip.finish();
     const pages = document.querySelector('#catalog .book-pages');
     const L = $('cat-left'), R = $('cat-right');
@@ -205,6 +207,7 @@
   // Een overlay "op tafel gooien" en weer weghalen (zelfde animatie als het klembord)
   function throwIn(id) {
     const el = $(id);
+    sfx('papierIn');
     clearTimeout(el._t);
     el.classList.remove('hidden', 'thrown', 'closing');
     void el.offsetWidth;
@@ -212,6 +215,7 @@
   }
   function throwOut(id, stillOpen) {
     const el = $(id);
+    sfx('papierUit');
     el.classList.remove('thrown');
     el.classList.add('closing');
     clearTimeout(el._t);
@@ -537,6 +541,7 @@
     get boardOpen() { return boardState.open; },
     openBoard() {
       boardState.open = true;
+      sfx('papierIn');
       $('hint-paper').classList.remove('show');
       this.renderBoard();
       const el = $('board');
@@ -547,6 +552,7 @@
     },
     closeBoard() {
       boardState.open = false;
+      sfx('papierUit');
       const el = $('board');
       el.classList.remove('thrown');
       el.classList.add('closing');
@@ -823,10 +829,12 @@
       range.value = KH.rampAngleOf(save);
       this.drawAngle(+range.value);
       $('mk-desk').classList.add('open');
+      sfx('papierIn');
       $('mk-desk').setAttribute('aria-hidden', 'false');
       this.angleDeskOpen = true;
     },
     closeAngleDesk() {
+      if (this.angleDeskOpen) sfx('papierUit');
       $('mk-desk').classList.remove('open');
       $('mk-desk').setAttribute('aria-hidden', 'true');
       this.angleDeskOpen = false;
@@ -892,6 +900,7 @@
 
     // ---------- catalogus: één soort, vier items per opengeslagen boek ----------
     openCatalog(cat, secKey) {
+      sfx('papierIn');
       catalogState.open = true;
       catalogState.cat = cat;
       catalogState.only = secKey || null;
@@ -907,6 +916,7 @@
       this.renderCatalog();
     },
     closeCatalog() {
+      if (catalogState.open) sfx('papierUit');
       catalogState.open = false;
       // het boekje wordt van tafel geschoven; daarna pas verbergen
       const el = $('catalog');
@@ -1166,6 +1176,7 @@
       }
       $('res-records').classList.add('shown');
       $('res-medals').classList.add('shown');
+      sfx($('res-medals').classList.contains('has') ? 'medaille' : 'fanfare');
       if (this._fullTotal !== this._resTotal) this.animateTotal(this._resTotal, this._fullTotal);
       const btn = $('btn-continue');
       btn.classList.remove('shown');
@@ -1193,6 +1204,7 @@
         steps.forEach((st, i) => {
           const start = t0 + i * (ROW + GAP);
           if (now < start) return;
+          if (!st.sounded) { st.sounded = true; sfx('regel'); }
           st.row.classList.add('shown');
           set(st, ease(Math.min(1, (now - start) / ROW)));
         });
@@ -1225,6 +1237,7 @@
         st.row.querySelector('.res-coins').textContent = `🪙 ${fmt(st.amount)}`;
       }
       $('res-total-row').classList.add('shown');
+      sfx('tel');
       // het totaal telt nog even snel op: de verrassing
       this.animateTotal(0, total);
       $('res-notes').classList.add('shown');
@@ -1253,7 +1266,7 @@
   $('medals').addEventListener('click', (e) => { if (e.target.id === 'medals') KH.ui.closeMedals(); });
   $('btn-market').onclick = () => KH.ui.openMarket();
   $('market-close').onclick = () => KH.ui.closeMarket();
-  $('angle-range').oninput = (e) => { const d = +e.target.value; KH.ui.drawAngle(d); handlers.setRampAngle(d); };
+  $('angle-range').oninput = (e) => { const d = +e.target.value; sfx('hoek'); KH.ui.drawAngle(d); handlers.setRampAngle(d); };
   $('angle-reset').onclick = () => { const d = KH.config.rampAngle; $('angle-range').value = d; KH.ui.drawAngle(d); handlers.setRampAngle(d); };
   $('angle-done').onclick = () => KH.ui.closeAngleDesk();
   $('market').addEventListener('click', (e) => { if (e.target.id === 'market') KH.ui.closeMarket(); });

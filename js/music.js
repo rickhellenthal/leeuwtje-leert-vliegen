@@ -1,4 +1,5 @@
-// Muziek: drie liedjes, live gemaakt met Web Audio (geen geluidsbestanden nodig).
+// Muziek: vier liedjes, live gemaakt met Web Audio (geen geluidsbestanden nodig).
+//  - titel: het thema van Leeuwtje, warm en hoopvol (ook tijdens de intro)
 //  - werkplaats: vrolijk en knus, kalimba, marimba, bongo's en een fluitje
 //  - markt: geheimzinnig in de grot, pizzicato-bas, druppels en een sluipend melodietje
 //  - vlucht: één liedje met vier lagen die erbij komen naarmate Leeuwtje harder gaat
@@ -31,7 +32,7 @@
   }
   const rep = (s, n) => Array(n).fill(s).join(' | ');
 
-  let ctx = null, master, filter, revIn, echoIn, echo, noise;
+  let ctx = null, master, filter, revIn, echoIn, echo, noise, out;
   let muted = localStorage.getItem('kh-muted') === '1';
   const VOLUME = 0.55;
 
@@ -46,6 +47,7 @@
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 4;
     comp.connect(ctx.destination);
+    out = comp; // hier komen ook de geluidseffecten (js/sfx.js) binnen, langs het pauzefilter heen
     filter = ctx.createBiquadFilter(); // gaat dicht in de pauze
     filter.type = 'lowpass'; filter.frequency.value = 18000;
     filter.connect(comp);
@@ -209,6 +211,19 @@
       const hp = filt('bandpass', 6500, 1.2); hp.connect(g);
       noiseSrc(t, t + 0.1).connect(hp);
     },
+    clap(t, f, d, v, out) { // drie snelle tikjes ruis = handklap
+      const bp = filt('bandpass', 1300, 1.2);
+      const g = amp(out); bp.connect(g);
+      g.gain.setValueAtTime(0, t);
+      for (const k of [0, 0.011, 0.022]) { g.gain.setValueAtTime(0.32 * v, t + k); g.gain.exponentialRampToValueAtTime(0.03 * v, t + k + 0.01); }
+      g.gain.setValueAtTime(0.3 * v, t + 0.033); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      noiseSrc(t, t + 0.22).connect(bp);
+    },
+    ohat(t, f, d, v, out) {
+      const g = amp(out); hit(g, t, 0.1 * v, 0.28);
+      const hp = filt('highpass', 7000); hp.connect(g);
+      noiseSrc(t, t + 0.3).connect(hp);
+    },
     crash(t, f, d, v, out) {
       const g = amp(out); hit(g, t, 0.16 * v, 1.6);
       const hp = filt('highpass', 5000); hp.connect(g);
@@ -240,6 +255,40 @@
   const arp = (chords, shape) => chords.map((c) => shape.map((i) => c[i]).join(' ')).join(' | ');
 
   const TRACKS = {
+    // Titelscherm (en de intro): het thema van Leeuwtje, warm en hoopvol in C-groot. Het wijsje is
+    // familie van de vliegmelodie (die staat in a-klein), zodat het spel één herkenbaar deuntje heeft.
+    titel: (() => {
+      const ch = [
+        ['C4', 'E4', 'G4', 'C5'], ['B3', 'D4', 'G4', 'B4'], ['A3', 'C4', 'E4', 'A4'], ['A3', 'C4', 'F4', 'A4'],
+        ['C4', 'E4', 'G4', 'C5'], ['B3', 'D4', 'G4', 'B4'], ['A3', 'C4', 'F4', 'A4'], ['B3', 'D4', 'G4', 'B4'],
+        ['A3', 'C4', 'E4', 'A4'], ['A3', 'C4', 'F4', 'A4'], ['G3', 'C4', 'E4', 'G4'], ['G3', 'B3', 'D4', 'G4'],
+        ['A3', 'C4', 'E4', 'A4'], ['A3', 'C4', 'F4', 'A4'], ['A3', 'D4', 'F4', 'A4'], ['G3', 'B3', 'D4', 'G4'],
+      ];
+      const roots = ['C2', 'G2', 'A2', 'F2', 'C2', 'G2', 'F2', 'G2', 'A2', 'F2', 'C2', 'G2', 'A2', 'F2', 'D2', 'G2'];
+      const fifth = (r) => r.replace(/^([A-G])/, (n) => ({ C: 'G', G: 'D', A: 'E', F: 'C', D: 'A' })[n]).replace(/\d/, (d) => (/^[CD]/.test(r) ? d : +d + 1));
+      return {
+        bpm: 92, bars: 16, echoBeats: 0.75, gain: 0.8,
+        parts: [
+          { inst: 'pad', vol: 1, rev: 0.55, opt: { cutoff: 1500, attack: 0.6 }, pat: ch.map((c) => c.slice(0, 3).join('+')).join(' | ') },
+          { inst: 'bass', vol: 0.85, rev: 0.15, pat: roots.map((r) => `${r} - - - - - ${fifth(r)} - - - - - ${r} - - -`).join(' | ') },
+          { inst: 'kalimba', vol: 0.55, rev: 0.4, echo: 0.15, pat: arp(ch, [0, 1, 2, 1, 3, 2, 1, 2]) },
+          { inst: 'flute', vol: 1.1, rev: 0.5, echo: 0.12, pat: [
+            'C5 - - - E5 - G5 - - - - - F5 - E5 -', 'D5 - - - - - - - B4 - C5 - D5 - - -',
+            'E5 - - - A5 - - - G5 - E5 - C5 - - -', 'D5 - - - - - - - - - - - . . . .',
+            'C5 - - - E5 - G5 - - - - - C6 - B5 -', 'A5 - - - G5 - - - D5 - - - G5 - - -',
+            'A5 - - - G5 - F5 - E5 - - - D5 - - -', 'D5 - - - - - - - - - - - . . . .',
+            'E5 - - - C5 - - - E5 - A5 - - - - -', 'A5 - G5 - F5 - - - C5 - - - - - - -',
+            'G5 - - - E5 - - - G5 - C6 - - - - -', 'B5 - A5 - G5 - - - D5 - - - - - - -',
+            'C6 - - - B5 - A5 - - - E5 - - - - -', 'F5 - - - A5 - - - C6 - - - A5 - - -',
+            'G5 - - - F5 - - - E5 - - - D5 - - -', 'D5 - - - - - - - G5 - - - B4 - - -'].join(' | ') },
+          { inst: 'bell', vol: 0.45, rev: 0.6, echo: 0.3, pat: '_ | _ | _ | _ | _ | _ | _ | _ | E6 . . . | _ | G6 . . . | _ | A6 . . . | _ | B5 . . . | D6 . . .' },
+          { inst: 'shaker', vol: 0.6, pat: 'x . X . x . X . x . X . x . X .' },
+          { inst: 'bongo', vol: 0.7, pitch: 200, rev: 0.2, pat: 'X . . . . . . . . . X . . . . . | X . . . . . . . . . X . . . x .' },
+          { inst: 'kick', vol: 0.45, pat: '_ | _ | _ | _ | _ | _ | _ | _ | ' + rep('X . . . . . . . X . . . . . . .', 8) },
+        ],
+      };
+    })(),
+
     werkplaats: {
       bpm: 100, bars: 16, echoBeats: 0.75,
       parts: [
@@ -321,7 +370,7 @@
           { inst: 'pluck', vol: 0.9, rev: 0.25, echo: 0.15, lv: [0, 1, 0.9, 0.8], tr: 12, pat: arp(ch, [0, 1, 2, 3, 2, 1, 0, 1, 0, 1, 2, 3, 2, 1, 0, 1]) },
           { inst: 'kick', vol: 1, lv: [0, 1, 0, 0], pat: 'X . . . . . . . X . . x . . . .' },
           // niveau 2: snel
-          { inst: 'kick', vol: 1, lv: [0, 0, 1, 1], pat: 'X . . . X . . . X . . . X . . .' },
+          { inst: 'kick', vol: 1, lv: [0, 0, 1, 0], pat: 'X . . . X . . . X . . . X . . .' },
           { inst: 'snare', vol: 1, rev: 0.2, lv: [0, 0, 1, 1], pat: '. . . . X . . . . . . . X . . .' },
           { inst: 'hat', vol: 1, lv: [0, 0, 1, 1], pat: 'x x X x x x X x x x X x x x X x' },
           { inst: 'lead', vol: 1, rev: 0.3, echo: 0.2, lv: [0, 0, 1, 1], pat: lead },
@@ -330,7 +379,13 @@
           { inst: 'pluck', vol: 0.6, rev: 0.3, lv: [0, 0, 0, 1], tr: 24, pat: arp(ch, [3, 2, 1, 2, 3, 2, 1, 2]) },
           { inst: 'crash', vol: 1, rev: 0.3, lv: [0, 0, 0, 1], pat: 'X . . . | _ | _ | _' },
           { inst: 'snare', vol: 0.7, lv: [0, 0, 0, 1], pat: '_ | _ | _ | _ | _ | _ | _ | . . . . . . . . . . . . x x X X' },
-          { inst: 'tom', vol: 0.8, pitch: 140, lv: [0, 0, 0, 1], pat: '_ | _ | _ | x . . x . . x . . . . . . . . . | _ | _ | _ | X . . . . . x . x . x . . . . .' },
+          // extra drums bij raketsnel: drukkere bassdrum, handklap, open hihat, spookslagjes en tom-roffels
+          { inst: 'kick', vol: 1.05, lv: [0, 0, 0, 1], pat: 'X . . x X . . . X . x . X . . x | X . . x X . . . X . x . X . x x' },
+          { inst: 'clap', vol: 1, rev: 0.25, lv: [0, 0, 0, 1], pat: '. . . . X . . . . . . . X . . x' },
+          { inst: 'ohat', vol: 1, lv: [0, 0, 0, 1], pat: '. . X . . . X . . . X . . . X .' },
+          { inst: 'snare', vol: 0.35, lv: [0, 0, 0, 1], pat: '. . . x . x . . . x . . . . . x | . x . . . x . x . . . x . . . .' },
+          { inst: 'shaker', vol: 1.3, lv: [0, 0, 0, 1], pat: 'x x X x x x X x x x X x x x X x' },
+          { inst: 'tom', vol: 0.8, lv: [0, 0, 0, 1], pat: '_ | . . . . . . . . . . . . C4 A3 F3 D3 | _ | . . . . . . . . A3 . F3 . D3 . A2 . | _ | . . . . . . . . . . . . C4 A3 F3 D3 | _ | C4 . A3 . F3 . D3 . C4 C4 A3 A3 F3 F3 D3 D3' },
         ],
       };
     })(),
@@ -431,6 +486,15 @@
     if (document.hidden) ctx.suspend(); else ctx.resume();
   });
 
+  // Voor de geluidseffecten (js/sfx.js): dezelfde audiocontext, uitgang en ruis
+  KH.audio = {
+    get ready() { return !!ctx && !rendering && ctx.state === 'running'; },
+    get ctx() { return ctx; },
+    get out() { return out; },
+    get noise() { return noise; },
+    unlock,
+  };
+
   KH.music = {
     TRACKS,
     get muted() { return muted; },
@@ -455,7 +519,7 @@
     // Testhulp: een liedje (op een snelheidsniveau) offline opnemen, bv. om naar een WAV te schrijven.
     async render(track, lvl = 0, bars = 8) {
       rendering = true;
-      const saved = { ctx, master, filter, revIn, echoIn, echo, noise, level };
+      const saved = { ctx, master, filter, revIn, echoIn, echo, noise, out, level };
       const def = TRACKS[track], secs = (60 / def.bpm) * 4 * bars + 2.5;
       const off = new OfflineAudioContext(2, Math.ceil(secs * 44100), 44100);
       build(off);
@@ -464,7 +528,7 @@
       const tr = start(track);
       for (let i = 0; i < bars; i++) scheduleBar(tr);
       const buf = await off.startRendering();
-      ({ ctx, master, filter, revIn, echoIn, echo, noise, level } = saved);
+      ({ ctx, master, filter, revIn, echoIn, echo, noise, out, level } = saved);
       rendering = false;
       return buf;
     },
@@ -474,6 +538,7 @@
   window.addEventListener('DOMContentLoaded', () => {
     const b = document.createElement('button');
     b.id = 'btn-music';
+    b.className = 'sound-btn';
     b.onclick = (e) => { e.stopPropagation(); unlock(); KH.music.toggle(); b.blur(); };
     document.body.appendChild(b);
     applyMute();

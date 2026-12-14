@@ -1365,10 +1365,12 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 #market .mk-bubble { transition: opacity 0.6s ease, transform 0.6s ease; }
 #market .mk-bubble.hush { opacity: 0; transform: translateY(8px) scale(0.97); pointer-events: none; }
 
-/* Muziek aan/uit (js/music.js), rechtsboven boven alles */
-#btn-music {
-  position: fixed; top: 10px; right: 10px; z-index: 1000;
+/* Muziek en geluidjes aan/uit (js/music.js, js/sfx.js), rechtsboven boven alles */
+.sound-btn {
+  position: fixed; top: 10px; z-index: 1000;
   width: 42px; height: 42px; padding: 0; border-radius: 50%;
   font-size: 20px; line-height: 1; opacity: 0.85;
 }
-#btn-music.off { background: #ddd1b8; opacity: 0.7; }
+#btn-music { right: 10px; }
+#btn-sfx { right: 60px; }
+.sound-btn.off { background: #ddd1b8; opacity: 0.7; }

@@ -1,6 +1,7 @@
 // Spelverloop: titel → winkel → vlucht → uitslag → winkel …
 (function () {
   const C = KH.config;
+  const sfx = (name, arg) => KH.sfx && KH.sfx.play(name, arg); // geluidseffecten (js/sfx.js)
   const renderer = new KH.Renderer(document.getElementById('game'));
   // Het gekozen spel (opslagplek) en of er iets is veranderd sinds de laatste keer opslaan
   let slot = null;
@@ -77,7 +78,9 @@
       toLevel = Math.min(toLevel, m.steps);
       let cost = 0;
       for (let i = lvl; i < toLevel; i++) cost += m.cost(i);
-      if (toLevel <= lvl || save.money < cost) return;
+      if (toLevel <= lvl) return;
+      if (save.money < cost) return sfx('nee');
+      sfx('kopen');
       save.money -= cost;
       save.meters[key] = toLevel;
       refresh();
@@ -85,7 +88,9 @@
     // asExtra: gekocht via het bonusbriefje → meteen in het extra vakje in plaats van als gewone lading
     buyItem(cat, id, asExtra) {
       const it = KH.item(cat, id);
-      if (save.owned[cat].includes(id) || save.money < it.cost) return;
+      if (save.owned[cat].includes(id)) return;
+      if (save.money < it.cost) return sfx('nee');
+      sfx('kopen');
       save.money -= it.cost;
       save.owned[cat].push(id);
       if (asExtra) save.extra[it.kind] = id;
@@ -96,7 +101,9 @@
     buyBonus(id) {
       const b = KH.bonusShop.find((x) => x.id === id);
       const lvl = KH.bonusLevel(save, id);
-      if (!b || lvl >= b.cost.length || save.moon < b.cost[lvl]) return false;
+      if (!b || lvl >= b.cost.length) return false;
+      if (save.moon < b.cost[lvl]) { sfx('nee'); return false; }
+      sfx('maankopen');
       save.moon -= b.cost[lvl];
       save.bonus[id] = lvl + 1;
       refresh();
@@ -112,6 +119,7 @@
     },
     equip(cat, id) {
       if (!save.owned[cat].includes(id)) return;
+      sfx('aantrekken');
       save.equipped[cat] = id;
       // als gewone lading meenemen haalt hem uit een extra vakje (je hebt er maar één van)
       if (cat === 'payload') for (const k of Object.keys(save.extra)) if (save.extra[k] === id) save.extra[k] = null;
@@ -120,6 +128,7 @@
     // extra ladingvakje (Zwarte Markt) vullen of leegmaken (id = null)
     equipExtra(kind, id) {
       if (id && !save.owned.payload.includes(id)) return;
+      sfx(id ? 'aantrekken' : 'uittrekken');
       save.extra[kind] = id;
       if (id && save.equipped.payload === id) save.equipped.payload = KH.catalog.payload.items[0].id;
       refresh();
@@ -129,16 +138,19 @@
   // Klaar? Eerst het vliegplan: welke dag, welke obstakels. Spatie (of de knop) en je gaat.
   function openPlan() {
     state = 'plan';
+    sfx('papierIn');
     KH.ui.renderPlan(save);
     KH.ui.show('plan');
   }
   function backToShop() {
     state = 'shop';
+    sfx('papierUit');
     KH.ui.show('shop');
   }
 
   function launch() {
     state = 'flight';
+    sfx('go');
     KH.ui.hideAll();
     flight = new KH.Flight(save, 'ramp');
     renderer.updateCamera(flight, 0, true);
@@ -148,10 +160,12 @@
   // (dan telt de vlucht niet mee: geen munten, geen dag voorbij).
   function pause() {
     state = 'paused';
+    sfx('pauze');
     KH.input.keys.clear(); // losgelaten toetsen niet blijven vasthouden
     document.getElementById('pause').classList.remove('hidden', 'confirm');
   }
   function resume() {
+    sfx('verder');
     document.getElementById('pause').classList.add('hidden');
     KH.input.keys.clear();
     last = performance.now();
@@ -287,13 +301,13 @@
     }
   });
 
-  // Muziek: vliegen = vliegmuziek (harder = meer lagen), Zwarte Markt open = grotmuziek, verder de werkplaats.
+  // Muziek: titelscherm en intro = titelmuziek, vliegen = vliegmuziek (harder = meer lagen), Zwarte Markt open = grotmuziek, verder de werkplaats.
   // Snelheidsniveaus in getoonde km/u; omlaag pas een stukje onder de grens, zodat het niet heen en weer springt.
   const MUSIC_KMH = [125, 200, 300]; // vaart, snel, raketsnel
   let musicLevel = 0;
   function updateMusic() {
     const flying = state === 'flight' || state === 'paused';
-    let track = 'werkplaats';
+    let track = state === 'title' || state === 'intro' ? 'titel' : 'werkplaats';
     if (flying) track = 'vlucht';
     else if (state === 'shop' && KH.ui.marketOpen) track = 'markt';
     if (flying && flight.phase !== 'idle') { // ook al op de schans: de muziek bouwt op
@@ -302,6 +316,16 @@
       while (musicLevel > 0 && kmh < MUSIC_KMH[musicLevel - 1] * 0.8) musicLevel--;
     } else musicLevel = 0;
     KH.music.update({ track, level: musicLevel, paused: state === 'paused' });
+    // doorlopende geluidjes: wind (harder bij meer vaart), raket, en glijden over de schans of de grond
+    if (state === 'flight' && KH.sfx) {
+      const kmh = KH.kmh(flight.speed);
+      const sliding = (flight.phase === 'ramp' || (flight.onGround && !flight.stuck)) && kmh > 1;
+      KH.sfx.loops({
+        wind: flight.phase === 'air' && !flight.inWater ? 0.2 + 0.8 * Math.min(1, kmh / 200) : 0, // altijd een zuchtje, harder als je snel gaat
+        raket: flight.boosting,
+        glij: sliding ? 0.3 + 0.7 * Math.min(1, kmh / 60) : 0,
+      });
+    } else if (KH.sfx) KH.sfx.loops();
   }
 
   // Hoofdlus: vaste natuurkundestap, tekenen zo vaak als de browser wil.
