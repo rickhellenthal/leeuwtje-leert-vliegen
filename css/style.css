@@ -629,6 +629,15 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 #menu-paper .menu-item.launch { padding: 2px 14px 10px; margin-bottom: 18px; border-width: 3px; }
 #menu-paper .menu-item:not(.launch):not(.minor) { font-size: 26px; transform: rotate(-1deg); }
 #menu-paper .menu-item.minor { font-size: 18px; margin-top: 4px; margin-bottom: 0; border-style: dashed; border-width: 2px; transform: rotate(0.8deg); }
+/* ...en toch: geen vakjes meer, elke knop is een strook over de hele breedte van het papier (rand tot rand),
+   met een dun potloodstreepje ertussen; bij hover kleurt de hele strook */
+#menu-paper .menu-item, #menu-paper .menu-item:hover, #menu-paper .menu-item:active, #menu-paper .menu-item:focus {
+  width: calc(100% + 96px); margin: 0 -26px 0 -70px; padding: 12px 26px 14px 70px;
+  border: 0; border-bottom: 1.5px solid rgba(62,51,40,0.22); border-radius: 0; transform: none; text-align: left;
+}
+#menu-paper .menu-item.launch { padding: 10px 26px 16px 70px; margin-bottom: 0; border-width: 0 0 1.5px; }
+#menu-paper .menu-item:not(.launch):not(.minor) { transform: none; }
+#menu-paper .menu-item.minor { margin-top: 0; margin-bottom: 0; border: 0; transform: none; }
 
 /* ---------- uitslag: papiertje dat rij voor rij optelt ---------- */
 #results { background: rgba(40, 25, 10, 0.25); cursor: pointer; }

@@ -138,3 +138,4 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Duikmedailles verder uit elkaar: de zee is 150 m diep (was 60 m), medailles op 25 / 70 / 140 m (± 145 / 355 km/u recht omlaag; goud alleen met de beste Omega-spullen)
 - [x] Achteruit-medailles makkelijker: zilver 2 km (was 6 km), goud 4 km (was 10 km); brons blijft 1 km
 - [x] Papiergeluid ook bij het uitslagbriefje na een vlucht en bij het uitlegbriefje in de werkplaats (in én uit, niet opnieuw bij elk vakje)
+- [x] Papiertje rechts in de werkplaats: knoppen zonder omlijning, elke knop een strook over de hele breedte van het papier (hover kleurt de hele strook); tekst en icoontjes links uitgelijnd tegen de kantlijn
