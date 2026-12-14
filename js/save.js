@@ -16,6 +16,8 @@ KH.newSave = function () {
     equipped,
     damage: {},          // id van obstakel → opgelopen schade (blijft over dagen heen staan)
     timesBroken: {},     // id van obstakel → hoe vaak gesloopt
+    seen: {},            // id van obstakel → al eens tegengekomen (in de buurt van de wijzer geweest)
+    extra: {},           // extra ladingvakjes (Zwarte Markt): soort ('charm' / 'boom') → id van de lading
     records: { distance: 0, height: 0, speed: 0, duration: 0 },
     milestones: {},      // 'afstand-2' → dag waarop behaald
     medals: {},          // id van medaille → dag waarop behaald
@@ -59,6 +61,8 @@ KH.loadSave = function (slot = 1) {
       records: { ...fresh.records, ...data.records },
       damage: { ...data.damage },
       timesBroken: { ...data.timesBroken },
+      seen: { ...data.seen },
+      extra: { ...data.extra },
       milestones: { ...data.milestones },
       medals: { ...data.medals },
       bonus: { ...data.bonus },
@@ -81,6 +85,20 @@ KH.storeSave = function (save, slot = 1) {
 };
 
 // Helpers
+// Extra lading in een vakje van de Zwarte Markt (gelukspakje of springlading), of null.
+// Alleen als je het vakje hebt, de lading bezit en hem niet al als gewone lading meeneemt.
+KH.extraPayload = (save, kind) => {
+  const slot = KH.extraSlots.find((s) => s.kind === kind);
+  const id = save.extra && save.extra[kind];
+  if (!slot || !id || !KH.hasBonus(save, slot.bonus) || !save.owned.payload.includes(id) || save.equipped.payload === id) return null;
+  const it = KH.catalog.payload.items.find((i) => i.id === id);
+  return it && it.kind === kind ? it : null;
+};
+// Een obstakel heb je 'tegengekomen' zodra de wijzer ernaar verscheen (binnen KH.obstacleNear meter).
+// Oude saves: wie al zo ver vloog, of het obstakel raakte, heeft hem ook gezien.
+KH.obstacleReached = (ob, x) => x >= ob.x - ob.width / 2 - KH.obstacleNear;
+KH.obstacleSeen = (save, ob) => !!((save.seen && save.seen[ob.id]) || (save.timesBroken && save.timesBroken[ob.id]) ||
+  (save.damage && save.damage[ob.id]) || KH.obstacleReached(ob, (save.records && save.records.distance) || 0));
 KH.item = (cat, id) => KH.catalog[cat].items.find((it) => it.id === id) || KH.catalog[cat].items[0];
 KH.gear = (save, cat) => KH.item(cat, save.equipped[cat]);
 KH.meterValue = (save, key) => KH.meters[key].value(save.meters[key]);

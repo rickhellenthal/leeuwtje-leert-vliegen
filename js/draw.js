@@ -1961,18 +1961,26 @@
       const ctx = this.ctx;
       const pad = 16;
       // Alleen de lading; brandstof zit bij de meters rechtsonder, afstand en muntjes zie je pas op de uitslag.
-      const hudY = pad;
+      let hudY = pad;
+      // één regeltje per lading: je gewone lading, en wat er in de extra vakjes van de Zwarte Markt zit
+      const rows = [];
       const pl = f.payload;
-      if (pl.kind === 'drop' || pl.kind === 'trick' || pl.kind === 'boom') {
-        const sec = KH.sectionOf('payload', pl);
+      const label = (it, left) => `${KH.sectionOf('payload', it).icon} ${it.name}: ${it.kind === 'charm' ? 'werkt vanzelf' : `${left}× ${it.kind === 'boom' ? '(bij botsing)' : '(Shift)'}`}`;
+      if (pl.kind === 'drop' || pl.kind === 'trick' || pl.kind === 'boom') rows.push({ text: label(pl, f.payloadLeft), on: f.payloadLeft > 0 });
+      if (f.extraCharm) rows.push({ text: label(f.extraCharm), on: true });
+      if (f.extraBoom) rows.push({ text: label(f.extraBoom, f.extraBoomLeft), on: f.extraBoomLeft > 0 });
+      ctx.font = 'bold 14px system-ui, sans-serif';
+      const w = Math.max(230, ...rows.map((r) => ctx.measureText(r.text).width + 30));
+      for (const r of rows) {
         ctx.fillStyle = 'rgba(40,25,10,0.55)';
-        ctx.font = 'bold 14px system-ui, sans-serif';
-        ctx.beginPath(); ctx.roundRect(pad, hudY, Math.max(230, ctx.measureText(`${sec.icon} ${pl.name}: 0× (bij botsing)`).width + 30), 30, 12); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(pad, hudY, w, 30, 12); ctx.fill();
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = f.payloadLeft > 0 ? '#fff' : '#aaa';
-        ctx.fillText(`${sec.icon} ${pl.name}: ${f.payloadLeft}× ${pl.kind === 'boom' ? '(bij botsing)' : '(Shift)'}`, pad + 12, hudY + 15);
+        ctx.fillStyle = r.on ? '#fff' : '#aaa';
+        ctx.fillText(r.text, pad + 12, hudY + 15);
         ctx.textBaseline = 'alphabetic';
+        hudY += 36;
       }
+      hudY = pad;
 
       // Spiekbril: hoe ver nog tot je afstandsrecord
       const rec = f.save.records.distance;

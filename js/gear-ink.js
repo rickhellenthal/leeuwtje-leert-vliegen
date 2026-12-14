@@ -622,18 +622,22 @@
         if (boosting) {
           for (let i = 0; i < 5; i++) {
             const r = 3 + i * 0.6;
-            shape(ctx, S, ellipsePts(-16 - i * 5 - Math.sin(t * 30 + i) * 2, Math.sin(t * 20 + i * 2) * 3, r, r, 0, 8), 'rgba(230,200,255,0.9)', { lw: 0.8 });
+            shape(ctx, S, ellipsePts(-21 - i * 5 - Math.sin(t * 30 + i) * 2, Math.sin(t * 20 + i * 2) * 3, r, r, 0, 8), 'rgba(230,200,255,0.9)', { lw: 0.8 });
           }
         }
+        // fles omgekeerd: hals en dop wijzen naar achteren, daar spuit de prik uit
+        ctx.save();
+        ctx.scale(-1, 1);
         const body = flat([[-14, -6.5], [6, -6.5], sharp([8, -3]), sharp([15, -3]), sharp([15, 3]), sharp([8, 3]), [6, 6.5], [-14, 6.5]]);
         shape(ctx, S, body, look.color);
         shade(ctx, S, body, 2);
         shine(ctx, S, rrect(-12, -5, 14, 1.6, 0.8));
         shape(ctx, S, rrect(-9, -3, 11, 6, 1), '#fff', { lw: 0.8 });
-        ctx.fillStyle = look.color; ctx.font = 'bold 4.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        shape(ctx, S, rrect(15, -2.5, 3, 5, 1), '#c9a070', { lw: 0.9 }); // dop
+        ctx.restore();
+        ctx.fillStyle = look.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.font = `bold ${look.label ? 3.4 : 4.5}px sans-serif`;
-        ctx.fillText(look.label || 'BB', -3.5, 0.3);
-        shape(ctx, S, rrect(15, -2.5, 3, 5, 1), '#c9a070', { lw: 0.9 }); // kurk
+        ctx.fillText(look.label || 'BB', 3.5, 0.3);
         break;
       }
       case 'kettle': { // fluitketel: stoom uit de tuit (naar achteren)

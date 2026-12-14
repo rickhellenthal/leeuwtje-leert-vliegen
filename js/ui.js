@@ -333,7 +333,39 @@
         box.onclick = () => this.openCatalog(cat);
         slots.appendChild(box);
       }
+      this.renderBonusPaper(save);
       if (catalogState.open) this.renderCatalog();
+    },
+
+    // Briefje onder de werkplaats: de extra ladingvakjes van de Zwarte Markt (alleen als je er een hebt)
+    renderBonusPaper(save) {
+      const el = $('bonus-paper');
+      const slots = KH.extraSlots.filter((s) => KH.hasBonus(save, s.bonus));
+      el.classList.toggle('hidden', !slots.length);
+      if (!slots.length) return;
+      el.innerHTML = '<b class="bonus-title hand">🎒 Bonusuitrusting</b>';
+      for (const s of slots) {
+        const it = KH.extraPayload(save, s.kind);
+        const sec = KH.catalog.payload.sections.find((x) => x.key === s.kind);
+        const row = document.createElement('button');
+        row.className = 'bonus-slot' + (it ? '' : ' empty');
+        row.innerHTML = (it ? `<canvas class="item-pic slot-pic bonus-pic" data-cat="payload" data-id="${it.id}"></canvas>` : `<span class="bonus-pic bonus-none">${sec.icon}</span>`)
+          + `<span><small>${s.label}</small><b>${it ? it.name : 'Nog niks gekozen'}</b></span>`;
+        row.title = 'Klik om in de catalogus te kiezen';
+        row.onclick = () => this.openCatalog('payload', s.kind);
+        el.appendChild(row);
+      }
+      this.placeBonusPaper();
+      requestAnimationFrame(() => this.placeBonusPaper()); // na het opbouwen van de werkplaats nog eens
+      if (!this._bonusResize) { this._bonusResize = true; addEventListener('resize', () => this.placeBonusPaper()); }
+    },
+    // het briefje steekt onder de onderrand van het grote papier uit, rechts
+    placeBonusPaper() {
+      const el = $('bonus-paper'), panel = document.querySelector('.shop-panel');
+      if (!panel || el.classList.contains('hidden')) return;
+      const r = panel.getBoundingClientRect();
+      el.style.left = `${r.left + r.width * 0.3}px`;
+      el.style.top = `${r.bottom - 12}px`;
     },
 
     // Rekensom rechtsboven: geld − prijs = wat overblijft
@@ -574,8 +606,8 @@
       // [maat, scheefstand in graden, ruimte ervóór (deel van de vrije ruimte op de plank)]: zo staat niets netjes in een rijtje
       const look = { geluk: [0.8, -12, 0.6], vacht: [1.05, 4, 2.2], stroomlijn: [0.6, -6, 0.5], tank: [1.25, 0, 1.6],
         magneet: [0.95, 14, 1.3], kop: [1.05, -4, 0.4], honing: [0.95, 6, 0.8], peper: [0.75, -18, 1.4], staart: [0.85, 0, 0.7],
-        schanshoek: [1.6, 0, 2.4], info: [0.8, 8, 0.9] };
-      const after = { kop: 0.4, info: 1.1 }; // ruimte achter het laatste spul op de plank
+        schanshoek: [1.6, 0, 2.4], info: [0.8, 8, 0.9], extrageluk: [0.85, -8, 0.7], extraknal: [0.95, 10, 0.8] };
+      const after = { honing: 0.4, extraknal: 1.1 }; // ruimte achter het laatste spul op de plank
       // balk boven de kast: altijd je maanmunten; bij aanwijzen de rekensom  maanmunten − prijs = over
       const bar = $('mk-pricebar');
       const have = save.moon || 0;
@@ -723,21 +755,23 @@
       list.innerHTML = '';
       for (const ob of KH.obstacles) {
         const times = (save.timesBroken && save.timesBroken[ob.id]) || 0;
+        const seen = KH.obstacleSeen(save, ob); // nog nooit tegengekomen: zwart bolletje en ???
         const li = document.createElement('li');
-        li.className = times ? 'done' : '';
-        li.appendChild(KH.obstacleIcon(ob, 56));
-        li.insertAdjacentHTML('beforeend', `<b class="plan-ob hand">${ob.name}</b>
+        li.className = times ? 'done' : seen ? '' : 'unknown';
+        li.appendChild(KH.obstacleIcon(ob, 46));
+        li.insertAdjacentHTML('beforeend', `<b class="plan-ob hand">${seen ? ob.name : '???'}</b>
           <span class="plan-note">${times ? `al ${times}× gesloopt` : ''}</span>`);
         list.appendChild(li);
       }
     },
 
     // ---------- catalogus: één soort, vier items per opengeslagen boek ----------
-    openCatalog(cat) {
+    openCatalog(cat, secKey) {
       catalogState.open = true;
       catalogState.cat = cat;
       const eq = currentSave.equipped[cat];
-      catalogState.page = Math.max(0, spreadsOf(cat).findIndex((sp) => sp.cells.some((it) => it && it.id === eq)));
+      catalogState.page = Math.max(0, secKey ? spreadsOf(cat).findIndex((sp) => sp.sec.key === secKey)
+        : spreadsOf(cat).findIndex((sp) => sp.cells.some((it) => it && it.id === eq)));
       // het boekje wordt op tafel gegooid (animatie opnieuw starten)
       $('hint-paper').classList.remove('show');
       const el = $('catalog');
@@ -868,6 +902,18 @@
         btn.disabled = save.money < it.cost;
         btn.onclick = () => handlers.buyItem(cat, it.id);
         foot.appendChild(btn);
+      }
+      // extra vakje van de Zwarte Markt (Geluksvakje / Knalriem): deze lading daar in stoppen
+      const slot = cat === 'payload' && KH.extraSlots.find((s) => s.kind === it.kind && KH.hasBonus(save, s.bonus));
+      if (slot && owned) {
+        const inExtra = save.extra[it.kind] === it.id;
+        const xb = document.createElement('button');
+        xb.className = 'extra-btn' + (inExtra ? ' on' : '');
+        xb.textContent = inExtra ? '✔ Extra vakje' : `${KH.sectionOf(cat, it).icon} Als extra`;
+        xb.title = inExtra ? 'Zit in je extra vakje (klik om eruit te halen)' : `In je ${slot.label.toLowerCase()}-vakje stoppen, naast je gewone lading`;
+        xb.onclick = () => handlers.equipExtra(it.kind, inExtra ? null : it.id);
+        foot.appendChild(xb);
+        if (inExtra) card.classList.add('is-extra');
       }
       body.appendChild(foot);
       if (!owned && save.money < it.cost) {

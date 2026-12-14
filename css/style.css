@@ -981,8 +981,9 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .sec-desc .sec-note { font-size: 15px; padding: 8px 10px; border-left: 4px solid var(--kc); background: rgba(122,90,42,0.08); }
 
 /* ---------- vliegplan: papiertje op tafel vóór de vlucht ---------- */
-#plan { align-items: center; padding-top: 0; }
-.plan-paper { position: relative; width: min(640px, calc(100vw - 140px)); max-height: calc(100vh - 40px); overflow-y: auto; padding: 22px 30px 26px 70px; transform: rotate(0.8deg); }
+#plan { align-items: center; padding-top: 0; gap: 34px; }
+/* compact genoeg om niet te scrollen; alleen op een klein scherm schuift het papier */
+.plan-paper { position: relative; width: min(600px, calc(100vw - 320px)); max-height: calc(100vh - 40px); overflow-y: auto; padding: 18px 30px 18px 70px; transform: rotate(0.8deg); }
 .plan-paper::before {
   content: ''; position: absolute; top: -12px; left: 50%; width: 120px; height: 28px; transform: translateX(-50%) rotate(-2deg);
   background: rgba(240,230,190,0.75); box-shadow: 0 1px 3px rgba(0,0,0,0.2);
@@ -1009,11 +1010,11 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .plan-list li.done .plan-note span { color: #2d6a1a; }
 .ob-icon { display: block; }
 .plan-go, .plan-go:hover:not(:disabled), .plan-go:active:not(:disabled) {
-  display: block; margin: 18px auto 0; padding: 8px 30px; font-size: 26px; font-weight: bold; color: #3a2414;
+  display: block; flex: none; margin: 0; padding: 14px 30px; font-size: 30px; font-weight: bold; color: #3a2414;
   background: #f5c03b; border: 0; border-radius: 3px; box-shadow: 0 5px 10px rgba(0,0,0,0.3); transform: rotate(-1.5deg);
 }
 .plan-go:hover:not(:disabled) { background: #ffd35a; transform: rotate(-0.5deg) translateY(-2px); }
-.plan-go small { font-size: 15px; font-weight: normal; }
+.plan-go small { display: block; font-size: 15px; font-weight: normal; }
 .plan-back, .plan-back:hover:not(:disabled), .plan-back:active:not(:disabled) { left: 22px; right: auto; top: 18px; transform: rotate(-4deg); }
 .plan-back:hover:not(:disabled) { transform: rotate(-2deg) translateY(-3px); }
 
@@ -1033,7 +1034,11 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 @keyframes mk-cabinet-out { from { transform: none; } to { transform: translateY(24px) scale(0.97); } }
 
 /* vliegplan: alleen plaatje, naam en hoe vaak gesloopt; geen randjes */
-.plan-list li { grid-template-columns: 56px 1fr auto; border: 0; padding: 4px 6px; transform: none !important; }
+.plan-list { gap: 0; }
+.plan-list li { grid-template-columns: 46px 1fr auto; border: 0; padding: 2px 6px; transform: none !important; }
+/* nog nooit tegengekomen: alleen een zwart bolletje */
+.plan-list li.unknown .ob-icon { filter: brightness(0); opacity: 0.85; }
+.plan-list li.unknown .plan-ob { color: #7a6a58; letter-spacing: 2px; }
 .plan-ob { font-size: 24px; color: #2e261e; position: relative; justify-self: start; }
 .plan-list li.done .plan-ob::after {
   content: ''; position: absolute; left: -4px; right: -6px; top: 52%; height: 3px; background: #c22a1c; border-radius: 2px; transform: rotate(-3deg);
@@ -1122,3 +1127,33 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 @keyframes pb-in { from { opacity: 0; } }
 /* "van jou" vult het lege stuk waar anders de som staat, ruim van de rand af */
 .mk-pricebar.owned .pb-foot { grid-row: 3 / 6; align-self: center; padding: 0 6px; font-size: 15px; line-height: 1.3; }
+
+/* vliegplan op een smal scherm: knop onder het papier */
+@media (max-width: 760px) {
+  #plan { flex-direction: column; gap: 14px; }
+  .plan-paper { width: calc(100vw - 40px); max-height: calc(100vh - 130px); }
+}
+
+/* ---------- briefje onder de werkplaats: bonusuitrusting (extra ladingvakjes van de Zwarte Markt) ---------- */
+.shop-panel.paper { z-index: 1; }
+.bonus-paper {
+  position: fixed; z-index: 0; display: flex; align-items: center; gap: 10px;
+  padding: 18px 16px 10px 20px; transform: rotate(1.4deg); transform-origin: top left;
+}
+.bonus-paper.hidden { display: none; }
+.bonus-title { font-size: 19px; white-space: nowrap; margin-right: 2px; }
+.bonus-slot {
+  display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; font: inherit; text-align: left; cursor: pointer;
+  background: #fbf3e2; border: 2px solid #6b5a48; border-radius: 6px; transition: background 0.12s, transform 0.12s;
+}
+.bonus-slot:hover { background: #fff3d6; transform: translateY(-1px); }
+.bonus-slot.empty { border-style: dashed; border-color: #b9a283; background: transparent; }
+.bonus-slot small { display: block; white-space: nowrap; font-size: 11px; font-weight: bold; color: #8a6a3a; text-transform: uppercase; letter-spacing: 1px; }
+.bonus-slot b { font-size: 15px; white-space: nowrap; }
+.bonus-slot.empty b { color: #8a7a68; font-weight: normal; font-style: italic; }
+.bonus-pic { width: 54px; height: 42px; flex: none; }
+.bonus-none { display: grid; place-items: center; font-size: 22px; opacity: 0.45; filter: grayscale(1); }
+/* knopje in de catalogus: lading in het extra vakje stoppen */
+.item-foot .extra-btn { background: #e9f3dc; border-color: #5d8a3a; font-size: 13px; padding: 3px 8px; }
+.item-foot .extra-btn.on { background: #7aa860; color: #fff; }
+.item-card.is-extra { box-shadow: inset 0 0 0 3px rgba(122,168,96,0.55); }

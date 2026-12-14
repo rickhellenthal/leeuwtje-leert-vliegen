@@ -76,6 +76,10 @@
       this.topSpeed = (this.wings.top || 100) / (3.6 * C.speedShown);
       this.rocket = KH.gear(save, 'rocket');
       this.payload = KH.gear(save, 'payload');
+      // extra vakjes van de Zwarte Markt: een gelukspakje dat vanzelf werkt en een springlading die vanzelf afgaat
+      this.extraCharm = KH.extraPayload(save, 'charm');
+      this.extraBoom = KH.extraPayload(save, 'boom');
+      this.extraBoomLeft = this.extraBoom ? this.extraBoom.count || 0 : 0;
       this.looks = KH.looks(save);
       // Zwarte-Markt-upgrades (permanent)
       const B = (id) => KH.bonusPct(save, id); // 0 / 0,05 / 0,10 / 0,15
@@ -125,10 +129,14 @@
     // Afgeworpen lading maakt hem weer lichter.
     get mass() {
       const p = this.payload;
-      if (!p.weight) return 1;
-      const share = p.kind === 'drop' || p.kind === 'boom' ? this.payloadLeft / p.count : 1;
-      return 1 + p.weight * share;
+      let m = 1;
+      if (p.weight) m += p.weight * (p.kind === 'drop' || p.kind === 'boom' ? this.payloadLeft / p.count : 1);
+      if (this.extraCharm) m += this.extraCharm.weight || 0;
+      if (this.extraBoom) m += (this.extraBoom.weight || 0) * (this.extraBoomLeft / this.extraBoom.count);
+      return m;
     }
+    // werkt dit gelukspakje-effect (gewone lading of het extra vakje)?
+    hasCharm(fx) { return this.payload.effect === fx || (!!this.extraCharm && this.extraCharm.effect === fx); }
 
     // Zet Leeuwtje op de schans op afstand s; zijn middelpunt ligt R boven de baan (loodrecht).
     placeOnRamp(s) {
@@ -219,8 +227,7 @@
 
       let ax = 0, ay = -g;
       // gelukspakjes die de hele vlucht werken
-      const fx = this.payload.effect;
-      if (fx === 'float') ay *= 0.9;                               // gouden veer: valt minder hard
+      if (this.hasCharm('float')) ay *= 0.9;                               // gouden veer: valt minder hard
       // turbosnoepje: een paar tellen een flinke duw vooruit
       if (this.turboT > 0) {
         this.turboT -= dt;
@@ -588,9 +595,11 @@
           const hitY = side === 'top' ? ob.height : this.y;
           let dmg = Math.round(KH.impactDamage(this.speed) * (1 + this.bonus.kop));
           // springlading: er gaat er één af en dat geeft een flinke extra klap
-          if (this.payload.kind === 'boom' && this.payloadLeft > 0) {
-            this.payloadLeft--;
-            dmg += Math.round(this.payload.blast * (1 + this.bonus.kop));
+          // (eerst de gewone lading, daarna die uit de Knalriem)
+          const boom = this.payload.kind === 'boom' && this.payloadLeft > 0 ? this.payload : this.extraBoomLeft > 0 ? this.extraBoom : null;
+          if (boom) {
+            if (boom === this.payload) this.payloadLeft--; else this.extraBoomLeft--;
+            dmg += Math.round(boom.blast * (1 + this.bonus.kop));
             this.spawnBlast(hitX, hitY);
             this.messages.push({ text: 'KABOEM!', life: 1.4, big: true });
           }
@@ -625,7 +634,7 @@
         const x0 = this.generatedTo;
         const chunk = 60;
         const maxH = Math.min(450, 14 + x0 * 0.12);
-        const lucky = this.payload.effect === 'luck'; // klavertje vier: meer en grotere rijtjes munten
+        const lucky = this.hasCharm('luck'); // klavertje vier: meer en grotere rijtjes munten
         if (Math.random() < (lucky ? 0.95 : 0.65)) {
           const h = rand(3, maxH);
           const n = 5 + Math.floor(Math.random() * 4) + (lucky ? 3 : 0);
@@ -635,9 +644,8 @@
             this.pickups.push({ type: 'coin', x: cx + t * 22, y: h + (0.25 - t * t) * 12, taken: false });
           }
         }
-        const fx = this.payload.effect;
-        if (Math.random() < (fx === 'balloons' ? 0.32 : 0.18)) this.pickups.push({ type: 'balloon', x: x0 + rand(0, chunk), y: rand(4, maxH), taken: false, hue: Math.floor(rand(0, 360)) });
-        if (x0 > 80 && Math.random() < (fx === 'birds' ? 0.34 : 0.12)) this.pickups.push({ type: 'birds', x: x0 + rand(0, chunk), y: rand(6, maxH), taken: false });
+        if (Math.random() < (this.hasCharm('balloons') ? 0.32 : 0.18)) this.pickups.push({ type: 'balloon', x: x0 + rand(0, chunk), y: rand(4, maxH), taken: false, hue: Math.floor(rand(0, 360)) });
+        if (x0 > 80 && Math.random() < (this.hasCharm('birds') ? 0.34 : 0.12)) this.pickups.push({ type: 'birds', x: x0 + rand(0, chunk), y: rand(6, maxH), taken: false });
         this.generatedTo += chunk;
       }
       if (this.pickups.length > 400) this.pickups = this.pickups.filter((p) => p.x > this.x - 200);
@@ -655,7 +663,7 @@
           this.spawnSparkle(p.x, p.y, '#ffd23f', 6);
         } else if (p.type === 'balloon') {
           this.stats.balloons++;
-          this.vy = Math.max(this.vy, 0) + (this.payload.effect === 'balloons' ? 26 : 16);
+          this.vy = Math.max(this.vy, 0) + (this.hasCharm('balloons') ? 26 : 16);
           this.spawnSparkle(p.x, p.y, `hsl(${p.hue},80%,60%)`, 12);
           this.messages.push({ text: 'Plop! Omhoog!', life: 1.2 });
         } else if (p.type === 'birds') {
@@ -777,7 +785,7 @@
         { label: 'Hoogte', value: height, unit: 'm', key: 'height', amount: Math.floor(height * P.height) },
         { label: 'Vluchtduur', value: Math.floor(s.airTime), unit: 's', key: 'duration', amount: 0 },
         { label: 'Topsnelheid', value: kmh, unit: 'km/u', key: 'speed', amount: Math.floor(kmh * P.speed) },
-        { label: 'Muntjes', value: s.coins, unit: '', key: 'coins', amount: s.coins * C.coinValue * (this.payload.effect === 'coins' ? 2 : 1) },
+        { label: 'Muntjes', value: s.coins, unit: '', key: 'coins', amount: s.coins * C.coinValue * (this.hasCharm('coins') ? 2 : 1) },
       ];
       if (s.payloadCoins > 0) lines.push({ label: 'Afgeworpen lading', amount: s.payloadCoins });
       for (const id of s.broken) {

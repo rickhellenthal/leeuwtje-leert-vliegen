@@ -91,6 +91,15 @@
     equip(cat, id) {
       if (!save.owned[cat].includes(id)) return;
       save.equipped[cat] = id;
+      // als gewone lading meenemen haalt hem uit een extra vakje (je hebt er maar één van)
+      if (cat === 'payload') for (const k of Object.keys(save.extra)) if (save.extra[k] === id) save.extra[k] = null;
+      refresh();
+    },
+    // extra ladingvakje (Zwarte Markt) vullen of leegmaken (id = null)
+    equipExtra(kind, id) {
+      if (id && !save.owned.payload.includes(id)) return;
+      save.extra[kind] = id;
+      if (id && save.equipped.payload === id) save.equipped.payload = KH.catalog.payload.items[0].id;
       refresh();
     },
   });
@@ -128,6 +137,7 @@
     check('speed', flight.stats.maxSpeed, `snelheid ${res.kmh} km/u`);
     // Schade blijft staan over de dagen heen. Gesloopt? Dan staat er morgen een nieuwe (heel).
     for (const ob of KH.obstacles) {
+      if (KH.obstacleReached(ob, flight.stats.maxX || 0)) save.seen[ob.id] = 1; // tegengekomen: voortaan op het vliegplan
       if (flight.stats.broken.includes(ob.id)) {
         save.damage[ob.id] = 0;
         save.timesBroken[ob.id] = (save.timesBroken[ob.id] || 0) + 1;

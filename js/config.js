@@ -196,8 +196,8 @@ KH.catalog = {
         desc: 'Een reuzenpotlood, vlijmscherp geslepen. Met een raket erbij ben je niet te houden.', look: { type: 'glider', shape: 'pencil', dart: true, skin: 'pencil', len: 62, color: '#ffd23f', dark: '#c98a10', tail: true } },
       { id: 'havik', kind: 'speed', name: 'Zwaard', cost: 6000, lift: 0.015, drag: -0.0011, top: 250,
         desc: 'Een glimmend zwaard met een gouden gevest. Snijdt door de wind.', look: { type: 'glider', shape: 'sword', dart: true, skin: 'sword', len: 66, color: '#d8dee4', dark: '#8d99a6', light: '#f5c03b', tail: true } },
-      { id: 'gierzwaluw', kind: 'speed', name: 'Boemerang', cost: 10000, lift: 0.016, drag: -0.0012, top: 300,
-        desc: 'Een scherpe V van zwart koolstof met een vlammenstreep en gloeiende punten. Zoeft door de lucht en komt altijd terug.', look: { type: 'glider', shape: 'boomerang', dart: true, skin: 'boomerang', len: 70, color: '#2a2a30', dark: '#141418', light: '#ff7a1a', c2: '#ffd23f', tail: true, frame: '#3a3a40' } },
+      { id: 'gierzwaluw', kind: 'speed', name: 'Schaduwschicht', cost: 10000, lift: 0.016, drag: -0.0012, top: 300,
+        desc: 'Een pikzwarte pijlpunt met een vlammenstreep en gloeiende punten. Je ziet hem alleen nog als een flits voorbij schieten.', look: { type: 'glider', shape: 'boomerang', dart: true, skin: 'boomerang', len: 70, color: '#2a2a30', dark: '#141418', light: '#ff7a1a', c2: '#ffd23f', tail: true, frame: '#3a3a40' } },
       { id: 'slechtvalk', kind: 'speed', name: 'Straaljager', cost: 20000, lift: 0.017, drag: -0.0013, top: 360,
         desc: 'Een echte straaljager met een cockpit. Sneller kan niet.', look: { type: 'glider', shape: 'jet', dart: true, skin: 'jet', len: 74, color: '#4a5a78', dark: '#26304a', light: '#f2efe6', c2: '#d7362b', tail: true, frame: '#5d6670' } },
     ],
@@ -356,8 +356,8 @@ KH.catalogOrder = ['sled', 'wings', 'rocket', 'payload'];
 // Kapot = bonus en je vliegt erdoorheen. De volgende dag staat er weer een nieuwe.
 // Je kunt er ook gewoon overheen vliegen.
 KH.obstacles = [
-  { id: 'baobab', name: 'Reuzenbaobab', x: 600, height: 45, width: 22, hp: 500, bonus: 250 },
-  { id: 'termiet', name: 'Termietenheuvel', x: 1300, height: 30, width: 16, hp: 1000, bonus: 500 },
+  { id: 'termiet', name: 'Termietenheuvel', x: 600, height: 30, width: 16, hp: 500, bonus: 250 },
+  { id: 'baobab', name: 'Reuzenbaobab', x: 1300, height: 45, width: 22, hp: 1000, bonus: 500 },
   { id: 'rotsmuur', name: 'Rotsmuur', x: 2200, height: 110, width: 40, hp: 2500, bonus: 1200 },
   { id: 'palm', name: 'Reuzenpalm', x: 3600, height: 80, width: 14, hp: 4000, bonus: 2000 },
   { id: 'vuurtoren', name: 'Vuurtoren', x: 5500, height: 160, width: 26, hp: 8000, bonus: 4000 },
@@ -385,7 +385,7 @@ KH.quakes = [
   { kmh: 110, text: 'MEGA-AARDBEVING!' },
 ];
 // Schade bij een botsing groeit met het kwadraat van de (getoonde) snelheid: twee keer zo hard = vier keer zoveel schade.
-// Met damageAt100 schade op 100 km/u sloop je de Reuzenbaobab (500) vanaf ± 150 km/u in één klap.
+// Met damageAt100 schade op 100 km/u sloop je de Termietenheuvel (500) vanaf ± 150 km/u in één klap.
 KH.damageAt100 = 230;
 KH.impactDamage = (v) => KH.damageAt100 * (KH.kmh(v) / 100) ** 2;
 // Snelheid (m/s) → getoonde km/u
@@ -461,7 +461,16 @@ KH.bonusShop = [
   { id: 'info', kind: 'unlock', icon: '🔍', name: 'Spiekbril', cost: [2],
     desc: 'Laat stiekeme weetjes zien tijdens het vliegen: hoe vaak je een obstakel al gesloopt hebt, hoe ver het nog is tot je record, de levenspunten van een obstakel en hoeveel procent brandstof je nog hebt.',
     owned: 'Je ziet nu alle weetjes tijdens het vliegen.' },
+  // Extra vakjes: naast je gewone lading (die je met Shift gebruikt) nog iets dat vanzelf werkt
+  { id: 'extrageluk', kind: 'unlock', icon: '🍀', name: 'Geluksvakje', cost: [3],
+    desc: 'Een geheim vakje in je rugzak: naast je gewone lading neem je voortaan ook altijd een gelukspakje mee.',
+    owned: 'Kies je extra gelukspakje op het briefje onder je werkplaats.' },
+  { id: 'extraknal', kind: 'unlock', icon: '💣', name: 'Knalriem', cost: [3],
+    desc: 'Een riem om je buik voor een springlading: naast je gewone lading neem je voortaan ook altijd een springlading mee.',
+    owned: 'Kies je extra springlading op het briefje onder je werkplaats.' },
 ];
+// Welk Zwarte-Markt-spul geeft welk extra ladingvakje (soort lading → id van het spul)
+KH.extraSlots = [{ kind: 'charm', bonus: 'extrageluk', label: 'Extra gelukspakje' }, { kind: 'boom', bonus: 'extraknal', label: 'Extra springlading' }];
 // Schanshoek met de Schansvijl: tussen deze grenzen (graden); zonder vijl geldt config.rampAngle.
 KH.rampAngleRange = [12, 45];
 KH.bonusLevel = (save, id) => (save.bonus && save.bonus[id]) || 0;
