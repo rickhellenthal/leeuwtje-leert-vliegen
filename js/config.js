@@ -556,8 +556,8 @@ KH.bonusShop = [
   { id: 'peper', icon: '🌶️', name: 'Vuurpeper', desc: 'Eén hapje en je raket spuwt vuur: hij duwt harder.', what: 'raketkracht', sign: '+', cost: [200, 300, 450] },
   { id: 'staart', icon: '🌀', name: 'Kronkelstaart', desc: 'Een getrainde staart: je kantelt sneller in de lucht.', what: 'draaisnelheid', sign: '+', cost: [100, 150, 200] },
   // Eenmalige spullen (kind: 'unlock'): één keer kopen, daarna van jou.
-  { id: 'schanshoek', kind: 'unlock', icon: '📐', name: 'Schansvijl', cost: [250],
-    desc: 'Vijl het laatste stukje van de schans bij: zelf kiezen hoe schuin je eraf schiet.',
+  { id: 'schanshoek', kind: 'unlock', icon: '📐', name: 'Schansmachine', cost: [250],
+    desc: 'Een machine met een slinger onder het laatste stukje van je schans: zelf kiezen hoe schuin je eraf schiet. Omhoog, recht vooruit, of zelfs omlaag.',
     owned: 'Klik erop om de hoek van je schans aan te passen.' },
   { id: 'info', kind: 'unlock', icon: '🔍', name: 'Spiekbril', cost: [150],
     desc: 'Laat stiekeme weetjes zien tijdens het vliegen: hoe vaak je een obstakel al gesloopt hebt, hoe ver het nog is tot je record, de levenspunten van een obstakel en hoeveel procent brandstof je nog hebt.',
@@ -576,11 +576,13 @@ KH.bonusShop = [
 ];
 // Welk Zwarte-Markt-spul geeft welk extra ladingvakje (soort lading → id van het spul)
 KH.extraSlots = [{ kind: 'charm', bonus: 'extrageluk', label: 'Extra gelukspakje' }, { kind: 'boom', bonus: 'extraknal', label: 'Extra springlading' }];
-// Schanshoek met de Schansvijl: tussen deze grenzen (graden); zonder vijl geldt config.rampAngle.
-KH.rampAngleRange = [12, 45];
+// Schanshoek met de Schansmachine: tussen deze grenzen (graden; negatief = de rand wijst omlaag).
+// Zonder machine geldt config.rampAngle.
+KH.rampAngleRange = [-25, 75];
 KH.bonusLevel = (save, id) => (save.bonus && save.bonus[id]) || 0;
 // effect als fractie: 0, 0.05, 0.10 of 0.15
 KH.bonusPct = (save, id) => KH.bonusSteps[Math.min(3, KH.bonusLevel(save, id))] / 100;
 KH.hasBonus = (save, id) => KH.bonusLevel(save, id) > 0;
-// Hoek van de schansrand (graden): eigen keuze als je de Schansvijl hebt, anders de standaard.
-KH.rampAngleOf = (save) => (KH.hasBonus(save, 'schanshoek') && save.rampAngle ? save.rampAngle : KH.config.rampAngle);
+// Hoek van de schansrand (graden): eigen keuze als je de Schansmachine hebt, anders de standaard.
+// (0° is ook een keuze: recht vooruit. Geen eigen keuze = null.)
+KH.rampAngleOf = (save) => (KH.hasBonus(save, 'schanshoek') && typeof save.rampAngle === 'number' ? save.rampAngle : KH.config.rampAngle);

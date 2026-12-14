@@ -14,8 +14,12 @@
   function buildRamp(H, L, angleDeg = C.rampAngle) {
     const a = (angleDeg * Math.PI) / 180;   // afzethoek van het schansje aan het eind
     const r = Math.min(C.rampKneeRadius, H * 0.45); // straal van de bocht onderaan de wand
-    const base = C.rampBase;                   // hoogte van de bovenkant van het blok
     const run = L * C.rampRunShare;            // lengte van de kom
+    // Wijst de rand omlaag (Schansmachine), dan zakt de kom naar het eind toe: het blok komt dan zoveel
+    // hoger te liggen dat de rand nog minstens 3 m boven de grond zit.
+    let sink = 0, sy = 0;
+    for (let i = 1, n = 200; i <= n; i++) { sy += Math.sin(a * Math.pow((i - 0.5) / n, C.rampCurl)) * (run / n); sink = Math.min(sink, sy); }
+    const base = Math.max(C.rampBase, 3 - sink);  // hoogte van de bovenkant van het blok
     const step = 0.5;
     const points = [];
     let length = 0;

@@ -248,7 +248,7 @@
         <text x="58" y="76" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="bold" font-size="44" fill="#38f2ff" stroke="none" transform="rotate(-4 58 62)">Ω</text>
         <path d="M40 90 L78 87" stroke="#ff3ad8" stroke-width="2"/>
       </g></svg>`,
-    // Schansvijl: een schansmachine. Een metalen schansje op een scharnier, een draaispindel eronder,
+    // Schansmachine: een metalen schansje op een scharnier, een draaispindel eronder,
     // een groot tandwiel met een slinger en een schaalboogje dat de hoek aangeeft.
     schanshoek: `<svg viewBox="0 0 170 120" class="mk-art-svg">
       <g stroke="${INKC}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
@@ -268,6 +268,25 @@
         <rect x="153" y="50" width="11" height="17" rx="5" fill="#d7362b"/>
         <path d="M44 26 L60 26 L60 40 L44 40 Z" fill="#fbf3dc"/><path d="M47 37 L57 29 M47 37 L57 37" stroke-width="2"/>
         <path d="M52 40 L52 56 M52 56 L70 76" stroke-width="2" stroke-dasharray="3 4" opacity="0.6"/>
+      </g></svg>`,
+    // Knalriem: een leren riem in een boog, met een koperen gesp en drie staven dynamiet in lusjes
+    extraknal: `<svg viewBox="0 0 160 100" class="mk-art-svg">
+      <g stroke="${INKC}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M6 40 Q80 74 154 40 L154 58 Q80 92 6 58 Z" fill="#8a5428"/>
+        <path d="M10 46 Q80 79 150 46" fill="none" stroke="#c98a4a" stroke-width="1.6" stroke-dasharray="4 4"/>
+        <path d="M10 54 Q80 87 150 54" fill="none" stroke="#5e3416" stroke-width="1.6" stroke-dasharray="4 4"/>
+        <path d="M142 44 L158 38 L158 50 L144 56 Z" fill="#6e4020"/>
+        <circle cx="150" cy="47" r="1.8" fill="${INKC}"/>
+        ${[[30, -11], [56, -5], [128, 10]].map(([x, r]) => `<g transform="rotate(${r} ${x} 60)">
+          <path d="M${x} 32 Q${x + 4} 22 ${x + 10} 20" fill="none" stroke-width="2"/>
+          <path d="M${x + 9} 16 l2 4 4 1 -3 3 1 4 -4 -2 -4 2 1 -4 -3 -3 4 -1z" fill="#ffd35a" stroke-width="1.2"/>
+          <rect x="${x - 7}" y="32" width="14" height="40" rx="4" fill="#c8322a"/>
+          <path d="M${x - 3} 36 L${x - 3} 68" stroke="#f07a5a" stroke-width="2" opacity="0.8"/>
+          <rect x="${x - 10}" y="54" width="20" height="9" rx="2" fill="#6e4020"/>
+        </g>`).join('')}
+        <rect x="76" y="46" width="36" height="32" rx="6" fill="none" stroke="#e0b34a" stroke-width="5"/>
+        <rect x="76" y="46" width="36" height="32" rx="6" fill="none"/>
+        <path d="M94 51 L94 73" stroke="#e0b34a" stroke-width="4"/>
       </g></svg>`,
     // Gekamde manen: een kam van schildpadkleur
     stroomlijn: `<svg viewBox="0 0 140 70" class="mk-art-svg">
@@ -739,7 +758,7 @@
         if (!unlock) for (let k = 0; k < max; k++) pips += `<i class="${k < lvl ? 'on' : ''}"></i>`;
         const now = unlock ? (lvl ? b.owned : 'Nog niet gekocht')
           : (lvl ? `Nu ${b.sign}${KH.bonusSteps[lvl]}% ${b.what}` : 'Nog niet gekocht') + (lvl < max ? ` · volgende: ${b.sign}${KH.bonusSteps[lvl + 1]}%` : ' · meer heb ik niet');
-        // het voorwerp zelf: klik = kopen (of bij de Schansvijl: de tekentafel openen)
+        // het voorwerp zelf: klik = kopen (of bij de Schansmachine: de tekentafel openen)
         const thing = document.createElement('button');
         thing.className = 'mk-item';
         if (MARKET_ART[b.id]) { thing.innerHTML = MARKET_ART[b.id]; thing.classList.add('art'); }
@@ -795,7 +814,7 @@
       });
     },
 
-    // ---------- Schansvijl: tekentafel voor de schanshoek ----------
+    // ---------- Schansmachine: tekentafel voor de schanshoek ----------
     openAngleDesk() {
       const save = currentSave;
       const [lo, hi] = KH.rampAngleRange;
@@ -814,8 +833,11 @@
     },
     // Krijttekening van het blok met de kom die omhoog krult tot de gekozen hoek, plus een pijl voor de afsprong.
     drawAngle(deg) {
-      const C = KH.config, x0 = 30, base = 130, arrow = 60; // blok staat op de grondlijn (y = base + 30)
-      // vorm van de kom bij een hoek: punten van links naar de rand, in tekening-coördinaten
+      const C = KH.config, x0 = 30, arrow = 60; // blok staat op de grondlijn (y = base + 30)
+      const [lo, hi] = KH.rampAngleRange;
+      // Hoe ver zakt de kom bij de laagste hoek (rand omlaag)? Dan ligt het blok zoveel hoger, zodat de rand
+      // nooit onder de grondlijn komt (net als op de echte schans) en er niets verspringt bij het schuiven.
+      let base = 130;
       const shape = (d) => {
         const a = (d * Math.PI) / 180, n = 40, pts = [[0, 0]];
         let x = 0, y = 0;
@@ -829,19 +851,23 @@
         const [ex, ey] = P[P.length - 1];
         return { a, P, ex, ey, ax: ex + Math.cos(a) * arrow, ay: ey - Math.sin(a) * arrow };
       };
+      const low = shape(lo);
+      const sinkPx = Math.max(0, Math.max(low.ey, low.ay) - (base + 18));
+      base -= sinkPx; // blok hoger, grondlijn blijft op base + 30 + sinkPx
+      const ground = base + 30 + sinkPx;
       // het tekenvlak is zo hoog als nodig bij de steilste hoek: dan valt de pijl er nooit buiten en verspringt er niets
-      const steep = shape(KH.rampAngleRange[1]);
-      const top = Math.min(steep.ay, steep.ey - 46) - 14, bottom = base + 30 + 10;
+      const steep = shape(hi);
+      const top = Math.min(steep.ay, steep.ey - 46) - 14, bottom = ground + 10;
       const svg = $('angle-svg');
       svg.setAttribute('viewBox', `0 ${top.toFixed(1)} 340 ${(bottom - top).toFixed(1)}`);
       const { a, P, ex, ey, ax, ay } = shape(deg);
       const curve = P.map(([px, py]) => `L${px.toFixed(1)} ${py.toFixed(1)}`).join(' ');
       const head = (k) => `${(ax - Math.cos(a + k) * 12).toFixed(1)} ${(ay + Math.sin(a + k) * 12).toFixed(1)}`;
       svg.innerHTML = `
-        <path class="chalk" d="M${x0} ${base + 30} ${curve} L${ex.toFixed(1)} ${base + 30}"/>
-        <path class="chalk thin" d="M10 ${base + 30} L330 ${base + 30}"/>
+        <path class="chalk" d="M${x0} ${ground} ${curve} L${ex.toFixed(1)} ${ground}"/>
+        <path class="chalk thin" d="M10 ${ground} L330 ${ground}"/>
         <path class="chalk thin" d="M${ex.toFixed(1)} ${ey.toFixed(1)} L${(ex + 70).toFixed(1)} ${ey.toFixed(1)}" stroke-dasharray="5 6"/>
-        <path class="chalk thin" d="M${(ex + 46).toFixed(1)} ${ey.toFixed(1)} A46 46 0 0 0 ${(ex + Math.cos(a) * 46).toFixed(1)} ${(ey - Math.sin(a) * 46).toFixed(1)}"/>
+        <path class="chalk thin" d="M${(ex + 46).toFixed(1)} ${ey.toFixed(1)} A46 46 0 0 ${a < 0 ? 1 : 0} ${(ex + Math.cos(a) * 46).toFixed(1)} ${(ey - Math.sin(a) * 46).toFixed(1)}"/>
         <path class="chalk arrow" d="M${ex.toFixed(1)} ${ey.toFixed(1)} L${ax.toFixed(1)} ${ay.toFixed(1)} M${head(0.5)} L${ax.toFixed(1)} ${ay.toFixed(1)} L${head(-0.5)}"/>`;
       $('angle-val').textContent = `${deg}°`;
       $('angle-std').classList.toggle('on', deg === KH.config.rampAngle);

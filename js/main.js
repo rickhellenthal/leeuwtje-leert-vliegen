@@ -102,7 +102,7 @@
       refresh();
       return true;
     },
-    // Schansvijl: eigen hoek van de schansrand
+    // Schansmachine: eigen hoek van de schansrand
     setRampAngle(deg) {
       if (!KH.hasBonus(save, 'schanshoek')) return;
       save.rampAngle = deg;

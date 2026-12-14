@@ -128,3 +128,8 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Meer medailles (65 in totaal): vogels, ballonnen, muntjes, dagen en vluchtduur hebben nu elk brons, zilver en goud (1/3/6 zwermen, 1/5/10 ballonnen, 20/60/150 muntjes, 10/30/50 dagen, 30/60/180 s); Rijkaard (10.000 muntjes in je spaarpot), Dubbelsloper (twee obstakels in één vlucht) en geheime sloop-medailles voor de Termietenheuvel, Reuzenpalm en Vuurtoren
 - [x] Medaillekistje: van een stapel zie je alleen de medailles die je al hebt (de beste bovenop); heb je er nog geen, dan alleen de laagste
 - [x] Vlucht stoppen vraagt eerst 'Weet je het zeker?' (Esc = nee, verder vliegen; spatie en Enter doen daar niets, zodat je niet per ongeluk stopt)
+- [x] Intro bij een nieuw spel: Leeuwtje kijkt vanaf de rots uit over de savanne, zet zijn vliegbril op en legt een briefje op de grond: "Een spelletje speciaal voor Finn..." (klik/spatie = verder, Esc = overslaan)
+- [x] Werkplaats, vliegplan en het briefje van de intro liggen op savannegrond in plaats van op een houten tafel
+- [x] Zwarte Markt in een geheimzinnige grot (druipstenen, ogen in het donker, gloeiende kristallen, olielamp, mist); de hyena praat alleen bij binnenkomst of na 3 seconden niets aanwijzen, en het tekstwolkje vervaagt na het aanwijzen
+- [x] Schansvijl heet nu Schansmachine en kan van -25° (rand omlaag) tot 75°; 0° (recht vooruit) is een echte keuze; wijst de rand omlaag, dan ligt de kom hoger zodat de rand altijd boven de grond blijft
+- [x] Knalriem op de Zwarte Markt: een leren riem met gesp en drie staven dynamiet in plaats van een bom

@@ -25,7 +25,8 @@ KH.newSave = function () {
     moonScale: 50,       // maanmunten zijn 50× zoveel waard geworden (oude spellen worden bij het laden omgerekend)
     moonRate: 2,         // medailles geven sinds versie 2 meer maanmunten (oude spellen krijgen het verschil erbij)
     bonus: {},           // id van Zwarte-Markt-upgrade → niveau
-    rampAngle: 0,        // eigen schanshoek (graden) met de Schansvijl; 0 = standaard
+    rampAngle: null,     // eigen schanshoek (graden) met de Schansmachine; null = standaard (0° = recht vooruit)
+    rampAngleV: 2,       // vroeger betekende rampAngle 0 'standaard'; oude spellen worden bij het laden omgezet
     totalCoins: 0,
   };
 };
@@ -56,6 +57,8 @@ KH.loadSave = function (slot = 1) {
       }
       data.moonRate = 2;
     }
+    // oude spellen: rampAngle 0 betekende 'standaard'; nu is 0° een echte keuze (recht vooruit)
+    if (!data.rampAngleV) { if (!data.rampAngle) data.rampAngle = null; data.rampAngleV = 2; }
     for (const [cat, items] of Object.entries(KH.retiredItems)) {
       const owned = (data.owned && data.owned[cat]) || [];
       for (const [id, refund] of Object.entries(items)) {
