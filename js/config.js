@@ -319,20 +319,28 @@ KH.catalogOrder = ['sled', 'wings', 'rocket', 'payload'];
 // Kapot = bonus en je vliegt erdoorheen. De volgende dag staat er weer een nieuwe.
 // Je kunt er ook gewoon overheen vliegen.
 KH.obstacles = [
-  { id: 'baobab', name: 'Reuzenbaobab', x: 300, height: 45, width: 22, hp: 500, bonus: 250 },
-  { id: 'termiet', name: 'Termietenheuvel', x: 650, height: 30, width: 16, hp: 1000, bonus: 500 },
-  { id: 'rotsmuur', name: 'Rotsmuur', x: 1200, height: 110, width: 40, hp: 2500, bonus: 1200 },
-  { id: 'palm', name: 'Reuzenpalm', x: 2300, height: 80, width: 14, hp: 4000, bonus: 2000 },
-  { id: 'vuurtoren', name: 'Vuurtoren', x: 3900, height: 160, width: 26, hp: 8000, bonus: 4000 },
+  { id: 'baobab', name: 'Reuzenbaobab', x: 350, height: 45, width: 22, hp: 500, bonus: 250 },
+  { id: 'termiet', name: 'Termietenheuvel', x: 1000, height: 30, width: 16, hp: 1000, bonus: 500 },
+  { id: 'rotsmuur', name: 'Rotsmuur', x: 2000, height: 110, width: 40, hp: 2500, bonus: 1200 },
+  { id: 'palm', name: 'Reuzenpalm', x: 3500, height: 80, width: 14, hp: 4000, bonus: 2000 },
+  { id: 'vuurtoren', name: 'Vuurtoren', x: 5500, height: 160, width: 26, hp: 8000, bonus: 4000 },
 ];
+// Wijzer naar het volgende obstakel en zijn levensbalk verschijnen pas binnen zoveel meter.
+KH.obstacleNear = 400;
 
 // Omgevingen: hoe verder je vliegt, hoe anders het landschap (vanaf x meter).
 KH.zones = [
   { key: 'savanne', from: -Infinity, name: 'De savanne' },
-  { key: 'oase', from: 1700, name: 'De oase' },
-  { key: 'zee', from: 3300, name: 'De zee' },
+  { key: 'oase', from: 2700, name: 'De oase' },
+  { key: 'zee', from: 4600, name: 'De zee' },
 ];
 KH.zoneAt = (x) => { let z = KH.zones[0]; for (const zz of KH.zones) if (x >= zz.from) z = zz; return z; };
+// Aardbevingen: hoe hard (getoonde km/u, recht naar beneden) je de grond raakt. Elke klap levert een medaille op.
+KH.quakes = [
+  { kmh: 40, text: 'Bonk! Een bevinkje!' },
+  { kmh: 75, text: 'Aardbeving!' },
+  { kmh: 110, text: 'MEGA-AARDBEVING!' },
+];
 KH.damagePerKmh = 1; // schade per km/u (echte snelheid, niet de getoonde) bij een botsing
 // Snelheid (m/s) → getoonde km/u
 KH.kmh = (v) => v * 3.6 * KH.config.speedShown;
@@ -370,6 +378,9 @@ KH.medals = [
   { id: 'ruimte', tier: 'goud', icon: '🚀', name: 'Ruimtevaarder', desc: 'Kom 300 m hoog.', check: (c) => c.res.height >= 300 },
   { id: 'voltreffer', tier: 'zilver', icon: '🎯', name: 'Voltreffer', desc: 'Raak een obstakel met je lading.', check: (c) => c.stats.payloadHits >= 1 },
   { id: 'knaller', tier: 'brons', icon: '🎆', name: 'Knaller', desc: 'Gebruik alle vier de knallen in één vlucht.', check: (c) => c.stats.shotsUsed >= 4 },
+  { id: 'beving1', tier: 'brons', icon: '💥', name: 'Bevinkje', desc: `Raak de grond met ${KH.quakes[0].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[0].kmh },
+  { id: 'beving2', tier: 'zilver', icon: '🌋', name: 'Aardbeving', desc: `Raak de grond met ${KH.quakes[1].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[1].kmh },
+  { id: 'beving3', tier: 'goud', icon: '🌍', name: 'Mega-aardbeving', desc: `Raak de grond met ${KH.quakes[2].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[2].kmh },
   { id: 'verzamelaar', tier: 'goud', icon: '🪁', name: 'Verzamelaar', desc: 'Heb alle vliegers.', check: (c) => c.save.owned.wings.length >= KH.catalog.wings.items.length },
 ];
 

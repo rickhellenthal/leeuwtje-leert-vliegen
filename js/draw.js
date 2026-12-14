@@ -86,12 +86,22 @@
       ctx.beginPath(); ctx.arc(this.W * 0.78, sunY, 42, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Heuvels met parallax: f = hoe snel ze meebewegen (0 = stil, 1 = grond).
-    drawHillLayer(f, spacing, maxH, color, seed, snowy) {
+    // Waar de voet van een heuvellaag op het scherm ligt. Hoe hoger Leeuwtje, hoe verder de horizon
+    // onder hem wegzakt (zoals uit een vliegtuig): zo zie je aan de bergen hoe hoog je bent.
+    // top = voet bij de grond (deel van H onder het midden), drop = hoeveel hij er hoog bij zakt, a = in hoeveel meter.
+    hillBase(top, drop, a) {
+      const h = Math.max(0, this.cam.y - 6);
+      const base = this.H / 2 + this.H * (top + drop * (1 - Math.exp(-h / a)));
+      return Math.min(base, this.sy(0)); // nooit onder de grond
+    }
+
+    // Heuvels met parallax: f = hoe snel ze opzij meebewegen (0 = stil, 1 = grond).
+    // zoomPow: hoeveel ze meekrimpen met uitzoomen (0 = altijd even groot, zoals echt verre bergen).
+    drawHillLayer(f, base, zoomPow, spacing, maxH, color, seed, snowy) {
       const ctx = this.ctx;
       const s = this.cam.s;
-      const ls = Math.pow(s / C.basePxPerMeter, 0.35);
-      const base = this.H / 2 + this.cam.y * s * f * 0.6 + 2;
+      const ls = Math.pow(s / C.basePxPerMeter, zoomPow) * clamp(this.H / 800, 0.7, 1.2);
+      if (base - maxH * ls > this.H) return;
       const off = this.cam.x * s * f;
       const sp = spacing * ls;
       const i0 = Math.floor((off - sp) / sp), i1 = Math.ceil((off + this.W + sp) / sp);
@@ -121,14 +131,14 @@
         }
       }
     }
-    drawFarHills() { this.drawHillLayer(0.05, 520, 260, 'rgba(150,120,170,0.55)', 10, true); }
+    drawFarHills() { this.drawHillLayer(0.05, this.hillBase(0.08, 0.34, 120), 0, 520, 190, 'rgba(150,120,170,0.55)', 10, true); }
     // Heuvels vlakbij: savanne bruin, oase lichte duinen, op zee verdwijnen ze langzaam
     drawNearHills() {
       const x = this.cam.x, z = KH.zones;
       const oase = clamp((x - z[1].from + 200) / 400, 0, 1), zee = clamp((x - z[2].from + 100) / 400, 0, 1);
       if (zee >= 1) return;
       const r = lerp(190, 225, oase), g = lerp(150, 195, oase), b = lerp(90, 130, oase);
-      this.drawHillLayer(0.2, 260, 120, `rgba(${r | 0},${g | 0},${b | 0},${0.75 * (1 - zee)})`, 50, false);
+      this.drawHillLayer(0.2, this.hillBase(0.2, 0.42, 45), 0.25, 260, 120, `rgba(${r | 0},${g | 0},${b | 0},${0.75 * (1 - zee)})`, 50, false);
     }
 
     drawClouds() {
@@ -533,57 +543,11 @@
       const w = ob.width * s, h = ob.height * s;
       if (x + w < -50 || x - w > this.W + 400) return;
 
-      if (!broken) {
-        // Schadebalk boven de top
-        const hp = f.obstacleHp(ob);
-        const u = clamp(s / C.basePxPerMeter, 0.35, 1);
-        const bw = Math.max(80, 220 * u), bh = Math.max(10, 22 * u);
-        const by = this.sy(ob.height) - bh - 18 * u;
-        ctx.fillStyle = 'rgba(40,20,5,0.75)';
-        ctx.beginPath(); ctx.roundRect(x - bw / 2 - 4, by - 4, bw + 8, bh + 8, 8); ctx.fill();
-        ctx.fillStyle = '#5a2a1a';
-        ctx.fillRect(x - bw / 2, by, bw, bh);
-        const frac = hp / ob.hp;
-        ctx.fillStyle = frac > 0.5 ? '#7cc443' : frac > 0.25 ? '#f5c03b' : '#e0482f';
-        ctx.fillRect(x - bw / 2, by, bw * frac, bh);
-      }
-
       if (ob.id === 'termiet') return this.drawTermite(x, gy, w, h, s, broken);
       if (ob.id === 'palm') return this.drawBigPalm(x, gy, w, h, s, broken);
       if (ob.id === 'vuurtoren') return this.drawLighthouse(x, gy, w, h, s, broken);
-      if (ob.id === 'baobab') {
-        if (broken) {
-          ctx.fillStyle = '#8a5a35';
-          ctx.fillRect(x - w * 0.3, gy - 2.5 * s, w * 0.6, 2.5 * s);
-          ctx.fillStyle = '#a7774e';
-          ctx.beginPath(); ctx.ellipse(x, gy - 2.5 * s, w * 0.3, 0.6 * s, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#7a4d2c';
-          ctx.save(); ctx.translate(x + w * 1.4, gy - 1.6 * s); ctx.rotate(0.05);
-          ctx.fillRect(-w * 0.9, -1.6 * s, w * 1.8, 3.2 * s); ctx.restore();
-          return;
-        }
-        // dikke flessenstam
-        ctx.fillStyle = '#8a5a35';
-        ctx.beginPath();
-        ctx.moveTo(x - w * 0.5, gy);
-        ctx.bezierCurveTo(x - w * 0.62, gy - h * 0.35, x - w * 0.3, gy - h * 0.6, x - w * 0.22, gy - h * 0.72);
-        ctx.lineTo(x + w * 0.22, gy - h * 0.72);
-        ctx.bezierCurveTo(x + w * 0.3, gy - h * 0.6, x + w * 0.62, gy - h * 0.35, x + w * 0.5, gy);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#6d4427'; ctx.lineWidth = Math.max(1, 0.25 * s);
-        ctx.beginPath();
-        for (let k = -2; k <= 2; k++) { ctx.moveTo(x + k * w * 0.12, gy - 1); ctx.lineTo(x + k * w * 0.07, gy - h * 0.6); }
-        ctx.stroke();
-        // takken
-        ctx.strokeStyle = '#7a4d2c'; ctx.lineWidth = Math.max(2, 0.8 * s); ctx.lineCap = 'round';
-        ctx.beginPath();
-        const tips = [[-0.7, 0.95], [-0.35, 1.0], [0, 0.98], [0.35, 1.0], [0.7, 0.93]];
-        for (const [tx, ty] of tips) { ctx.moveTo(x + tx * w * 0.3, gy - h * 0.72); ctx.lineTo(x + tx * w, gy - h * ty); }
-        ctx.stroke();
-        ctx.fillStyle = '#6d8f3a';
-        for (const [tx, ty] of tips) { ctx.beginPath(); ctx.ellipse(x + tx * w, gy - h * ty, 2.6 * s, 1.4 * s, 0, 0, Math.PI * 2); ctx.fill(); }
-      } else {
+      if (ob.id === 'baobab') return this.drawBaobab(x, gy, w, h, s, broken);
+      {
         if (broken) {
           ctx.fillStyle = '#8e8a83';
           for (let k = 0; k < 9; k++) {
@@ -612,6 +576,41 @@
       }
     }
 
+    // Reuzenbaobab: dikke flessenstam met een kroon van takken
+    drawBaobab(x, gy, w, h, s, broken) {
+      const ctx = this.ctx;
+      if (broken) {
+        ctx.fillStyle = '#8a5a35';
+        ctx.fillRect(x - w * 0.3, gy - 2.5 * s, w * 0.6, 2.5 * s);
+        ctx.fillStyle = '#a7774e';
+        ctx.beginPath(); ctx.ellipse(x, gy - 2.5 * s, w * 0.3, 0.6 * s, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7a4d2c';
+        ctx.save(); ctx.translate(x + w * 1.4, gy - 1.6 * s); ctx.rotate(0.05);
+        ctx.fillRect(-w * 0.9, -1.6 * s, w * 1.8, 3.2 * s); ctx.restore();
+        return;
+      }
+      // dikke flessenstam
+      ctx.fillStyle = '#8a5a35';
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.5, gy);
+      ctx.bezierCurveTo(x - w * 0.62, gy - h * 0.35, x - w * 0.3, gy - h * 0.6, x - w * 0.22, gy - h * 0.72);
+      ctx.lineTo(x + w * 0.22, gy - h * 0.72);
+      ctx.bezierCurveTo(x + w * 0.3, gy - h * 0.6, x + w * 0.62, gy - h * 0.35, x + w * 0.5, gy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#6d4427'; ctx.lineWidth = Math.max(1, 0.25 * s);
+      ctx.beginPath();
+      for (let k = -2; k <= 2; k++) { ctx.moveTo(x + k * w * 0.12, gy - 1); ctx.lineTo(x + k * w * 0.07, gy - h * 0.6); }
+      ctx.stroke();
+      // takken
+      ctx.strokeStyle = '#7a4d2c'; ctx.lineWidth = Math.max(2, 0.8 * s); ctx.lineCap = 'round';
+      ctx.beginPath();
+      const tips = [[-0.7, 0.95], [-0.35, 1.0], [0, 0.98], [0.35, 1.0], [0.7, 0.93]];
+      for (const [tx, ty] of tips) { ctx.moveTo(x + tx * w * 0.3, gy - h * 0.72); ctx.lineTo(x + tx * w, gy - h * ty); }
+      ctx.stroke();
+      ctx.fillStyle = '#6d8f3a';
+      for (const [tx, ty] of tips) { ctx.beginPath(); ctx.ellipse(x + tx * w, gy - h * ty, 2.6 * s, 1.4 * s, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
     // puinhoopje na het slopen
     drawRubble(x, gy, w, s, color) {
       const ctx = this.ctx;
@@ -809,12 +808,20 @@
     }
 
     // ---------- snelheidsmeter en hoogtemeter (rechtsonder) ----------
+    // Afmetingen van het meterpaneel; met een raket komt er links een brandstofbuis bij.
+    gaugeLayout(f) {
+      const size = clamp(Math.min(this.W, this.H) * 0.26, 130, 210);
+      const altW = size * 0.42;
+      const fuelW = f.rocket.thrust > 0 ? size * 0.2 : 0;
+      const fuelGap = fuelW ? fuelW + 14 : 0;
+      return { size, altW, fuelW, fuelGap, panelW: size + altW + 36 + fuelGap, panelH: size + 24 };
+    }
+    gaugeWidth(f) { return this.gaugeLayout(f).panelW + 14; }
+
     drawGauges(f) {
       const ctx = this.ctx;
-      const size = clamp(Math.min(this.W, this.H) * 0.26, 130, 210);
+      const { size, altW, fuelW, fuelGap, panelW, panelH } = this.gaugeLayout(f);
       const r = size / 2;
-      const altW = size * 0.42;
-      const panelW = size + altW + 36, panelH = size + 24;
       const px = this.W - panelW - 14, py = this.H - panelH - 14;
 
       // houten paneel
@@ -832,7 +839,7 @@
       const kmh = this.gaugeKmh;
       while (kmh > this.gaugeMax * 0.95 && this.gaugeMax < 1600) this.gaugeMax *= 2;
       const max = this.gaugeMax;
-      const cx = px + 12 + r, cy = py + 12 + r;
+      const cx = px + 12 + fuelGap + r, cy = py + 12 + r;
       const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25; // van linksonder naar rechtsonder
       ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();   // koperen rand
       ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.88, 0, Math.PI * 2); ctx.fill();
@@ -862,7 +869,7 @@
       ctx.fillStyle = '#3d2814'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.08, 0, Math.PI * 2); ctx.fill();
 
       // --- hoogtemeter: verschuivende strook ---
-      const ax = px + size + 22, ay = py + 12, ah = size;
+      const ax = px + fuelGap + size + 22, ay = py + 12, ah = size;
       const h = f.height;
       ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.roundRect(ax - 4, ay - 4, altW + 8, ah + 8, 10); ctx.fill();
       ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.roundRect(ax, ay, altW, ah, 7); ctx.fill();
@@ -895,42 +902,169 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.fillText(`${Math.round(h)} m`, ax + altW / 2, py + panelH - 1);
       ctx.textBaseline = 'alphabetic';
+      if (fuelW) this.drawFuelGauge(f, px + 12, py + 12, fuelW, size, py + panelH - 1);
+    }
+
+    // Brandstofbuis: vult van onder; knallers hebben losse vakjes. Onderaan staat of de raket aan is.
+    drawFuelGauge(f, x, y, w, h, textY) {
+      const ctx = this.ctx;
+      ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.roundRect(x - 4, y - 4, w + 8, h + 8, 10); ctx.fill();
+      ctx.fillStyle = '#3d2814'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fill();
+      const fill = f.fuel > 0 ? (f.boosting ? '#ffb02e' : '#ff8a1f') : '#888';
+      if (f.rocketKind === 'shots') {
+        const n = f.rocket.shots, gap = 5, sh = (h - 8 - (n - 1) * gap) / n;
+        for (let i = 0; i < n; i++) {
+          const yy = y + h - 4 - (i + 1) * sh - i * gap;
+          ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.beginPath(); ctx.roundRect(x + 4, yy, w - 8, sh, 4); ctx.fill();
+          const full = i < f.shotsLeft ? 1 : i === f.shotsLeft && f.shotFuel > 0 ? f.shotFuel / (f.fuelMax / n) : 0;
+          if (full > 0) { ctx.fillStyle = '#c084ff'; ctx.beginPath(); ctx.roundRect(x + 4, yy + sh * (1 - full), w - 8, sh * full, 4); ctx.fill(); }
+        }
+      } else {
+        const frac = clamp(f.fuel / f.fuelMax, 0, 1), ih = h - 8;
+        if (frac > 0) { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x + 4, y + 4 + ih * (1 - frac), w - 8, ih * frac, 4); ctx.fill(); }
+        // streepjes per kwart
+        ctx.fillStyle = 'rgba(255,246,224,0.6)';
+        for (let i = 1; i < 4; i++) ctx.fillRect(x + 4, y + 4 + ih * i / 4 - 1, w * 0.35, 2);
+      }
+      // raket-icoontje bovenin de buis
+      ctx.font = `${Math.round(w * 0.55)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText('🚀', x + w / 2, y + 6);
+      // status onderaan
+      const state = f.rocketKind === 'toggle' ? (f.rocketOn && f.fuel > 0 ? 'AAN' : 'uit')
+        : f.rocketKind === 'oneshot' ? (f.rocketOn ? (f.fuel > 0 ? 'brandt' : 'op') : 'klaar')
+        : f.rocketKind === 'shots' ? `${f.shotsLeft}×` : f.fuel > 0 ? `${Math.round((f.fuel / f.fuelMax) * 100)}%` : 'op';
+      ctx.font = `bold ${Math.round(Math.max(10, w * 0.36))}px system-ui, sans-serif`;
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#fff6e0';
+      ctx.fillText(state, x + w / 2, textY);
+    }
+
+    // ---------- volgend obstakel ----------
+    // Het obstakel waar je op afgaat (binnen KH.obstacleNear meter), of eentje dat net gesloopt is.
+    hudObstacle(f) {
+      if (f.phase !== 'air') return null;
+      for (const o of KH.obstacles) {
+        if (f.isBroken(o)) {
+          if (f.time - (f.brokenAt[o.id] ?? -99) < 2) return o; // even laten zien dat hij leeg is
+          continue;
+        }
+        if (o.x + o.width / 2 < f.x) continue;
+        return o.x - o.width / 2 - f.x < KH.obstacleNear ? o : null;
+      }
+      return null;
+    }
+
+    // Mini-plaatje van een obstakel in een rondje (middelpunt cx, cy, straal r)
+    drawObstacleIcon(ob, cx, cy, r) {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = '#cfe9f7'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      const gy = cy + r * 0.62, h = r * 1.3, s = h / ob.height;
+      const zone = KH.zoneAt(ob.x).key;
+      ctx.fillStyle = zone === 'zee' ? '#3f93c8' : zone === 'oase' ? '#dcb96c' : '#b8963f';
+      ctx.fillRect(cx - r, gy, r * 2, r);
+      if (ob.id === 'baobab') this.drawBaobab(cx, gy, h * 0.62, h, s, false);
+      else if (ob.id === 'termiet') this.drawTermite(cx, gy, h * 0.62, h, s, false);
+      else if (ob.id === 'palm') this.drawPalm(cx - h * 0.12, gy, h * 0.95, 1, true);
+      else if (ob.id === 'vuurtoren') this.drawLighthouse(cx, gy, h * 0.42, h * 0.92, s, false);
+      else {
+        // rotsmuur: gestapelde blokken
+        const w = h * 1.05, rows = 4, rh = h / rows;
+        for (let i = 0; i < rows; i++) {
+          for (let c = 0; c < 3; c++) {
+            const bw = w / 3, bx = cx - w / 2 + c * bw + (i % 2 ? bw * 0.25 : 0) - bw * 0.12;
+            ctx.fillStyle = (i + c) % 2 ? '#8e8a83' : '#a29d94';
+            ctx.beginPath(); ctx.roundRect(bx + 1, gy - (i + 1) * rh + 1, bw - 2, rh - 2, rh * 0.25); ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
+      ctx.strokeStyle = INK; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Rondje bovenin met het volgende obstakel erin; de punt wijst er altijd naartoe (ook als hij onder je is).
+    drawObstaclePointer(f, ob) {
+      const ctx = this.ctx;
+      const front = ob.x - ob.width / 2;
+      const dist = Math.max(0, front - f.x);
+      // dichtstbijzijnde punt van het obstakel
+      const tx = Math.max(front, Math.min(f.x, ob.x + ob.width / 2)), ty = clamp(f.y, 0, ob.height);
+      const ang = Math.atan2(-(ty - f.y), tx - f.x); // schermhoek (y naar beneden)
+      const r = clamp(Math.min(this.W, this.H) * 0.06, 32, 46);
+      const cx = this.W / 2, cy = r + 24;
+      // zachtjes laten verschijnen als je in de buurt komt
+      ctx.globalAlpha = clamp((KH.obstacleNear - dist) / 60, 0, 1);
+      // punt
+      const tip = r * 1.55, side = 0.42;
+      ctx.fillStyle = '#d7362b'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ang) * tip, cy + Math.sin(ang) * tip);
+      ctx.lineTo(cx + Math.cos(ang + side) * r * 0.92, cy + Math.sin(ang + side) * r * 0.92);
+      ctx.lineTo(cx + Math.cos(ang - side) * r * 0.92, cy + Math.sin(ang - side) * r * 0.92);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff6e0';
+      ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.fill();
+      this.drawObstacleIcon(ob, cx, cy, r);
+      // afstand eronder
+      ctx.font = 'bold 15px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      const text = dist > 0 ? `${Math.floor(dist)} m` : 'hier!';
+      const ty2 = cy + r + (Math.sin(ang) > 0.5 ? tip - r + 6 : 8);
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.strokeText(text, cx, ty2);
+      ctx.fillStyle = '#fff6d0'; ctx.fillText(text, cx, ty2);
+      ctx.textBaseline = 'alphabetic';
+      ctx.globalAlpha = 1;
+    }
+
+    // Grote levensbalk van het obstakel linksonder (zoals in Learn to Fly)
+    drawObstacleBar(f, ob) {
+      const ctx = this.ctx;
+      const broken = f.isBroken(ob);
+      const hp = broken ? 0 : f.obstacleHp(ob);
+      const frac = hp / ob.hp;
+      const pad = 14;
+      const maxW = this.W - this.gaugeWidth(f) - pad * 3;
+      const panelW = Math.min(470, maxW), panelH = 78;
+      if (panelW < 200) return;
+      const px = pad, py = this.H - panelH - pad;
+      const dist = Math.max(0, ob.x - ob.width / 2 - f.x);
+      ctx.globalAlpha = broken ? clamp(2 - (f.time - f.brokenAt[ob.id]), 0, 1) : clamp((KH.obstacleNear - dist) / 60, 0, 1);
+      ctx.fillStyle = '#6b4424';
+      ctx.beginPath(); ctx.roundRect(px, py, panelW, panelH, 16); ctx.fill();
+      ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 4; ctx.stroke();
+      const r = panelH / 2 - 10;
+      this.drawObstacleIcon(ob, px + 12 + r, py + panelH / 2, r);
+      const bx = px + 24 + r * 2, bw = panelW - (bx - px) - 14;
+      ctx.font = 'bold 17px system-ui, sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#fff6e0';
+      ctx.fillText(ob.name, bx, py + 26);
+      ctx.textAlign = 'right'; ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.fillStyle = broken ? '#7cc443' : '#ffe6b0';
+      ctx.fillText(broken ? `Gesloopt! +${ob.bonus}` : `${Math.ceil(hp)} / ${ob.hp}`, bx + bw, py + 26);
+      // balk
+      const by = py + 36, bh = 26;
+      ctx.fillStyle = '#c9a14a'; ctx.beginPath(); ctx.roundRect(bx - 3, by - 3, bw + 6, bh + 6, 9); ctx.fill();
+      ctx.fillStyle = '#5a2a1a'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill();
+      if (frac > 0) {
+        ctx.fillStyle = frac > 0.5 ? '#7cc443' : frac > 0.25 ? '#f5c03b' : '#e0482f';
+        ctx.beginPath(); ctx.roundRect(bx, by, Math.max(8, bw * frac), bh, 6); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.25)';
+        ctx.fillRect(bx + 4, by + 4, Math.max(0, bw * frac - 8), bh * 0.25);
+      }
+      ctx.globalAlpha = 1;
     }
 
     // ---------- HUD ----------
     drawHud(f) {
       const ctx = this.ctx;
       const pad = 16;
-      // Alleen de brandstof (als je een raket hebt) en de lading; afstand en muntjes zie je pas op de uitslag.
-      let hudY = pad;
-      if (f.rocket.thrust > 0) {
-        const sec = KH.sectionOf('rocket', f.rocket);
-        ctx.fillStyle = 'rgba(40,25,10,0.55)';
-        ctx.beginPath(); ctx.roundRect(pad, hudY, 230, 52, 12); ctx.fill();
-        ctx.font = 'bold 12px system-ui, sans-serif';
-        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-        ctx.fillStyle = '#ffe6b0';
-        const state = f.rocketKind === 'toggle' ? (f.rocketOn && f.fuel > 0 ? ' · AAN' : ' · uit')
-          : f.rocketKind === 'oneshot' ? (f.rocketOn ? (f.fuel > 0 ? ' · brandt!' : ' · op') : ' · klaar') : '';
-        ctx.fillText(`${sec.icon} ${sec.label}${state}`, pad + 12, hudY + 17);
-        const y = hudY + 26;
-        if (f.rocketKind === 'shots') {
-          // vier vakjes: vol, (brandend) of leeg
-          const n = f.rocket.shots, w = (190 - (n - 1) * 6) / n;
-          for (let i = 0; i < n; i++) {
-            const x = pad + 14 + i * (w + 6);
-            ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x, y, w, 14);
-            const full = i < f.shotsLeft ? 1 : i === f.shotsLeft && f.shotFuel > 0 ? f.shotFuel / (f.fuelMax / n) : 0;
-            ctx.fillStyle = '#c084ff'; ctx.fillRect(x, y, w * full, 14);
-          }
-        } else {
-          ctx.fillStyle = 'rgba(255,255,255,0.25)';
-          ctx.fillRect(pad + 14, y, 202, 14);
-          ctx.fillStyle = f.fuel > 0 ? (f.boosting ? '#ffb02e' : '#ff8a1f') : '#888';
-          ctx.fillRect(pad + 14, y, 202 * (f.fuel / f.fuelMax), 14);
-        }
-        hudY += 60;
-      }
+      // Alleen de lading; brandstof zit bij de meters rechtsonder, afstand en muntjes zie je pas op de uitslag.
+      const hudY = pad;
       const pl = f.payload;
       if (pl.kind === 'drop' || pl.kind === 'trick') {
         const sec = KH.sectionOf('payload', pl);
@@ -943,18 +1077,11 @@
         ctx.textBaseline = 'alphabetic';
       }
 
-      // Volgend obstakel
-      const next = KH.obstacles.find((o) => !f.isBroken(o) && o.x > f.x);
-      if (next && next.x - f.x < 400 && f.phase === 'air') {
-        ctx.textAlign = 'center';
-        ctx.font = 'bold 18px system-ui, sans-serif';
-        ctx.fillStyle = '#fff6d0';
-        const text = `${next.name} over ${Math.floor(next.x - f.x)} m`;
-        // In een smal venster onder het HUD-paneel, anders bovenaan in het midden.
-        const narrow = this.W / 2 - ctx.measureText(text).width / 2 < 270;
-        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-        ctx.strokeText(text, this.W / 2, narrow ? 80 : 36);
-        ctx.fillText(text, this.W / 2, narrow ? 80 : 36);
+      // Volgend obstakel: wijzer bovenin en levensbalk linksonder
+      const ob = this.hudObstacle(f);
+      if (ob) {
+        if (!f.isBroken(ob)) this.drawObstaclePointer(f, ob);
+        this.drawObstacleBar(f, ob);
       }
 
       // Berichten

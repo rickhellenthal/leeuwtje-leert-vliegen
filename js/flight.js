@@ -86,7 +86,8 @@
       this.crashed = false;
       this.time = 0;
       this.groundTime = 0;
-      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0 };
+      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0, maxImpact: 0 };
+      this.brokenAt = {}; // wanneer elk obstakel gesloopt werd (voor de levensbalk)
       this.pickups = [];
       this.generatedTo = 30;
       this.particles = [];
@@ -239,13 +240,17 @@
         this.y = R;
         if (this.vy < -4) {
           // klap op de grond: het scherm trilt, harder bij een hardere landing
-          this.shake = Math.max(this.shake, Math.min(1, 0.25 + -this.vy / 35));
+          const impact = -this.vy;
+          this.shake = Math.max(this.shake, Math.min(1, 0.25 + impact / 35));
           this.vy = -this.vy * C.body.bounce;
           this.vx *= C.body.landKeep;
           if (KH.zoneAt(this.x).key === 'zee') { // in het water: plons!
             this.spawnSparkle(this.x, 0.5, '#bfe6f5', 14);
             if (!this.splashed) { this.splashed = true; this.messages.push({ text: 'Plons!', life: 1.2, big: true }); }
-          } else this.spawnDust(8);
+          } else {
+            this.spawnDust(8);
+            this.quake(impact);
+          }
         } else {
           this.vy = Math.max(0, this.vy);
           this.onGround = true;
@@ -375,6 +380,7 @@
             this.spawnSplat(d, 16);
             if (dmg >= left) {
               this.stats.broken.push(ob.id);
+              this.brokenAt[ob.id] = this.time;
               this.spawnDebris(ob);
               this.messages.push({ text: `Voltreffer! ${ob.name} gesloopt! +${ob.bonus}`, life: 3, big: true });
             } else {
@@ -391,6 +397,18 @@
         }
       }
       this.drops = this.drops.filter((d) => !d.done);
+    }
+
+    // Klap op het land: hoe harder recht naar beneden, hoe zwaarder de aardbeving.
+    quake(impact) {
+      this.stats.maxImpact = Math.max(this.stats.maxImpact, impact);
+      const kmh = KH.kmh(impact);
+      let q = -1;
+      KH.quakes.forEach((t, i) => { if (kmh >= t.kmh) q = i; });
+      if (q < 0) return;
+      this.shake = 1;
+      this.spawnDust(12 + q * 14);
+      this.messages.push({ text: KH.quakes[q].text, life: 1.6 + q * 0.4, big: true });
     }
 
     trackStats() {
@@ -425,6 +443,7 @@
           this.shake = 1;
           if (dmg >= left) {
             this.stats.broken.push(ob.id);
+            this.brokenAt[ob.id] = this.time;
             this.vx *= 0.7; this.vy *= 0.7;
             this.spawnDebris(ob);
             this.messages.push({ text: `${ob.name} gesloopt! +${ob.bonus}`, life: 3, big: true });
