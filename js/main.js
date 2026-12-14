@@ -289,7 +289,7 @@
 
   // Muziek: vliegen = vliegmuziek (harder = meer lagen), Zwarte Markt open = grotmuziek, verder de werkplaats.
   // Snelheidsniveaus in getoonde km/u; omlaag pas een stukje onder de grens, zodat het niet heen en weer springt.
-  const MUSIC_KMH = [40, 90, 160];
+  const MUSIC_KMH = [125, 200, 300]; // vaart, snel, raketsnel
   let musicLevel = 0;
   function updateMusic() {
     const flying = state === 'flight' || state === 'paused';
