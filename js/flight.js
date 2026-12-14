@@ -88,6 +88,7 @@
       this.onGround = false;
       this.boosting = false;
       this.crashed = false;
+      this.stuck = null;              // vast in een obstakel (na een botsing die hem niet sloopte)
       this.time = 0;
       this.groundTime = 0;
       this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0, maxImpact: 0, backX: 0 };
@@ -106,7 +107,7 @@
     get mass() {
       const p = this.payload;
       if (!p.weight) return 1;
-      const share = p.kind === 'drop' ? this.payloadLeft / p.count : 1;
+      const share = p.kind === 'drop' || p.kind === 'boom' ? this.payloadLeft / p.count : 1;
       return 1 + p.weight * share;
     }
 
@@ -170,6 +171,12 @@
     }
 
     stepAir(dt, input) {
+      // vast in een obstakel: niks beweegt meer, na een tel of twee is de vlucht voorbij
+      if (this.stuck) {
+        this.vx = 0; this.vy = 0; this.boosting = false;
+        if (this.time - this.stuck.time > 2.2) this.phase = 'done';
+        return;
+      }
       if (this.height > 0.3) this.stats.airTime += dt; // vluchtduur: alleen echt in de lucht
       const g = C.gravity;
       let speed = this.speed;
@@ -463,7 +470,14 @@
         // Botsen alleen als Leeuwtje lager is dan de top: anders vlieg je er gewoon overheen.
         if (prevX < front && this.x >= front && this.height < ob.height) {
           const kmh = this.speed * 3.6;
-          const dmg = Math.round(kmh * KH.damagePerKmh * (1 + this.bonus.kop));
+          let dmg = Math.round(kmh * KH.damagePerKmh * (1 + this.bonus.kop));
+          // springlading: er gaat er één af en dat geeft een flinke extra klap
+          if (this.payload.kind === 'boom' && this.payloadLeft > 0) {
+            this.payloadLeft--;
+            dmg += Math.round(this.payload.blast * (1 + this.bonus.kop));
+            this.spawnBlast(front, this.y);
+            this.messages.push({ text: 'KABOEM!', life: 1.4, big: true });
+          }
           const left = this.obstacleHp(ob);
           this.lastHit = { id: ob.id, time: this.time, first: !this.stats.damage[ob.id] };
           this.stats.damage[ob.id] = (this.stats.damage[ob.id] || 0) + Math.min(dmg, left);
@@ -475,9 +489,10 @@
             this.spawnDebris(ob);
             this.messages.push({ text: `${ob.name} gesloopt! +${ob.bonus}`, life: 3, big: true });
           } else {
-            this.x = front - R;
-            this.vx = -Math.abs(this.vx) * 0.15;
-            this.vy = Math.max(this.vy, 0) * 0.3;
+            // niet stuk: Leeuwtje knalt erin en blijft er met zijn kop in vastzitten
+            this.x = front;
+            this.vx = 0; this.vy = 0; this.pitchRate = 0;
+            this.stuck = { id: ob.id, time: this.time };
             this.crashed = true;
             this.messages.push({ text: `Boem! De ${ob.name} heeft schade`, life: 4, big: true });
             this.spawnDebris(ob, 12);
@@ -596,6 +611,18 @@
       for (let i = 0; i < n; i++) {
         const a = rand(0, Math.PI * 2), v = rand(2, 7);
         this.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.3, 0.6), maxLife: 0.6, size: rand(0.15, 0.35), color, g: 0 });
+      }
+    }
+    // ontploffing van een springlading: vuurbal, vonken en rook
+    spawnBlast(x, y) {
+      this.shake = 1;
+      for (let i = 0; i < 46; i++) {
+        const a = rand(0, Math.PI * 2), v = rand(3, 16), smoke = i % 3 === 0;
+        this.particles.push({
+          x: x + rand(-0.5, 0.5), y: Math.max(0.5, y + rand(-0.5, 0.5)), vx: Math.cos(a) * v * (smoke ? 0.4 : 1), vy: Math.sin(a) * v * (smoke ? 0.4 : 1) + (smoke ? 2 : 0),
+          life: rand(0.4, smoke ? 1.6 : 0.9), maxLife: smoke ? 1.6 : 0.9, size: smoke ? rand(1, 2.2) : rand(0.3, 0.9),
+          color: smoke ? '#5a5550' : ['#ffd23f', '#ff8a1f', '#e0482f', '#fff3c4'][i % 4], g: smoke ? -1 : 3,
+        });
       }
     }
     spawnDebris(ob, n = 40) {

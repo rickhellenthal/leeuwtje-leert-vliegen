@@ -264,6 +264,8 @@ KH.catalog = {
         desc: 'Gaan mee in je rugzak en helpen je vanzelf een handje.' },
       { key: 'trick', one: 'Trucje', label: 'Trucjes', icon: '🎩', color: '#6a46a8', how: 'Shift of E op het goede moment',
         desc: 'Bewaar ze voor het goede moment en druk dan op Shift.' },
+      { key: 'boom', one: 'Springlading', label: 'Springladingen', icon: '💣', color: '#b8322a', how: 'Ontploft vanzelf bij een botsing',
+        desc: 'Knal je tegen een obstakel, dan gaat er één af: KABOEM! Dat geeft het obstakel een flinke extra klap.' },
     ],
     stats: [
       { key: 'power', label: 'Effect', better: 'high' },
@@ -311,6 +313,17 @@ KH.catalog = {
         does: 'Twee grote sprongen omhoog.', desc: 'Boing… BOING!', look: { type: 'spring', n: 2, color: '#3a7ad9' } },
       { id: 'superveer', kind: 'trick', name: 'Superveer', cost: 7500, power: 9, weight: 0.16, count: 3, effect: 'jump', jump: 28,
         does: 'Drie enorme sprongen omhoog.', desc: 'De sterkste veer die er is.', look: { type: 'spring', n: 3, color: '#f5c03b' } },
+      // ---- springladingen (count = aantal, blast = extra schade op het obstakel waar je tegenaan knalt) ----
+      { id: 'rotjes', kind: 'boom', name: 'Rotjes', cost: 300, power: 3, weight: 0.05, count: 2, blast: 150,
+        does: 'Twee bosjes rotjes: bij elke botsing eentje erbij.', desc: 'Klein, maar ze knallen lekker.', look: { type: 'boom', style: 'rotje' } },
+      { id: 'kruitvat', kind: 'boom', name: 'Kruitvaatje', cost: 1000, power: 5, weight: 0.16, count: 1, blast: 500,
+        does: 'Eén vaatje buskruit: één flinke knal.', desc: 'Een houten vaatje vol zwart poeder. Niet mee roken.', look: { type: 'boom', style: 'vat' } },
+      { id: 'dynamiet', kind: 'boom', name: 'Dynamiet', cost: 2500, power: 6, weight: 0.12, count: 2, blast: 700,
+        does: 'Twee bundels dynamiet: twee keer een harde klap.', desc: 'Rode staven met een lang lontje. BOEM!', look: { type: 'boom', style: 'dynamiet' } },
+      { id: 'springkist', kind: 'boom', name: 'Springstofkist', cost: 5000, power: 8, weight: 0.26, count: 1, blast: 2000,
+        does: 'Eén zware kist: een enorme ontploffing.', desc: 'Op de kist staat GEVAAR. Dat klopt.', look: { type: 'boom', style: 'kist' } },
+      { id: 'kanonbom', kind: 'boom', name: 'Kanonsbommen', cost: 10000, power: 9, weight: 0.24, count: 2, blast: 2500,
+        does: 'Twee ronde bommen: twee megaknallen.', desc: 'Zwart, rond en met een sissend lontje. Zelfs een vuurtoren schrikt ervan.', look: { type: 'boom', style: 'bom' } },
     ],
   },
 };
@@ -418,7 +431,7 @@ KH.bonusShop = [
     desc: 'Vijl het laatste stukje van de schans bij: zelf kiezen hoe schuin je eraf schiet.',
     owned: 'Klik erop om de hoek van je schans aan te passen.' },
   { id: 'info', kind: 'unlock', icon: '🔍', name: 'Spiekbril', cost: [2],
-    desc: 'Laat stiekeme weetjes zien tijdens het vliegen: hoe vaak je een obstakel al gesloopt hebt, hoe ver het nog is tot je record, de levenspunten van een obstakel en hoeveel brandstof of knallen je nog hebt.',
+    desc: 'Laat stiekeme weetjes zien tijdens het vliegen: hoe vaak je een obstakel al gesloopt hebt, hoe ver het nog is tot je record, de levenspunten van een obstakel en hoeveel procent brandstof je nog hebt.',
     owned: 'Je ziet nu alle weetjes tijdens het vliegen.' },
 ];
 // Schanshoek met de Schansvijl: tussen deze grenzen (graden); zonder vijl geldt config.rampAngle.

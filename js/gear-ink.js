@@ -107,7 +107,8 @@
   const GLIDE_Y = -47;      // hoogte van de vleugel boven de buik
   const MOUNT = [[-16, -20], [-3, -21]]; // waar de stokjes op de rug staan
   const WING_SCALE = 1.6, WING_PIVOT = [-8, GLIDE_Y + 1];
-  const wingShift = (look) => (look.len || 60) / 2 - 20; // grote vliegers iets naar voren, zodat ze boven Leeuwtje hangen
+  // schuift de vleugel naar voren, zodat Leeuwtje (met staart) midden onder de vlieger hangt, ook bij de grote
+  const wingShift = (look) => (look.len || 60) / 2 - 6 + (look.tail ? 4 : 0);
   function wingShape(look) {
     const L = look.len, front = 8, back = front - L;
     // zwevers: dik en bol; snelvliegers (dart): plat en dun, scherp naar achteren
@@ -582,6 +583,55 @@
         shape(ctx, S, c, null);
         break;
       }
+      case 'boom': { // springlading: n = hoeveel er nog zijn (in de winkel: allemaal)
+        const it = KH.catalog.payload.items.find((i) => i.look === look);
+        const k = n ?? (it && it.count) ?? 1;
+        const fuse = (x, y, dx) => { // lontje met een sissend vonkje
+          line(ctx, S, [[x, y], ...quad([x, y], [x + dx, y - 5], [x + dx * 1.6, y - 6], 5)], 0.8);
+          if (Math.sin(t * 18 + x) > -0.2) shape(ctx, S, ellipsePts(x + dx * 1.6, y - 6.5, 1.3, 1.3, 0, 6), '#ffd23f', { lw: 0.6 });
+        };
+        for (let j = 0; j < k; j++) {
+          const ox = (j - (k - 1) / 2) * (look.style === 'rotje' ? 9 : 12);
+          switch (look.style) {
+            case 'rotje': // bosje van drie rode knalstaafjes
+              for (const dx of [-3, 0, 3]) shape(ctx, S, rrect(ox + dx - 1.4, -5 + Math.abs(dx) * 0.4, 2.8, 11, 0.8), '#d7362b', { lw: 0.9 });
+              shape(ctx, S, rrect(ox - 4.6, 0, 9.2, 2, 0.5), '#f5c03b', { lw: 0.7 });
+              fuse(ox, -5, 1.5);
+              break;
+            case 'vat': { // houten vaatje met ijzeren banden
+              const v = flat([[ox - 6, -7], ...quad([ox - 6, -7], [ox - 9, 0], [ox - 6, 7], 5), [ox + 6, 7], ...quad([ox + 6, 7], [ox + 9, 0], [ox + 6, -7], 5)]);
+              shape(ctx, S, v, '#c58a4c');
+              for (const dx of [-3, 3]) line(ctx, S, [[ox + dx, -6.5], [ox + dx, 6.5]], 0.5); // duigen
+              for (const y of [-4, 4]) inkStroke(ctx, [[ox - 7.6, y], [ox + 7.6, y]], 1.2, '#4a5560');
+              ctx.fillStyle = '#2a1810'; ctx.font = 'bold 4px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('KRUIT', ox, 0.3);
+              fuse(ox + 2, -7, 2);
+              break;
+            }
+            case 'dynamiet': // drie staven met tape
+              for (const dx of [-3.4, 0, 3.4]) shape(ctx, S, rrect(ox + dx - 1.8, -6, 3.6, 13, 1.2), '#c8302a', { lw: 0.9 });
+              shape(ctx, S, rrect(ox - 5.6, -1.5, 11.2, 3, 0.6), '#2e2e33', { lw: 0.7 });
+              fuse(ox, -6, -2);
+              break;
+            case 'kist': { // houten kist met GEVAAR erop
+              shape(ctx, S, rrect(ox - 9, -7, 18, 14, 1), '#c99a5a');
+              shade(ctx, S, rrect(ox - 9, -7, 18, 14, 1), 3);
+              line(ctx, S, [[ox - 9, -2.5], [ox + 9, -2.5]], 0.7);
+              shape(ctx, S, flat([sharp([ox, -1]), sharp([ox - 4, 6]), sharp([ox + 4, 6])]), '#f5c03b', { lw: 0.7 });
+              ctx.fillStyle = '#2a1810'; ctx.font = 'bold 4.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText('!', ox, 3.4); ctx.font = 'bold 3.4px sans-serif'; ctx.fillText('GEVAAR', ox, -4.6);
+              break;
+            }
+            default: { // ronde zwarte bom
+              const b = ellipsePts(ox, 1, 6, 6, 0, 16);
+              shape(ctx, S, b, '#2e2e33');
+              shine(ctx, S, ellipsePts(ox - 2.2, -1.4, 1.4, 2, 0.6, 8));
+              shape(ctx, S, rrect(ox - 1.8, -7, 3.6, 2.6, 0.6), '#7d776e', { lw: 0.8 });
+              fuse(ox, -7, 2);
+            }
+          }
+        }
+        break;
+      }
       case 'windbag': {
         const bag = flat([[-4, -6], ...quad([-4, -6], [-14, -4], [-11, 5], 6), ...quad([-11, 5], [0, 12], [11, 5], 6), ...quad([11, 5], [14, -4], [4, -6], 6)]);
         shape(ctx, S, bag, '#9fd3e6');
@@ -606,7 +656,7 @@
     ctx.translate(sway, hy);
     ctx.scale(0.75, 0.75);
     if (look.type === 'net' && left === 0) line(ctx, S, [[-6, -5], [0, 4], [6, -5]], 1); // leeg netje
-    else payloadShape(ctx, look, t, look.type === 'net' || look.type === 'spring' ? left : undefined);
+    else payloadShape(ctx, look, t, look.type === 'net' || look.type === 'spring' || look.type === 'boom' ? left : undefined);
     ctx.restore();
   }
 

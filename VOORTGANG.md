@@ -100,3 +100,7 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Medailles voor achteruit vliegen: 30 m (brons), 120 m (zilver), 300 m (goud) achter de schansrand
 - [x] Zwarte Markt: kleinere kam, geen gloed achter de spullen, spullen op onregelmatige afstanden op de planken
 - [x] Zwarte Markt: prijskaartjes en maanmuntenvakje vervangen door één prijskaart op de kast met een rekensom (maanmunten − prijs = over), net als het geld in de werkplaats
+- [x] Spiekbril toont geen aantal knallen meer (dat zie je al aan de vakjes in de tank); brandstofprocent blijft
+- [x] Vliegers hangen verder naar voren: Leeuwtje hangt in het midden onder de vlieger, niet helemaal vooraan
+- [x] Nieuwe ladingsoort **Springladingen** (Rotjes, Kruitvaatje, Dynamiet, Springstofkist, Kanonsbommen): ontploffen vanzelf bij een botsing met een obstakel en geven extra schade (+ IJzeren helm)
+- [x] Botsing die het obstakel niet sloopt: Leeuwtje blijft met zijn kop in het obstakel vastzitten (deuk met scheurtjes), na ± 2 tellen is de vlucht voorbij

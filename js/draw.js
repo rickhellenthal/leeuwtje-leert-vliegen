@@ -1039,12 +1039,66 @@
       return Math.max(k * (1 - C.lionFastShrink * fast), 1.1);
     }
 
+    // Hoeveel meter achter de raakrand het obstakel op schermhoogte y echt begint: één keer apart tekenen
+    // en de eerste gekleurde pixel in die rij zoeken.
+    visibleFront(ob, f, y) {
+      const c = this.probe || (this.probe = document.createElement('canvas'));
+      c.width = this.canvas.width; c.height = this.canvas.height;
+      const pctx = c.getContext('2d', { willReadFrequently: true });
+      pctx.setTransform(this.ctx.getTransform());
+      const main = this.ctx;
+      this.ctx = pctx;
+      try { this.drawObstacle(ob, f); } finally { this.ctx = main; }
+      const m = pctx.getTransform();
+      const py = Math.round(m.d * y + m.f);
+      if (py < 0 || py >= c.height) return 0;
+      const row = pctx.getImageData(0, py, c.width, 1).data;
+      for (let i = 0; i < c.width; i++) {
+        if (row[i * 4 + 3] > 100) return ((i - m.e) / m.a - this.sx(ob.x - ob.width / 2)) / this.cam.s;
+      }
+      return 0;
+    }
+
+    // Vastgeknald: een donkere deuk met scheurtjes in het obstakel, waar Leeuwtjes kop in zit
+    drawDent(x, y, k) {
+      const ctx = this.ctx;
+      const r = 14 * k; // ongeveer zo groot als zijn hoofd
+      ctx.save();
+      ctx.fillStyle = 'rgba(30,18,10,0.55)';
+      ctx.beginPath(); ctx.ellipse(x, y, r * 0.8, r, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(30,18,10,0.7)'; ctx.lineWidth = Math.max(1.5, 1.2 * k); ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI / 2 + (i - 2.5) * 0.55 + (i % 2 ? 0.15 : -0.1);
+        const l1 = r * 0.9, l2 = r * (1.6 + (i % 3) * 0.3);
+        ctx.moveTo(x + Math.cos(a) * l1 * 0.8, y + Math.sin(a) * l1);
+        ctx.lineTo(x + Math.cos(a + 0.12) * l2 * 0.8, y + Math.sin(a + 0.12) * l2);
+        ctx.moveTo(x + Math.cos(a + Math.PI) * l1 * 0.8, y + Math.sin(a + Math.PI) * l1);
+        ctx.lineTo(x + Math.cos(a + Math.PI - 0.1) * l2 * 0.7, y + Math.sin(a + Math.PI - 0.1) * l2);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
     drawLion(f) {
       const ctx = this.ctx;
       // ontwerp-eenheden → pixels: Leeuwtje is ± 56 eenheden = lionMeters lang, maar nooit kleiner dan lionMinScreen × schermhoogte
       const k = this.lionScale(f);
+      // (x, y) = Leeuwtjes middelpunt. Vast in een obstakel: zo neerzetten dat zijn kop er een stukje in steekt
+      // (hoe groot hij getekend wordt hangt van het inzoomen af, dus dat rekenen we hier in pixels uit)
+      let lx = this.sx(f.x), ly = this.sy(f.y);
+      if (f.stuck) {
+        const ob = KH.obstacles.find((o) => o.id === f.stuck.id);
+        const c = Math.max(0.3, Math.cos(f.angle));
+        const headY = ly - (28 * Math.sin(f.angle) + 6) * k;
+        // zichtbare voorkant op de hoogte van zijn kop (de tekening is niet overal zo breed als de raakrand)
+        if (f.stuck.dx == null) f.stuck.dx = clamp(this.visibleFront(ob, f, headY), -ob.width * 0.5, ob.width * 0.5);
+        const front = this.sx(ob.x - ob.width / 2 + f.stuck.dx);
+        lx = front - 24 * k * c; // neus zit ± 34 eenheden voor zijn middelpunt
+        this.drawDent(lx + 28 * k * c, headY, k);
+      }
       ctx.save();
-      ctx.translate(this.sx(f.x), this.sy(f.y)); // (x, y) = Leeuwtjes middelpunt
+      ctx.translate(lx, ly);
       // Draaipunt: met een vlieger ligt het tussen Leeuwtje en het midden van de vlieger (die hangt boven
       // en achter hem), anders zwaait de grote vlieger in een wijde boog om hem heen. Op de schans draait
       // hij gewoon om zijn middelpunt (dan blijft hij op de baan); na de afsprong schuift het draaipunt
@@ -1230,8 +1284,8 @@
       // status onderaan
       const state = f.rocketKind === 'toggle' ? (f.rocketOn && f.fuel > 0 ? 'AAN' : 'uit')
         : f.rocketKind === 'oneshot' ? (f.rocketOn ? (f.fuel > 0 ? 'brandt' : 'op') : 'klaar')
-        : f.fuel <= 0 ? 'op' : !KH.hasBonus(f.save, 'info') ? '' // cijfers alleen met de Spiekbril
-        : f.rocketKind === 'shots' ? `${f.shotsLeft}×` : `${Math.round((f.fuel / f.fuelMax) * 100)}%`;
+        : f.fuel <= 0 ? 'op' : f.rocketKind === 'shots' ? '' // knallen zie je al aan de vakjes in het glas
+        : !KH.hasBonus(f.save, 'info') ? '' : `${Math.round((f.fuel / f.fuelMax) * 100)}%`; // procent alleen met de Spiekbril
       ctx.font = `bold ${Math.round(Math.max(10, w * 0.28))}px system-ui, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#fff6e0';
@@ -1410,14 +1464,14 @@
       // Alleen de lading; brandstof zit bij de meters rechtsonder, afstand en muntjes zie je pas op de uitslag.
       const hudY = pad;
       const pl = f.payload;
-      if (pl.kind === 'drop' || pl.kind === 'trick') {
+      if (pl.kind === 'drop' || pl.kind === 'trick' || pl.kind === 'boom') {
         const sec = KH.sectionOf('payload', pl);
         ctx.fillStyle = 'rgba(40,25,10,0.55)';
-        ctx.beginPath(); ctx.roundRect(pad, hudY, 230, 30, 12); ctx.fill();
         ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.beginPath(); ctx.roundRect(pad, hudY, Math.max(230, ctx.measureText(`${sec.icon} ${pl.name}: 0× (bij botsing)`).width + 30), 30, 12); ctx.fill();
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillStyle = f.payloadLeft > 0 ? '#fff' : '#aaa';
-        ctx.fillText(`${sec.icon} ${pl.name}: ${f.payloadLeft}× (Shift)`, pad + 12, hudY + 15);
+        ctx.fillText(`${sec.icon} ${pl.name}: ${f.payloadLeft}× ${pl.kind === 'boom' ? '(bij botsing)' : '(Shift)'}`, pad + 12, hudY + 15);
         ctx.textBaseline = 'alphabetic';
       }
 

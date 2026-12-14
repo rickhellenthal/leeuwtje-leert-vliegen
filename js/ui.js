@@ -37,7 +37,7 @@
     sled: 'Hiermee glijd je de schans af. Glijders gaan harder, springers wippen je schuiner omhoog. Van de schans af vliegt de slee weg.',
     wings: 'Hiermee zweeft Leeuwtje. Zwevers houden je lang in de lucht; snelvliegers snijden door de lucht en houden je vaart.',
     rocket: 'Je raket bedien je met spatie. Er zijn drie soorten: doorbranders, eenmalers en knallers. Kracht = hoe hard hij duwt, totale duw = wat je met een volle tank bij elkaar krijgt.',
-    payload: 'Iets om mee te nemen. Afwerpen en trucjes met Shift (of E); gelukspakjes werken vanzelf. Lading weegt wel wat.',
+    payload: 'Iets om mee te nemen. Afwerpen en trucjes met Shift (of E); gelukspakjes werken vanzelf en springladingen ontploffen als je ergens tegenaan knalt. Lading weegt wel wat.',
   };
 
   // Een catalogus loopt per soort (sectie): elke soort begint op een eigen opengeslagen boek.
