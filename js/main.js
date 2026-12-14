@@ -287,6 +287,24 @@
     }
   });
 
+  // Muziek: vliegen = vliegmuziek (harder = meer lagen), Zwarte Markt open = grotmuziek, verder de werkplaats.
+  // Snelheidsniveaus in getoonde km/u; omlaag pas een stukje onder de grens, zodat het niet heen en weer springt.
+  const MUSIC_KMH = [40, 90, 160];
+  let musicLevel = 0;
+  function updateMusic() {
+    const flying = state === 'flight' || state === 'paused';
+    let track = 'werkplaats';
+    if (flying) track = 'vlucht';
+    else if (state === 'shop' && KH.ui.marketOpen) track = 'markt';
+    if (flying && flight.phase !== 'idle') { // ook al op de schans: de muziek bouwt op
+      const kmh = KH.kmh(flight.speed);
+      while (musicLevel < 3 && kmh >= MUSIC_KMH[musicLevel]) musicLevel++;
+      while (musicLevel > 0 && kmh < MUSIC_KMH[musicLevel - 1] * 0.8) musicLevel--;
+      if (flight.boosting) musicLevel = Math.max(musicLevel, 2); // raket aan: meteen spannend
+    } else musicLevel = 0;
+    KH.music.update({ track, level: musicLevel, paused: state === 'paused' });
+  }
+
   // Hoofdlus: vaste natuurkundestap, tekenen zo vaak als de browser wil.
   let last = performance.now();
   let acc = 0;
@@ -322,6 +340,7 @@
     if (!covered) renderer.render(flight, save, state === 'flight' || state === 'paused');
     flight.x = real.x; flight.y = real.y; flight.angle = real.angle;
     if (state === 'shop') KH.ui.animate(now / 1000);
+    updateMusic();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

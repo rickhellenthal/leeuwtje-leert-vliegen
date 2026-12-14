@@ -11,6 +11,7 @@ Er is niets te installeren. Lokaal kan ook: open `index.html` in je browser (dub
 - **spatie**: raket (zodra je er een hebt gekocht)
 - **Enter**: lanceren vanuit de werkplaats
 - In de catalogus: **← / →** bladeren, **Esc** sluiten
+- **M** (of het knopje rechtsboven): muziek aan/uit
 
 Je voortgang wordt automatisch in de browser opgeslagen.
 Testtip: open de console van je browser (F12) en typ `KH.geef(5000, 10)` voor 5.000 munten en 10 maanmunten (werkt in de werkplaats van een geopend spel).
@@ -24,6 +25,7 @@ Testtip: open de console van je browser (F12) en typ `KH.geef(5000, 10)` voor 5.
 | `js/draw.js` | Achtergrond, schans, obstakels, camera en HUD |
 | `js/ui.js` | Winkel (meters + uitrusting), catalogus en uitslagscherm |
 | `js/intro.js` | Intro bij een nieuw spel: Leeuwtje op de rots, vliegbril op, briefje voor Finn |
+| `js/music.js` | Muziek, live gemaakt met Web Audio: werkplaats, Zwarte Markt en vliegmuziek met 4 lagen die meegroeien met je snelheid |
 | `js/main.js` | Spelverloop en hoofdlus |
 | `js/save.js` | Opslaan en laden |
 
