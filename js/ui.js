@@ -91,7 +91,7 @@
   // Lading in gewone woorden: wat doet hij?
   function payloadInfo(it) {
     if (it.look.type === 'none') return '';
-    return `<p class="pl-info">🎯 ${it.does}</p>` + (it.omega ? '<p class="pl-info omega-line"><b class="omega-tag">Ω</b> Het allerbeste wat er bestaat</p>' : '');
+    return `<p class="pl-info">🎯 ${it.does}</p>`;
   }
 
   // gekleurd labeltje met de soort (alleen bij categorieën met soorten)
@@ -385,8 +385,6 @@
       $('rec-distance').textContent = fmt(save.records.distance) + ' m';
       $('rec-height').textContent = fmt(save.records.height) + ' m';
       $('rec-speed').textContent = fmt(KH.kmh(save.records.speed)) + ' km/u';
-      $('shop-moon-n').textContent = fmt(save.moon || 0);
-      $('shop-moon').style.display = save.moon > 0 || Object.keys(save.medals || {}).length ? '' : 'none';
       if (popState.market) this.renderMarket();
       this.clearSum();
       this.renderMeters(save);
@@ -419,6 +417,7 @@
       const el = $('bonus-paper');
       const slots = KH.extraSlots.filter((s) => KH.hasBonus(save, s.bonus));
       el.classList.toggle('hidden', !slots.length);
+      $('shop').classList.toggle('no-bonus', !slots.length); // zonder briefje eronder: het grote papier in het midden
       if (!slots.length) return;
       el.innerHTML = '<b class="bonus-title hand">🎒 Bonusuitrusting</b>';
       for (const s of slots) {

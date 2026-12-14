@@ -139,3 +139,7 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Achteruit-medailles makkelijker: zilver 2 km (was 6 km), goud 4 km (was 10 km); brons blijft 1 km
 - [x] Papiergeluid ook bij het uitslagbriefje na een vlucht en bij het uitlegbriefje in de werkplaats (in én uit, niet opnieuw bij elk vakje)
 - [x] Papiertje rechts in de werkplaats: knoppen zonder omlijning, elke knop een strook over de hele breedte van het papier (hover kleurt de hele strook); tekst en icoontjes links uitgelijnd tegen de kantlijn
+- [x] Regeltje 'Het allerbeste wat er bestaat' weg bij de Omega-ladingen (kaartje werd te hoog in de werkplaats en de catalogus)
+- [x] Werkplaats: records en alles daaronder een papierregel omhoog (naast de onderste regel van de som); maanmunten alleen nog in de Zwarte Markt
+- [x] Werkplaats: meer ruimte tussen de meters (schans, brandstof) en de uitrustingsvakken
+- [x] Werkplaats zonder bonusuitrusting: het grote papier ligt in het midden van het scherm (met bonusuitrusting blijft het bovenaan, met het briefje eronder)

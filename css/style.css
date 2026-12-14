@@ -128,6 +128,9 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 /* rekensom faadt in (en weer uit) */
 .sum-cost, .sum-rest { opacity: 0; transform: translateY(-4px); transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease; }
 .money-sum.active .sum-cost, .money-sum.active .sum-rest { opacity: 1; transform: none; }
+/* records (en alles daaronder) een papierregel omhoog: ze schuiven links naast de onderste regel van de som */
+.shop-top { margin-bottom: -28px; }
+.shop-panel .records { width: fit-content; position: relative; }
 
 /* stat-balkjes in de catalogus: 10 losse blokjes, van rood naar groen */
 .stat-bar { display: flex; gap: 2px; height: 12px; background: none; border-radius: 0; overflow: visible; }
@@ -139,7 +142,7 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 /* ---------- werkplaats: schans boven, 2×2 uitrusting, brandstof onder ---------- */
 .research { background: #fffaf0; border: 3px solid #d9b27a; border-radius: 14px; padding: 8px 14px 10px; }
 .research .meters { background: none; border: 0; padding: 0; }
-.slots { grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+.slots { grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; } /* wat lucht tussen de meters en de uitrusting */
 .slot {
   display: flex; flex-direction: row; align-items: stretch; gap: 10px; min-height: 0; padding: 8px 10px;
   background: #fbf3e2; border: 3px solid #6b5a48; border-radius: 6px; box-shadow: none; cursor: pointer;
@@ -745,7 +748,6 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 #medals.closing .medal-case { animation: toss-book 0.36s cubic-bezier(0.5, 0, 0.8, 0.4) both; }
 
 /* shop: maanmunten naast de munten */
-.moon-count { margin-left: 14px; color: #5a4a8a; }
 
 /* ---------- medailles: houten kistje met groen fluweel ---------- */
 .medal-case {
@@ -1222,6 +1224,8 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
   padding: 18px 16px 10px 20px; transform: rotate(1.4deg); transform-origin: top left;
 }
 .bonus-paper.hidden { display: none; }
+/* nog geen bonusuitrusting: geen briefje eronder, dus het grote papier mag in het midden van het scherm liggen */
+#shop.no-bonus { align-items: center; padding-top: 0; }
 .bonus-title { font-size: 19px; white-space: nowrap; margin-right: 2px; }
 .bonus-slot {
   display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; font: inherit; text-align: left; cursor: pointer;
@@ -1276,7 +1280,6 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
   display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 4px; flex: none; border-radius: 50%;
   font: bold 11px system-ui, sans-serif; color: #fff; background: #141826; box-shadow: 0 0 0 1.5px #38f2ff, 0 0 6px #38f2ff;
 }
-.omega-line { color: #5a3aa8; font-weight: bold; }
 @keyframes omega-flow { to { background-position: -200% 0; } }
 @keyframes omega-pulse { from { opacity: 0.55; scale: 0.8; } to { opacity: 1; scale: 1.15; } }
 /* kaart in de catalogus: donker, met een neonrand */
