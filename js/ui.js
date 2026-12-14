@@ -101,6 +101,8 @@
     return `<span class="kind-badge" style="--kc:${sec.color}" title="${sec.how || sec.desc}">${sec.icon} ${sec.one || sec.label}</span>`;
   }
 
+  let meterPick = null; // telefoon: welk meter-vakje is aangetikt (zie renderMeters)
+
   // Uitlegpapiertje: schuift van onderen in beeld bij alles met data-hint
   let hintTimer = null;
   function setupHints() {
@@ -457,9 +459,19 @@
       $('sum-cost').parentElement.classList.remove('active');
     },
 
+    // telefoon: het gekozen vakje (met Koop/Annuleer) weer loslaten
+    cancelMeterPick() {
+      if (!meterPick) return;
+      meterPick.unpreview();
+      meterPick.bar.remove();
+      meterPick.row.classList.remove('picking');
+      meterPick = null;
+    },
+
     // Compacte meters: naam links, vakjes rechts. Wijs een vakje aan voor de prijs,
     // klik om tot daar te kopen (meerdere stappen tegelijk).
     renderMeters(save) {
+      meterPick = null;
       $('meters').innerHTML = '';
       $('meters-bottom').innerHTML = '';
       for (const key of KH.meterOrder) {
@@ -468,7 +480,9 @@
         const row = document.createElement('div');
         row.className = 'meter';
         row.dataset.hintTitle = m.label;
-        row.dataset.hint = m.desc + ' Wijs een vakje aan voor de prijs en klik om tot daar te kopen.';
+        row.dataset.hint = m.desc + (document.body.classList.contains('touch')
+          ? ' Tik een vakje aan voor de prijs, en dan op Koop.'
+          : ' Wijs een vakje aan voor de prijs en klik om tot daar te kopen.');
         row.innerHTML = `<span class="meter-name">${m.icon} ${m.label}</span><div class="segs"></div>`;
         const segsEl = row.querySelector('.segs');
         // zelfde balkje als de attributen: de gekochte stappen lopen van rood naar groen
@@ -482,22 +496,41 @@
           segsEl.appendChild(seg);
           if (i < lvl) continue;
           seg.classList.add('buyable');
-          seg.addEventListener('mouseenter', () => {
-            // Groen zolang je het nog kunt betalen, rood vanaf het eerste vakje dat te duur is
+          // Groen zolang je het nog kunt betalen, rood vanaf het eerste vakje dat te duur is
+          const preview = () => {
             for (let j = lvl; j <= i; j++) {
               const ok = meterCost(key, lvl, j + 1) <= save.money;
               segs[j].classList.add(ok ? 'preview' : 'too-much');
             }
             this.showSum(meterCost(key, lvl, i + 1));
-          });
-          seg.addEventListener('mouseleave', () => {
+          };
+          const unpreview = () => {
             for (const s of segs) s.classList.remove('preview', 'too-much');
             this.clearSum();
-          });
-          seg.addEventListener('click', () => {
-            const cost = meterCost(key, lvl, i + 1);
-            if (save.money >= cost) handlers.buyMeter(key, i + 1, cost);
-          });
+          };
+          if (document.body.classList.contains('touch')) {
+            // telefoon: aantikken = kiezen (prijs zien), daarna 'Koop' of 'Annuleer' onder de balk
+            seg.addEventListener('click', () => {
+              this.cancelMeterPick();
+              preview();
+              const cost = meterCost(key, lvl, i + 1);
+              const bar = document.createElement('div');
+              bar.className = 'meter-buy';
+              bar.innerHTML = `<button class="mb-buy"${save.money >= cost ? '' : ' disabled'}>Koop</button><button class="mb-cancel">Annuleer</button>`;
+              bar.querySelector('.mb-buy').onclick = (e) => { e.stopPropagation(); this.cancelMeterPick(); if (save.money >= cost) handlers.buyMeter(key, i + 1, cost); };
+              bar.querySelector('.mb-cancel').onclick = (e) => { e.stopPropagation(); this.cancelMeterPick(); };
+              row.appendChild(bar);
+              row.classList.add('picking');
+              meterPick = { unpreview, bar, row };
+            });
+          } else {
+            seg.addEventListener('mouseenter', preview);
+            seg.addEventListener('mouseleave', unpreview);
+            seg.addEventListener('click', () => {
+              const cost = meterCost(key, lvl, i + 1);
+              if (save.money >= cost) handlers.buyMeter(key, i + 1, cost);
+            });
+          }
         }
         $(key === 'fuel' ? 'meters-bottom' : 'meters').appendChild(row);
       }

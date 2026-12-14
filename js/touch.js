@@ -19,7 +19,11 @@
     // liggend: zo breed dat zowel de breedte als de hoogte van het ontwerp past; staand: gewoon (dan staat er 'draai je telefoon')
     const w = landscape ? Math.max(DESIGN_W, Math.ceil(DESIGN_H * long / short)) : 0;
     const content = w ? `width=${w}, user-scalable=no` : 'width=device-width, initial-scale=1.0';
-    if (meta.getAttribute('content') !== content) meta.setAttribute('content', content);
+    if (meta.getAttribute('content') !== content) {
+      meta.setAttribute('content', content);
+      // Safari meldt de nieuwe paginamaat niet altijd zelf: even later 'resize' sturen, zodat het spelbeeld meegroeit
+      for (const ms of [60, 300, 800]) setTimeout(() => window.dispatchEvent(new Event('resize')), ms);
+    }
     // knoppen op het scherm: altijd ongeveer even groot onder je vinger, hoe ver de pagina ook verkleind is
     document.documentElement.style.setProperty('--finger', w ? (w / long).toFixed(3) : 1);
   }
