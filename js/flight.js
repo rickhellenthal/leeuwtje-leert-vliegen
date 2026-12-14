@@ -178,12 +178,12 @@
       this.rampS += v * dt * visual;
       if (this.rampS >= this.ramp.length) {
         this.placeOnRamp(this.ramp.length);
-        // springers wippen je aan het eind schuiner omhoog (hop = extra graden)
-        const hop = ((this.sled.hop || 0) * Math.PI) / 180;
-        const a = this.ramp.angle + hop;
-        if (hop > 0) { this.messages.push({ text: 'Wip!', life: 0.9 }); this.spawnSparkle(this.x, this.y - R, '#ffffff', 8); }
-        this.vx = v * Math.cos(a); this.vy = v * Math.sin(a);
-        this.angle = a;
+        // springers: de veer schiet je aan het eind van de schans omhoog (hop = extra vaart omhoog, m/s)
+        const hop = this.sled.hop || 0;
+        const a = this.ramp.angle;
+        if (hop > 0) { this.messages.push({ text: 'Boing!', life: 0.9, big: hop >= 20 }); this.spawnSparkle(this.x, this.y - R, '#ffffff', 8 + Math.round(hop / 2)); }
+        this.vx = v * Math.cos(a); this.vy = v * Math.sin(a) + hop;
+        this.angle = Math.atan2(this.vy, this.vx); // neus mee met je nieuwe vliegrichting
         this.phase = 'air';
         // Van de schans af: de slee vliegt weg, Leeuwtje gaat alleen verder
         if (this.looks.sled && this.looks.sled.type !== 'none') {
@@ -827,7 +827,7 @@
         { label: 'Hoogte', value: height, unit: 'm', key: 'height', amount: Math.floor(height * P.height) },
         { label: 'Vluchtduur', value: Math.floor(s.airTime), unit: 's', key: 'duration', amount: 0 },
         { label: 'Topsnelheid', value: kmh, unit: 'km/u', key: 'speed', amount: Math.floor(kmh * P.speed) },
-        { label: 'Muntjes', value: s.coins, unit: '', key: 'coins', amount: s.coins * C.coinValue * (this.hasCharm('coins') ? 2 : 1) },
+        { label: 'Muntjes', value: s.coins, unit: '', key: 'coins', amount: s.coins * C.coinValue * (this.hasCharm('coins4') ? 4 : this.hasCharm('coins') ? 2 : 1) },
       ];
       if (s.payloadCoins > 0) lines.push({ label: 'Afgeworpen lading', amount: s.payloadCoins });
       for (const id of s.broken) {

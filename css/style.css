@@ -1252,3 +1252,14 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 #results .res-row { margin: auto; padding: 26px 0; }
 /* mijlpalen op de uitslag: hooguit zo hoog, de rest scrol je erin */
 #res-ms-lines { max-height: min(150px, 22vh); overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: rgba(62,51,40,0.45) transparent; }
+
+/* ---------- kleine schermen ---------- */
+/* het menupapiertje rechts steekt minder ver uit, en de werkplaats blijft ervan weg */
+@media (max-width: 1300px) {
+  .menu-paper { transform: translate(80%, -50%) rotate(8deg); }
+  .shop-panel { width: min(1100px, calc(100vw - 150px)); }
+}
+/* plakbriefje op het titelscherm: kleiner en rechtsonder, zodat het niet over "Spel 1" valt */
+@media (max-width: 1000px), (max-height: 700px) {
+  .postit { left: auto; right: 2vw; bottom: 2vh; width: 150px; min-height: 96px; padding: 26px 14px 12px; font-size: 17px; transform: rotate(5deg); }
+}

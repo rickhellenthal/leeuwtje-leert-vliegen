@@ -60,7 +60,7 @@ KH.config = {
   pay: { distance: 0.27, height: 0.53, speed: 0.24 }, // munten per meter / meter / km/u (getoonde km/u); eerste sprong ± 30 munten
   speedShown: 0.45,      // getoonde km/u = echte snelheid × 3,6 × dit: het spel voelt vlot, maar de getallen blijven klein
   coinValue: 2,
-  saveKey: 'kibos-hemelsprong-v3',
+  saveKey: 'leeuwtje-leert-vliegen-v3',
 };
 
 // Mooie ronde prijzen: altijd 1, 1,5, 2, 2,5, 3, 3,5, 4, 5, 6 of 7,5 × een macht van 10.
@@ -102,14 +102,14 @@ KH.meterOrder = ['length', 'height', 'fuel'];
 // ---------- Catalogus: losse spullen om te kopen en te kiezen ----------
 // look = hoe het getekend wordt (zie lion.js). Het eerste item heb je al.
 KH.catalog = {
-  // Sleeën in twee soorten: glijders (harder van de schans) en springers (wippen je aan het eind schuiner omhoog).
+  // Sleeën in twee soorten: glijders (harder van de schans) en springers (schieten je aan het eind omhoog).
   sled: {
     label: 'Sleeën', icon: '🛷',
     sections: [
       { key: 'glide', one: 'Glijder', label: 'Glijders', icon: '⛷️', color: '#d0612d', how: 'Harder van de schans', own: ['boost'],
-        desc: 'Gladde sleeën. Hoe beter de slee, hoe harder je van de schans zoeft.' },
-      { key: 'hop', one: 'Springer', label: 'Springers', icon: '🐸', color: '#3f8a4f', how: 'Wipt je schuin omhoog', own: ['hop'],
-        desc: 'Sleeën met een veer eronder. Aan het eind van de schans wippen ze je schuiner omhoog: je komt hoger, maar gaat iets minder hard.' },
+        desc: 'Gladde sleeën. Hoe beter de slee, hoe harder je van de schans zoeft: je begint je vlucht met veel meer vaart.' },
+      { key: 'hop', one: 'Springer', label: 'Springers', icon: '🐸', color: '#3f8a4f', how: 'Schiet je omhoog', own: ['hop'],
+        desc: 'Sleeën met een veer eronder. Aan het eind van de schans schiet de veer je omhoog: je vliegt meteen hoog de lucht in.' },
     ],
     stats: [
       { key: 'boost', label: 'Snelheid', better: 'high' },
@@ -119,30 +119,30 @@ KH.catalog = {
       { id: 'buik', name: 'Alleen je buik', cost: 0, boost: 1.0, hop: 0,
         desc: 'Gewoon op je buik de schans af. Het schuurt een beetje.', look: { type: 'none' } },
       // ---- glijders ----
-      { id: 'schildpad', kind: 'glide', name: 'Schildpadschild', cost: 40, boost: 1.07, hop: 0,
+      { id: 'schildpad', kind: 'glide', name: 'Schildpadschild', cost: 40, boost: 1.15, hop: 0,
         desc: 'Geleend van een oude schildpad. Hij wil hem wel terug.', look: { type: 'shell', color: '#5c7a35', spot: '#7d9c48' } },
-      { id: 'schors', kind: 'glide', name: 'Boomschors-slee', cost: 100, boost: 1.13, hop: 0,
+      { id: 'schors', kind: 'glide', name: 'Boomschors-slee', cost: 100, boost: 1.3, hop: 0,
         desc: 'Glad van onderen: je glijdt al iets sneller de schans af.', look: { type: 'board', color: '#7b5a3a', dark: '#4f3823', curl: false } },
-      { id: 'houten', kind: 'glide', name: 'Houten slee', cost: 250, boost: 1.2, hop: 0,
+      { id: 'houten', kind: 'glide', name: 'Houten slee', cost: 250, boost: 1.5, hop: 0,
         desc: 'Een echte slee, met een krulletje voorop.', look: { type: 'board', color: '#b0793f', dark: '#7d532a', curl: true } },
-      { id: 'kussen', kind: 'glide', name: 'Zoefkussen', cost: 600, boost: 1.27, hop: 0,
+      { id: 'kussen', kind: 'glide', name: 'Zoefkussen', cost: 600, boost: 1.75, hop: 0,
         desc: 'Een glimmend kussen dat lekker over het hout zoeft.', look: { type: 'cushion', color: '#f08bb0', dark: '#c45b85' } },
-      { id: 'race', kind: 'glide', name: 'Raceslee', cost: 1500, boost: 1.36, hop: 0,
+      { id: 'race', kind: 'glide', name: 'Raceslee', cost: 1500, boost: 2.0, hop: 0,
         desc: 'Rood, snel en gestroomlijnd.', look: { type: 'board', color: '#d7362b', dark: '#8f1f18', curl: true, stripe: '#ffffff' } },
-      { id: 'raketslee', kind: 'glide', name: 'Raketslee', cost: 3500, boost: 1.5, hop: 0,
+      { id: 'raketslee', kind: 'glide', name: 'Raketslee', cost: 3500, boost: 2.4, hop: 0,
         desc: 'Glanzend metaal met vinnen. De snelste slee van de savanne.', look: { type: 'board', color: '#b9c3cc', dark: '#5d6670', curl: true, stripe: '#ffffff', fin: '#d7362b' } },
-      // ---- springers (hop = hoeveel graden schuiner je van de schans af gaat) ----
-      { id: 'wip', kind: 'hop', name: 'Wipplankje', cost: 75, boost: 1.03, hop: 4,
+      // ---- springers (hop = hoeveel vaart omhoog (m/s) de veer je aan het eind van de schans geeft) ----
+      { id: 'wip', kind: 'hop', name: 'Wipplankje', cost: 75, boost: 1.03, hop: 6,
         desc: 'Een plankje op een veertje. Wip!', look: { type: 'board', color: '#c9a070', dark: '#8a6a40', curl: false, spring: '#c9ced4' } },
-      { id: 'lelieblad', kind: 'hop', name: 'Lelieblad', cost: 200, boost: 1.06, hop: 6,
+      { id: 'lelieblad', kind: 'hop', name: 'Lelieblad', cost: 200, boost: 1.06, hop: 10,
         desc: 'Een groot waterlelieblad, geleend van de kikkers.', look: { type: 'cushion', color: '#5aa83f', dark: '#3e7a2a', spring: '#c9ced4' } },
-      { id: 'kikker', kind: 'hop', name: 'Kikkerslee', cost: 500, boost: 1.1, hop: 8,
+      { id: 'kikker', kind: 'hop', name: 'Kikkerslee', cost: 500, boost: 1.1, hop: 14,
         desc: 'Springt als een kikker van de rand. Kwaak!', look: { type: 'board', color: '#3f9a4a', dark: '#26622c', curl: true, spring: '#c9ced4' } },
-      { id: 'kangoeroe', kind: 'hop', name: 'Kangoeroeslee', cost: 1200, boost: 1.15, hop: 10,
+      { id: 'kangoeroe', kind: 'hop', name: 'Kangoeroeslee', cost: 1200, boost: 1.15, hop: 19,
         desc: 'Met de sprongkracht van een kangoeroe.', look: { type: 'board', color: '#c9823a', dark: '#8a5320', curl: true, stripe: '#f3e2cf', spring: '#c9ced4' } },
-      { id: 'veerplank', kind: 'hop', name: 'Verenplank', cost: 3000, boost: 1.2, hop: 13,
+      { id: 'veerplank', kind: 'hop', name: 'Verenplank', cost: 3000, boost: 1.2, hop: 25,
         desc: 'Een metalen plank op dikke veren. BOING!', look: { type: 'board', color: '#8d99a6', dark: '#4e5660', curl: true, stripe: '#3a7ad9', spring: '#f5c03b' } },
-      { id: 'lanceer', kind: 'hop', name: 'Lanceerslee', cost: 7500, boost: 1.25, hop: 16,
+      { id: 'lanceer', kind: 'hop', name: 'Lanceerslee', cost: 7500, boost: 1.25, hop: 32,
         desc: 'Een echte lanceerinstallatie onder je buik. Recht de lucht in!', look: { type: 'board', color: '#3a4fb8', dark: '#1f2c70', curl: true, stripe: '#ffd23f', fin: '#ffd23f', spring: '#e0482f' } },
     ],
   },
@@ -211,16 +211,16 @@ KH.catalog = {
   rocket: {
     label: 'Raketten', icon: '🚀',
     sections: [
-      { key: 'hold', own: ['thrust', 'push'], one: 'Doorbrander', label: 'Doorbranders', icon: '🔥', color: '#d0612d', how: 'Spatie ingedrukt houden',
+      { key: 'hold', own: ['thrust'], one: 'Doorbrander', label: 'Doorbranders', icon: '🔥', color: '#d0612d', how: 'Spatie ingedrukt houden',
         desc: 'Houd spatie ingedrukt: hij brandt zolang je drukt. Loslaten is uit. Zo verdeel je je brandstof zelf.' },
-      { key: 'oneshot', own: ['thrust', 'push'], one: 'Eenmaler', label: 'Eenmalers', icon: '💥', color: '#b8322a', how: 'Eén tik: brandt tot hij leeg is',
+      { key: 'oneshot', own: ['thrust'], one: 'Eenmaler', label: 'Eenmalers', icon: '💥', color: '#b8322a', how: 'Eén tik: brandt tot hij leeg is',
         desc: 'Tik op spatie en hij gaat af… en stopt pas als alles op is. Superkrachtig, maar niet te stoppen!' },
-      { key: 'shots', own: ['thrust', 'push'], one: 'Knaller', label: 'Knallers', icon: '🎆', color: '#6a46a8', how: 'Elke tik: één knal',
-        desc: 'Je brandstof zit in losse ladingen (vier, vijf of zes). Elke tik op spatie geeft één korte, keiharde duw.' },
+      { key: 'shots', own: ['thrust'], one: 'Knaller', label: 'Knallers', icon: '🎆', color: '#6a46a8', how: 'Elke tik: één knal',
+        desc: 'Je brandstof zit in losse ladingen (vier, vijf of zes). Elke tik op spatie geeft één korte, keiharde duw. Tip: wacht met de volgende knal tot je wat vaart kwijt bent, anders remt de lucht je meteen weer af.' },
     ],
     stats: [
       { key: 'thrust', label: 'Kracht', better: 'high' },  // hoe hard hij duwt
-      { key: 'push', label: 'Totale duw', better: 'high' }, // wat een volle tank bij elkaar oplevert (kracht ÷ verbruik)
+      { key: 'push', label: 'Totale duw', better: 'high' }, // wat een volle tank echt oplevert; vergelijkt alle raketten met elkaar (KH.pushEfficiency)
     ],
     items: [
       { id: 'geen', name: 'Geen raket', cost: 0, thrust: 0, burn: 1,
@@ -241,17 +241,17 @@ KH.catalog = {
       { id: 'komeet', kind: 'hold', name: 'Komeetmotor', cost: 6000, thrust: 42, burn: 0.7,
         desc: 'Een brok ijs uit de ruimte met een blauwe staart. Zo snel als een vallende ster.', look: { type: 'comet' } },
       // ---- eenmalers ----
-      { id: 'ballon', kind: 'oneshot', name: 'Ballonraket', cost: 250, thrust: 22, burn: 1,
+      { id: 'ballon', kind: 'oneshot', name: 'Ballonraket', cost: 250, thrust: 22, burn: 0.68,
         desc: 'Een reuzenballon. Laat los en… pfrrrrrt! Hij blaast je vooruit tot hij leeg is.', look: { type: 'balloon', color: '#e0482f' } },
-      { id: 'bruis', kind: 'oneshot', name: 'Brandblusser', cost: 600, thrust: 30, burn: 0.95,
+      { id: 'bruis', kind: 'oneshot', name: 'Brandblusser', cost: 600, thrust: 30, burn: 0.65,
         desc: 'Hendel in en… PSSSSJJ! Een wolk schuim spuit je vooruit, tot hij helemaal leeg is.', look: { type: 'extinguisher', color: '#d7362b' } },
-      { id: 'vuurpijl', kind: 'oneshot', name: 'Vuurpijl', cost: 1000, thrust: 38, burn: 0.95,
+      { id: 'vuurpijl', kind: 'oneshot', name: 'Vuurpijl', cost: 1000, thrust: 38, burn: 0.65,
         desc: 'Eén dikke vuurpijl. Aansteken en… fssssjt! Niet meer te stoppen.', look: { type: 'firework', n: 1 } },
-      { id: 'vuurwerk', kind: 'oneshot', name: 'Vuurwerkpakket', cost: 2000, thrust: 46, burn: 0.95,
+      { id: 'vuurwerk', kind: 'oneshot', name: 'Vuurwerkpakket', cost: 2000, thrust: 46, burn: 0.65,
         desc: 'Drie vuurpijlen aan elkaar geknoopt. Eén keer aansteken en… sssst… BOEM, tot ze op zijn!', look: { type: 'firework' } },
-      { id: 'vulkaan', kind: 'oneshot', name: 'Vulkaanraket', cost: 4000, thrust: 58, burn: 0.95,
+      { id: 'vulkaan', kind: 'oneshot', name: 'Vulkaanraket', cost: 4000, thrust: 58, burn: 0.65,
         desc: 'Een echte kleine vulkaan op je rug. Eén keer aan en hij spuwt lava tot hij leeg is.', look: { type: 'volcano' } },
-      { id: 'zon', kind: 'oneshot', name: 'Zonnevlam', cost: 10000, thrust: 75, burn: 0.95,
+      { id: 'zon', kind: 'oneshot', name: 'Zonnevlam', cost: 10000, thrust: 75, burn: 0.65,
         desc: 'Een gloeiende straalmotor met naverbrander. De vlam is zo heet als de zon. Het felste wat er is.', look: { type: 'afterburner' } },
       // ---- knallers ----
       { id: 'klapper', kind: 'shots', name: 'Knalbonbons', cost: 200, thrust: 40, burn: 1.8, shots: 4,
@@ -288,20 +288,21 @@ KH.catalog = {
       { id: 'geen', name: 'Geen lading', cost: 0, power: 0,
         desc: 'Lekker licht: niks mee.', look: { type: 'none' } },
       // ---- afwerpen (count = aantal, pay = munten per meter valhoogte, dmg = schade op een obstakel) ----
+      // Duurder is altijd beter: alles bij elkaar meer munten (count × pay) én meer schade (count × dmg).
       { id: 'kokos', kind: 'drop', name: 'Kokosnoten', cost: 75, power: 2, count: 3, pay: 0.4, dmg: 150,
         does: 'Drie noten om te laten vallen.', desc: 'Drie kokosnoten in een netje.', look: { type: 'net', fruit: 'coconut' } },
-      { id: 'pinda', kind: 'drop', name: 'Zak pinda\'s', cost: 400, power: 3, count: 6, pay: 0.5, dmg: 80,
+      { id: 'pinda', kind: 'drop', name: 'Zak pinda\'s', cost: 400, power: 3, count: 6, pay: 0.35, dmg: 80,
         does: 'Zes kleine zakjes: lekker vaak laten vallen.', desc: 'Klein en licht, dus je kunt er veel laten vallen.', look: { type: 'net', fruit: 'peanut' } },
-      { id: 'ananas', kind: 'drop', name: 'Ananassen', cost: 750, power: 4, count: 3, pay: 0.8, dmg: 250,
+      { id: 'ananas', kind: 'drop', name: 'Ananassen', cost: 750, power: 4, count: 3, pay: 0.9, dmg: 250,
         does: 'Drie stekelige ananassen. Meer munten dan noten.', desc: 'Au, die stekels! Obstakels vinden het ook niet leuk.', look: { type: 'net', fruit: 'pineapple' } },
-      { id: 'meloen', kind: 'drop', name: 'Watermeloenen', cost: 1500, power: 6, count: 2, pay: 1.3, dmg: 500,
+      { id: 'meloen', kind: 'drop', name: 'Watermeloenen', cost: 1500, power: 6, count: 2, pay: 1.8, dmg: 500,
         does: 'Twee zware meloenen: veel munten en een harde klap.', desc: 'SPLETS! Ze slaan obstakels aan gort.', look: { type: 'net', fruit: 'melon' } },
       { id: 'ei', kind: 'drop', name: 'Struisvogeleieren', cost: 3000, power: 7, count: 4, pay: 1.2, dmg: 350,
         does: 'Vier reuzeneieren. Veel munten per ei.', desc: 'Geleend van een struisvogel. Niet vertellen.', look: { type: 'net', fruit: 'egg' } },
-      { id: 'pompoen', kind: 'drop', name: 'Reuzenpompoen', cost: 6000, power: 9, count: 1, pay: 4, dmg: 1500,
+      { id: 'pompoen', kind: 'drop', name: 'Reuzenpompoen', cost: 6000, power: 9, count: 1, pay: 7, dmg: 2000,
         does: 'Eén loodzware pompoen. Superveel munten en een enorme klap.', desc: 'De grootste pompoen van de savanne. Mik goed!', look: { type: 'net', fruit: 'pumpkin' } },
       // ---- gelukspakjes ----
-      { id: 'buidel', kind: 'charm', name: 'Muntenbuidel', cost: 200, power: 3, effect: 'coins',
+      { id: 'buidel', kind: 'charm', name: 'Muntenbuidel', cost: 100, power: 3, effect: 'coins',
         does: 'Muntjes zijn dubbel zoveel waard.', desc: 'Een buideltje waar munten in verdubbelen.', look: { type: 'purse' } },
       { id: 'fluit', kind: 'charm', name: 'Vogelfluitje', cost: 500, power: 4, effect: 'birds',
         does: 'Veel meer vogels die je een zetje geven.', desc: 'Fluit en de vogels komen.', look: { type: 'whistle' } },
@@ -309,6 +310,8 @@ KH.catalog = {
         does: 'Meer ballonnen, en ze duwen je harder omhoog.', desc: 'Pomp, pomp, pomp… plop!', look: { type: 'pump' } },
       { id: 'klaver', kind: 'charm', name: 'Klavertje vier', cost: 2000, power: 6, effect: 'luck',
         does: 'Veel meer muntjes in de lucht.', desc: 'Brengt geluk: overal zweven ineens muntjes.', look: { type: 'clover' } },
+      { id: 'schatkist', kind: 'charm', name: 'Gouden buidel', cost: 3000, power: 7, effect: 'coins4',
+        does: 'Muntjes zijn vier keer zoveel waard.', desc: 'Een buideltje van puur goud. Elk muntje dat erin valt, wordt er vier.', look: { type: 'purse', color: '#c9932a', label: '×4' } },
       { id: 'goudveer', kind: 'charm', name: 'Gouden veer', cost: 7500, power: 9, effect: 'float',
         does: 'Leeuwtje valt minder hard: alles zweeft beter.', desc: 'Een veer van een gouden vogel. Je voelt je zo licht als lucht.', look: { type: 'goldfeather' } },
       // ---- trucjes ----
@@ -344,9 +347,9 @@ KH.catalog = {
 // Ze hangen achteraan hun soort in de catalogus. look.omega = hypertechnologisch getekend (gear-ink.js).
 KH.omegaItems = {
   sled: [
-    { id: 'omegaglijder', kind: 'glide', name: 'Omega-zweefplank', cost: 15000, boost: 1.7, hop: 0,
+    { id: 'omegaglijder', kind: 'glide', name: 'Omega-zweefplank', cost: 15000, boost: 2.9, hop: 0,
       desc: 'Een zwevende plank op twee straalkussens. Raakt de schans niet eens: je schiet eraf als een komeet.', look: { type: 'omega', omega: true, style: 'glide' } },
-    { id: 'omegaspringer', kind: 'hop', name: 'Omega-katapult', cost: 20000, boost: 1.32, hop: 20,
+    { id: 'omegaspringer', kind: 'hop', name: 'Omega-katapult', cost: 20000, boost: 1.35, hop: 40,
       desc: 'Twee magnetische zuigers vol opgeslagen energie. Aan de rand: KLANG, je wordt de lucht in geschoten.', look: { type: 'omega', omega: true, style: 'hop' } },
   ],
   wings: [
@@ -358,7 +361,7 @@ KH.omegaItems = {
   rocket: [
     { id: 'omegareactor', kind: 'hold', name: 'Omega-reactor', cost: 20000, thrust: 54, burn: 0.62,
       desc: 'Een kernfusiereactor met een gloeiende kern. Spuit een blauwe plasmastraal zolang je drukt, en is superzuinig.', look: { type: 'omegaHold', omega: true } },
-    { id: 'omeganova', kind: 'oneshot', name: 'Omega-supernova', cost: 30000, thrust: 95, burn: 0.9, space: true,
+    { id: 'omeganova', kind: 'oneshot', name: 'Omega-supernova', cost: 30000, thrust: 95, burn: 0.62, space: true,
       desc: 'Een gevangen sterretje in een kooi. Eén tik en hij ontploft naar achteren, tot de ster op is.', look: { type: 'omegaOne', omega: true } },
     { id: 'omegapuls', kind: 'shots', name: 'Omega-pulskanon', cost: 30000, thrust: 130, burn: 1.2, shots: 6,
       desc: 'Een railkanon met zes geladen cellen. Elke tik: een schokgolf die je vooruit lanceert.', look: { type: 'omegaShots', omega: true } },
@@ -367,7 +370,7 @@ KH.omegaItems = {
     { id: 'omegabollen', kind: 'drop', name: 'Omega-bollen', cost: 15000, power: 10, count: 3, pay: 3, dmg: 2000,
       does: 'Drie gloeiende energiebollen: heel veel munten en een gigantische klap.', desc: 'Bollen vol gevangen bliksem. Niet schudden.', look: { type: 'net', fruit: 'omega', omega: true } },
     { id: 'omegakristal', kind: 'charm', name: 'Omega-kristal', cost: 20000, power: 10, effect: 'omega',
-      does: 'Alles tegelijk: dubbele munten, meer muntjes, vogels en ballonnen, en je zweeft beter.', desc: 'Een zwevend kristal dat alle geluk van de wereld opzuigt.', look: { type: 'omegaCharm', omega: true } },
+      does: 'Alles tegelijk: muntjes vier keer zoveel waard, meer muntjes, vogels en ballonnen, en je zweeft beter.', desc: 'Een zwevend kristal dat alle geluk van de wereld opzuigt.', look: { type: 'omegaCharm', omega: true } },
     { id: 'omegasprong', kind: 'trick', name: 'Omega-sprongschijf', cost: 20000, power: 10, count: 4, effect: 'jump', jump: 32,
       does: 'Vier gigantische sprongen omhoog, ook vanaf de grond.', desc: 'Een antizwaartekrachtschijf. Druk en de aarde duwt je weg.', look: { type: 'omegaTrick', omega: true } },
     { id: 'omegabom', kind: 'boom', name: 'Omega-implosiebom', cost: 25000, power: 10, count: 3, blast: 3500,
@@ -375,7 +378,11 @@ KH.omegaItems = {
   ],
 };
 for (const [cat, list] of Object.entries(KH.omegaItems)) for (const it of list) KH.catalog[cat].items.push({ ...it, omega: true });
-for (const it of KH.catalog.rocket.items) it.push = it.thrust ? Math.round(it.thrust / it.burn) : 0;
+// Hoeveel van de duw je echt gebruikt (gemeten met gesimuleerde vluchten): boven de topsnelheid van je vlieger remt de
+// lucht je hard af. Een doorbrander kun je doseren; knallers bijna (wacht tussen de knallen); een eenmaler brandt
+// in één keer door en jaagt je ver boven je topsnelheid, dus daar gaat een groot deel verloren. Daarom zijn eenmalers zuiniger.
+KH.pushEfficiency = { hold: 1, shots: 0.85, oneshot: 0.6 };
+for (const it of KH.catalog.rocket.items) it.push = it.thrust ? Math.round((it.thrust / it.burn) * (KH.pushEfficiency[it.kind] || 1)) : 0;
 // Bij welke soort (sectie) hoort een item? Items zonder soort (zoals "geen") staan in de eerste.
 KH.sections = (cat) => {
   const c = KH.catalog[cat];
@@ -421,10 +428,12 @@ KH.quakes = [
   { kmh: 75, text: 'Aardbeving!' },
   { kmh: 110, text: 'MEGA-AARDBEVING!' },
 ];
-// Schade bij een botsing groeit met het kwadraat van de (getoonde) snelheid: twee keer zo hard = vier keer zoveel schade.
-// Met damageAt100 schade op 100 km/u sloop je de Termietenheuvel (500) vanaf ± 150 km/u in één klap.
-KH.damageAt100 = 230;
-KH.impactDamage = (v) => KH.damageAt100 * (KH.kmh(v) / 100) ** 2;
+// Schade bij een botsing groeit met de DERDE macht van de (getoonde) snelheid: twee keer zo hard = acht keer zoveel schade.
+// Langzaam ertegenaan doet bijna niets, met volle vaart erin knallen sloopt de eerste obstakels in één klap.
+// In één klap slopen vanaf ± 125 km/u (Termietenheuvel), 160 (Baobab), 215 (Rotsmuur), 250 (Palm), 315 (Vuurtoren),
+// 365 (Piratenschip), 415 (IJsberg) en 470 km/u (IJspaleis: alleen met de Omega-spullen).
+KH.damageAt100 = 250;
+KH.impactDamage = (v) => KH.damageAt100 * (KH.kmh(v) / 100) ** 3;
 // Snelheid (m/s) → getoonde km/u
 // hoogte (m) van de onderkant van de maan boven x, als het midden van de maan op moonX ligt
 KH.moonBottom = (moonX, x) => {
@@ -447,9 +456,10 @@ KH.milestoneReward = (i) => KH.nicePrice(10 * Math.pow(KH.priceStep, i) * (i >= 
 
 // ---------- Medailles: bijzondere prestaties, eenmalig, leveren maanmunten op ----------
 // check(c) krijgt { res, stats, save } na een vlucht (res = uitslag, stats = vluchtgegevens).
-// Brons = 1 maanmunt, zilver = 2, goud = 3.
-// maanmunten per medaille (de Zwarte Markt rekent in dezelfde maat: het goedkoopste spul kost 50)
-KH.medalTiers = { brons: { points: 50, label: 'Brons' }, zilver: { points: 100, label: 'Zilver' }, goud: { points: 150, label: 'Goud' } };
+// Maanmunten per medaille (de Zwarte Markt rekent in dezelfde maat: het goedkoopste spul kost 50).
+// Was 50 / 100 / 150; oude spellen krijgen het verschil erbij voor de medailles die ze al hadden (save.js, moonRate).
+KH.medalTiers = { brons: { points: 100, label: 'Brons' }, zilver: { points: 200, label: 'Zilver' }, goud: { points: 300, label: 'Goud' } };
+KH.oldMedalPoints = { brons: 50, zilver: 100, goud: 150 };
 // chain: medailles voor dezelfde uitdaging (steeds lastiger) hangen in de vitrine op één stapel, de beste bovenop
 KH.medals = [
   { id: 'eerste', tier: 'brons', icon: '🐾', name: 'Eerste sprong', desc: 'Maak je allereerste vlucht.', check: () => true },
@@ -472,7 +482,7 @@ KH.medals = [
   { id: 'komeet', tier: 'goud', icon: '☄️', name: 'Komeet', desc: 'Haal 150 km/u.', check: (c) => c.res.kmh >= 150 },
   { id: 'ruimte', chain: 'hoog', tier: 'goud', icon: '🚀', name: 'Ruimtevaarder', desc: 'Kom 300 m hoog.', check: (c) => c.res.height >= 300 },
   { id: 'voltreffer', tier: 'zilver', icon: '🎯', name: 'Voltreffer', desc: 'Raak een obstakel met je lading.', check: (c) => c.stats.payloadHits >= 1 },
-  { id: 'knaller', tier: 'brons', icon: '🎆', name: 'Knaller', desc: 'Gebruik alle vier de knallen in één vlucht.', check: (c) => c.stats.shotsUsed >= 4 },
+  { id: 'knaller', tier: 'brons', icon: '🎆', name: 'Knaller', desc: 'Gebruik alle knallen van een knaller in één vlucht.', check: (c) => c.stats.shotsUsed >= 4 && c.stats.shotsUsed >= (KH.gear(c.save, 'rocket').shots || 4) },
   { id: 'beving1', chain: 'beving', tier: 'brons', icon: '💥', name: 'Bevinkje', desc: `Raak de grond met ${KH.quakes[0].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[0].kmh },
   { id: 'beving2', chain: 'beving', tier: 'zilver', icon: '🌋', name: 'Aardbeving', desc: `Raak de grond met ${KH.quakes[1].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[1].kmh },
   { id: 'beving3', chain: 'beving', tier: 'goud', icon: '🌍', name: 'Mega-aardbeving', desc: `Raak de grond met ${KH.quakes[2].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[2].kmh },
@@ -484,8 +494,29 @@ KH.medals = [
   { id: 'duik3', chain: 'duik', tier: 'goud', icon: '🐙', name: 'Zeebodemknaller', desc: `Duik ${KH.dives[2]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[2] },
   { id: 'maan', tier: 'goud', secret: true, icon: '🌕', name: 'Maanlander', desc: 'Vlieg 5000 m hoog en land op de maan.', check: (c) => c.stats.moon },
   { id: 'mol', tier: 'goud', secret: true, icon: '🕳️', name: 'Mol', desc: 'Graaf jezelf in: boost over de grond tot je vastzit in je eigen zandhoop.', check: (c) => c.stats.dug },
-  { id: 'verzamelaar', tier: 'goud', icon: '🪁', name: 'Verzamelaar', desc: 'Heb alle vliegers.', check: (c) => KH.catalog.wings.items.every((it) => it.omega || c.save.owned.wings.includes(it.id)) },
+
 ];
+// Verzamelmedailles: koop alle spullen van één soort (zilver) of van een hele categorie (goud). Omega-spullen tellen niet mee.
+// Per categorie op één stapel, met de gouden bovenop.
+KH.ownsAll = (save, cat, kind) => KH.catalog[cat].items.every((it) => it.omega || !it.kind || (kind && it.kind !== kind) || save.owned[cat].includes(it.id));
+{
+  const gold = {
+    sled: { id: 'sleeverzamelaar', icon: '🏂', name: 'Sleeënverzamelaar', what: 'sleeën' },
+    wings: { id: 'verzamelaar', icon: '🪁', name: 'Vliegerverzamelaar', what: 'vliegers' }, // (id van de oude medaille "Verzamelaar")
+    rocket: { id: 'raketverzamelaar', icon: '🎇', name: 'Raketverzamelaar', what: 'raketten' },
+    payload: { id: 'ladingverzamelaar', icon: '🎒', name: 'Ladingverzamelaar', what: 'lading' },
+  };
+  for (const cat of ['sled', 'wings', 'rocket', 'payload']) {
+    const chain = `verzamel-${cat}`;
+    for (const sec of KH.catalog[cat].sections) {
+      const what = cat === 'payload' && sec.key === 'drop' ? 'afwerpspullen' : sec.label.toLowerCase();
+      KH.medals.push({ id: `verzamel-${cat}-${sec.key}`, chain, tier: 'zilver', icon: sec.icon, name: `Alle ${what}`,
+        desc: `Koop alle ${what}.`, check: (c) => KH.ownsAll(c.save, cat, sec.key) });
+    }
+    const g = gold[cat];
+    KH.medals.push({ id: g.id, chain, tier: 'goud', icon: g.icon, name: g.name, desc: `Koop alle ${g.what}.`, check: (c) => KH.ownsAll(c.save, cat) });
+  }
+}
 
 // ---------- Zwarte Markt: permanente upgrades voor maanmunten ----------
 // cost[i] = prijs voor niveau i+1 (in maanmunten). Elke upgrade bouwt rustig op: niveau 1/2/3 = 5% / 10% / 15% (totaal).

@@ -30,11 +30,17 @@
   }
 
   let state = 'title';
+  // Net op een nieuw scherm? Dan even geen spatie/Enter, zodat wie na de uitslag op spatie blijft rammen
+  // niet zonder het te zien door de werkplaats en het vliegplan heen schiet (klikken werkt meteen).
+  let keysLockedUntil = 0;
+  const lockKeys = (ms) => { keysLockedUntil = performance.now() + ms; };
+  const keysLocked = () => performance.now() < keysLockedUntil;
   let flight = new KH.Flight(save, 'idle');
   renderer.updateCamera(flight, 0, true);
 
   function goShop() {
     state = 'shop';
+    lockKeys(1500);
     flight = new KH.Flight(save, 'idle');
     renderer.updateCamera(flight, 0, true);
     KH.ui.renderShop(save);
@@ -119,6 +125,7 @@
   // Klaar? Eerst het vliegplan: welke dag, welke obstakels. Spatie (of de knop) en je gaat.
   function openPlan() {
     state = 'plan';
+    lockKeys(600);
     KH.ui.renderPlan(save);
     KH.ui.show('plan');
   }
@@ -231,7 +238,7 @@
     }
     // Vliegplan: spatie/Enter = vliegen, Esc = terug naar de werkplaats
     if (state === 'plan') {
-      if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); launch(); }
+      if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); if (!keysLocked()) launch(); }
       else if (e.code === 'Escape') backToShop();
       return;
     }
@@ -239,7 +246,7 @@
     // Spatie in de werkplaats = "Klaar?" (naar het vliegplan), maar niet als er nog iets open ligt
     if (state === 'shop' && e.code === 'Space') {
       e.preventDefault();
-      if (!popup && !e.repeat) openPlan();
+      if (!popup && !e.repeat && !keysLocked()) openPlan();
       return;
     }
     if (KH.ui.boardOpen) {
@@ -261,7 +268,7 @@
       return;
     }
     if (e.code !== 'Enter' && e.code !== 'Space') return;
-    if (state === 'shop' && e.code === 'Enter') openPlan();
+    if (state === 'shop' && e.code === 'Enter') { if (!keysLocked()) openPlan(); }
     else if (state === 'results') {
       // eerst de optel-animatie afmaken, dan records/mijlpalen, en pas dan naar de werkplaats
       if (!e.repeat) resultsNext();

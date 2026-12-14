@@ -975,12 +975,12 @@
       }
       case 'purse': {
         const bag = flat([[-6, -5], ...quad([-6, -5], [-12, 8], [0, 8], 6), ...quad([0, 8], [12, 8], [6, -5], 6)]);
-        shape(ctx, S, bag, '#8a5a2a');
+        shape(ctx, S, bag, look.color || '#8a5a2a');
         shade(ctx, S, bag, 3);
         shape(ctx, S, flat([sharp([-6, -5]), sharp([-8, -9]), sharp([0, -6.5]), sharp([8, -9]), sharp([6, -5])]), '#a36c34', { lw: 1 });
         line(ctx, S, [[-6, -5.5], [6, -5.5]], 1.2);
         shape(ctx, S, ellipsePts(0, 2, 3.4, 3.4, 0, 12), '#ffd23f', { lw: 1 });
-        ctx.fillStyle = '#a77a00'; ctx.font = 'bold 4px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('×2', 0, 2.3);
+        ctx.fillStyle = '#a77a00'; ctx.font = 'bold 4px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(look.label || '×2', 0, 2.3);
         break;
       }
       case 'whistle': {
