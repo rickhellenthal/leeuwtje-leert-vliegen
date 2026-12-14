@@ -1,6 +1,6 @@
 // Geluidseffecten, live gemaakt met Web Audio (net als de muziek in js/music.js, die de audiocontext levert).
 //   KH.sfx.play('munt')            — een los geluidje (zie SFX hieronder voor alle namen)
-//   KH.sfx.loops({ wind, raket, glij }) — elke frame: doorlopende geluiden (0 = stil … 1 = vol)
+//   KH.sfx.loops({ raket, glij })   — elke frame: doorlopende geluiden (0 = stil … 1 = vol)
 // Het knopje 🔊 rechtsboven zet de effecten aan/uit (wordt onthouden).
 (function () {
   const A = KH.audio;
@@ -144,12 +144,12 @@
 
   // volume per geluidje, zodat beloningen (muntjes, fanfare) net zo goed te horen zijn als klappen
   const GAIN = {
-    klik: 0.65, munt: 2.2, vogels: 2.2, ballon: 1.4, medaille: 2.4, plek: 2.2, regel: 2, tel: 2.6, fanfare: 2,
+    klik: 0.65, munt: 1.1, vogels: 2.2, ballon: 1.4, medaille: 2.4, plek: 2.2, regel: 2, tel: 1.3, fanfare: 2, // muntjes (munt, tel): wat zachter
     maan: 1.8, raketAan: 1.8, turbo: 1.6, lanceer: 1.5, go: 1.8, windstoot: 1.6, los: 1.5, aantrekken: 1.4, uittrekken: 1.4,
     papierIn: 1.3, papierUit: 1.2, blad: 1.3, nee: 2, hoek: 1.5, kaboem: 0.8, pang: 0.85,
   };
 
-  // ---------- doorlopende geluiden: wind, raket, over de schans glijden ----------
+  // ---------- doorlopende geluiden: raket, over de schans glijden (geen wind: dat geruis was te veel) ----------
   let loopNodes = null;
   function makeLoops() {
     const c = A.ctx;
@@ -162,14 +162,13 @@
       s.start(0, Math.random() * 1.5);
       return { f, g };
     };
-    const wind = mk('bandpass', 400, 0.7);
     const raket = mk('lowpass', 900, 1);
     // raket: ook een laag gebrom
     const ro = c.createOscillator(), rf = c.createBiquadFilter();
     ro.type = 'sawtooth'; ro.frequency.value = 55; rf.type = 'lowpass'; rf.frequency.value = 220;
     ro.connect(rf); rf.connect(raket.g); ro.start();
     const glij = mk('lowpass', 700, 0.8);
-    loopNodes = { wind, raket, glij };
+    loopNodes = { raket, glij };
   }
   const setLoop = (n, vol, freq) => {
     const t = A.ctx.currentTime;
@@ -192,11 +191,10 @@
       bus = g;
       try { SFX[name](arg); } finally { bus = main; }
     },
-    // elke frame: wind (0–1), raket (aan/uit), glij (0–1). Zonder argument: alles stil.
-    loops({ wind = 0, raket = false, glij = 0 } = {}) {
+    // elke frame: raket (aan/uit), glij (0–1). Zonder argument: alles stil.
+    loops({ raket = false, glij = 0 } = {}) {
       if (!ready()) return;
-      if (!loopNodes) { if (!wind && !raket && !glij) return; makeLoops(); }
-      setLoop(loopNodes.wind, 0.5 * wind * wind, 300 + 1700 * wind);
+      if (!loopNodes) { if (!raket && !glij) return; makeLoops(); }
       setLoop(loopNodes.raket, raket ? 0.45 : 0);
       setLoop(loopNodes.glij, 0.3 * glij, 300 + 900 * glij);
     },

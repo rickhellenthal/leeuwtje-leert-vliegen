@@ -134,3 +134,6 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Schansvijl heet nu Schansmachine en kan van -25° (rand omlaag) tot 75°; 0° (recht vooruit) is een echte keuze; wijst de rand omlaag, dan ligt de kom hoger zodat de rand altijd boven de grond blijft
 - [x] Knalriem op de Zwarte Markt: een leren riem met gesp en drie staven dynamiet in plaats van een bom
 - [x] Spiekbril laat geen brandstofpercentage meer zien (ook niet meer in de beschrijving)
+- [x] Geluid: muntjes (pakken en optellen) half zo hard; het doorlopende windgeruis tijdens het vliegen is weg (het overstemde de drums van de vliegmuziek)
+- [x] Duikmedailles verder uit elkaar: de zee is 150 m diep (was 60 m), medailles op 25 / 70 / 140 m (± 145 / 355 km/u recht omlaag; goud alleen met de beste Omega-spullen)
+- [x] Achteruit-medailles makkelijker: zilver 2 km (was 6 km), goud 4 km (was 10 km); brons blijft 1 km

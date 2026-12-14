@@ -316,12 +316,11 @@
       while (musicLevel > 0 && kmh < MUSIC_KMH[musicLevel - 1] * 0.8) musicLevel--;
     } else musicLevel = 0;
     KH.music.update({ track, level: musicLevel, paused: state === 'paused' });
-    // doorlopende geluidjes: wind (harder bij meer vaart), raket, en glijden over de schans of de grond
+    // doorlopende geluidjes: raket, en glijden over de schans of de grond
     if (state === 'flight' && KH.sfx) {
       const kmh = KH.kmh(flight.speed);
       const sliding = (flight.phase === 'ramp' || (flight.onGround && !flight.stuck)) && kmh > 1;
       KH.sfx.loops({
-        wind: flight.phase === 'air' && !flight.inWater ? 0.2 + 0.8 * Math.min(1, kmh / 200) : 0, // altijd een zuchtje, harder als je snel gaat
         raket: flight.boosting,
         glij: sliding ? 0.3 + 0.7 * Math.min(1, kmh / 60) : 0,
       });

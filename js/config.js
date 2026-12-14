@@ -56,7 +56,7 @@ KH.config = {
   pileGrow: 0.06,        // zandhoop: zoveel meter hoger per meter die je over de grond schuift
   pileMax: 3,            // zo hoog (m) en je hebt jezelf ingegraven
   pileDrag: 9,           // remming van de zandhoop: hoogte × dit (m/s²)
-  sea: { buoyancy: 3, drag: 2.6, depth: 60 }, // zee: opwaartse kracht (× zwaartekracht als hij helemaal onder is), waterweerstand (per seconde), diepte tot de bodem (m)
+  sea: { buoyancy: 3, drag: 2.6, depth: 150 }, // zee: opwaartse kracht (× zwaartekracht als hij helemaal onder is), waterweerstand (per seconde), diepte tot de bodem (m)
   stopSpeed: 0.6,        // onder deze snelheid op de grond is de vlucht klaar
   pay: { distance: 0.27, height: 0.53, speed: 0.24 }, // munten per meter / meter / km/u (getoonde km/u); eerste sprong ± 30 munten
   speedShown: 0.45,      // getoonde km/u = echte snelheid × 3,6 × dit: het spel voelt vlot, maar de getallen blijven klein
@@ -425,7 +425,7 @@ KH.zones = [
 ];
 KH.zoneAt = (x) => { let z = KH.zones[0]; for (const zz of KH.zones) if (x >= zz.from) z = zz; return z; };
 // Aardbevingen: hoe hard (getoonde km/u, recht naar beneden) je de grond raakt. Elke klap levert een medaille op.
-KH.dives = [10, 25, 50]; // dieptes (m) voor de duikmedailles
+KH.dives = [25, 70, 140]; // dieptes (m) voor de duikmedailles: ± 145 / 355 km/u recht omlaag, goud alleen met de beste Omega-spullen (raket blijft onder water duwen)
 KH.groundStuckKmh = 160; // zo hard (getoonde km/u) recht naar beneden: Leeuwtje zit vast in de grond
 KH.quakes = [
   { kmh: 60, text: 'Bonk! Een bevinkje!' },
@@ -511,8 +511,8 @@ KH.medals = [
   { id: 'beving2', chain: 'beving', tier: 'zilver', icon: '🌋', name: 'Aardbeving', desc: `Raak de grond met ${KH.quakes[1].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[1].kmh },
   { id: 'beving3', chain: 'beving', tier: 'goud', icon: '🌍', name: 'Mega-aardbeving', desc: `Raak de grond met ${KH.quakes[2].kmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.quakes[2].kmh },
   { id: 'achteruit1', chain: 'achteruit', tier: 'brons', icon: '↩️', name: 'Verkeerde kant op', desc: 'Vlieg 1 km achteruit, de verkeerde kant van de savanne in.', check: (c) => c.stats.backX >= 1000 },
-  { id: 'achteruit2', chain: 'achteruit', tier: 'zilver', icon: '🔄', name: 'Omkeerder', desc: 'Vlieg 6 km achteruit. Waar ga jij heen?!', check: (c) => c.stats.backX >= 6000 },
-  { id: 'achteruit3', chain: 'achteruit', tier: 'goud', icon: '🪃', name: 'Boemerang', desc: 'Vlieg 10 km achteruit: helemaal de verkeerde kant op, en dat expres.', check: (c) => c.stats.backX >= 10000 },
+  { id: 'achteruit2', chain: 'achteruit', tier: 'zilver', icon: '🔄', name: 'Omkeerder', desc: 'Vlieg 2 km achteruit. Waar ga jij heen?!', check: (c) => c.stats.backX >= 2000 },
+  { id: 'achteruit3', chain: 'achteruit', tier: 'goud', icon: '🪃', name: 'Boemerang', desc: 'Vlieg 4 km achteruit: helemaal de verkeerde kant op, en dat expres.', check: (c) => c.stats.backX >= 4000 },
   { id: 'duik1', chain: 'duik', tier: 'brons', icon: '🤿', name: 'Snorkelaar', desc: `Duik ${KH.dives[0]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[0] },
   { id: 'duik2', chain: 'duik', tier: 'zilver', icon: '🐠', name: 'Diepzeeduiker', desc: `Duik ${KH.dives[1]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[1] },
   { id: 'duik3', chain: 'duik', tier: 'goud', icon: '🐙', name: 'Zeebodemknaller', desc: `Duik ${KH.dives[2]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[2] },
