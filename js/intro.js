@@ -1,6 +1,6 @@
 // Intro bij een nieuw spel: Leeuwtje staat boven op de rots en kijkt uit over de savanne.
 // Hij zet zijn vliegbril op, legt een papiertje op de grond om een plan te maken, en de camera
-// zoomt in op het briefje: "Een spelletje speciaal voor Finn..." Daarna begint het spel (de werkplaats).
+// zoomt in op het briefje (dat op de grond ligt): "Een spelletje speciaal voor Finn..." Daarna begint het spel (de werkplaats).
 // Klik / spatie / Enter: naar het briefje springen, nog eens = verder. Esc slaat alles over.
 (function () {
   const { rng, shape, line, hatch, ellipsePts } = KH.sketchKit;
@@ -20,7 +20,7 @@
     goggles: [5.2, 5.9],    // bril over de ogen
     paper: [6.6, 8.2],      // briefje dwarrelt op de grond
     zoomPaper: [8.7, 10.0], // camera duikt op het briefje
-    note: 9.7,              // briefje op tafel (html) verschijnt
+    note: 9.7,              // briefje op de grond (html) verschijnt
   };
   const TYPE_SPEED = 0.075; // seconden per letter
 

@@ -173,16 +173,17 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .item-pic { min-width: 90px; }
 
 /* =====================================================================
-   Werkplaats als papiertjes op tafel: Leeuwtje bedenkt zijn plannetjes
+   Werkplaats als papiertjes op de savannegrond: Leeuwtje bedenkt zijn plannetjes
    ===================================================================== */
 .hand { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
 
-/* houten tafel */
-.overlay.table {
+/* savannegrond: Leeuwtje legt zijn papiertjes op de droge aarde (zon van linksboven, schaduw in de hoeken) */
+.overlay.table, .intro-table {
   background:
-    repeating-linear-gradient(92deg, rgba(0,0,0,0.05) 0 2px, transparent 2px 23px),
-    repeating-linear-gradient(88deg, rgba(255,255,255,0.04) 0 1px, transparent 1px 41px),
-    radial-gradient(ellipse at 40% 35%, #8a5f3a, #5a3a20 75%);
+    radial-gradient(ellipse at 30% 20%, rgba(255,236,190,0.28), transparent 55%),
+    radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(60,30,10,0.45) 100%),
+    url('../img/grond.svg') center / 520px 520px,
+    #c99b5f;
 }
 
 /* papier: lichte lijntjes, zachte schaduw, een tikje scheef */
@@ -1272,18 +1273,12 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 #pause.confirm .pause-main { display: none; }
 #pause.confirm .pause-confirm { display: block; }
 
-/* ---------- intro bij een nieuw spel: Leeuwtje op de rots, dan het briefje op tafel ---------- */
+/* ---------- intro bij een nieuw spel: Leeuwtje op de rots, dan het briefje op de grond ---------- */
 #intro { background: #000; z-index: 50; cursor: pointer; transition: opacity 0.6s ease; }
 #intro.leaving { opacity: 0; pointer-events: none; }
 #intro-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* de tafel komt op als de camera op het briefje is ingezoomd */
-.intro-table {
-  position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s ease;
-  background:
-    repeating-linear-gradient(92deg, rgba(0,0,0,0.05) 0 2px, transparent 2px 23px),
-    repeating-linear-gradient(88deg, rgba(255,255,255,0.04) 0 1px, transparent 1px 41px),
-    radial-gradient(ellipse at 40% 35%, #8a5f3a, #5a3a20 75%);
-}
+/* de grond komt op als de camera op het briefje is ingezoomd */
+.intro-table { position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s ease; } /* grond: zie .overlay.table */
 #intro.on-note .intro-table { opacity: 1; }
 .intro-note {
   position: relative; width: min(760px, 86vw); min-height: 260px; padding: 60px 40px 40px 80px; box-sizing: border-box;
