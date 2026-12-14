@@ -1446,3 +1446,12 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 }
 .mk-pricebar .pb-foot .pb-buy { background: #7cc443; color: #1e3a0c; border: 3px solid #3d6a1a; }
 .mk-pricebar .pb-foot .pb-cancel { background: #fbf3e2; color: #5a4a3a; border: 3px solid #8a7a66; }
+/* telefoon: teksten over toetsen weg (of vervangen door 'tik') */
+.touch-only { display: none; }
+.touch .touch-only { display: inline; }
+.touch .keys-only, .touch .plan-go small, .touch .pause-btn small { display: none; }
+/* telefoon: grotere knoppen in de catalogus (kopen, uitrusten, bladeren) */
+.touch .item-foot button, .touch .item-foot button:hover:not(:disabled), .touch .item-foot button:active:not(:disabled) { font-size: 22px; padding: 10px 22px; }
+.touch .booklet .page-turn, .touch .booklet .page-turn:hover:not(:disabled), .touch .booklet .page-turn:active:not(:disabled) { width: 70px; height: 70px; font-size: 34px; }
+.touch .booklet .page-turn#cat-prev { left: -64px; }
+.touch .booklet .page-turn#cat-next { right: -64px; }

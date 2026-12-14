@@ -61,7 +61,7 @@
   const CAT_HINT = {
     sled: 'Hiermee glijd je de schans af. Glijders gaan harder, springers wippen je schuiner omhoog. Van de schans af vliegt de slee weg.',
     wings: 'Hiermee zweeft Leeuwtje. Zwevers houden je lang in de lucht; snelvliegers snijden door de lucht en houden je vaart.',
-    rocket: 'Je raket bedien je met spatie. Er zijn drie soorten: doorbranders, eenmalers en knallers. Kracht = hoe hard hij duwt, totale duw = wat je met een volle tank bij elkaar krijgt.',
+    rocket: 'Je raket bedien je met spatie (op een telefoon: de 🚀-knop). Er zijn drie soorten: doorbranders, eenmalers en knallers. Kracht = hoe hard hij duwt, totale duw = wat je met een volle tank bij elkaar krijgt.',
     payload: 'Iets om mee te nemen. Afwerpen en trucjes met Shift (of E); gelukspakjes werken vanzelf en springladingen ontploffen als je ergens tegenaan knalt.',
   };
 
@@ -102,6 +102,7 @@
   }
 
   let meterPick = null; // telefoon: welk meter-vakje is aangetikt (zie renderMeters)
+  const isTouch = () => document.body.classList.contains('touch'); // telefoon of tablet (js/touch.js)
 
   // Uitlegpapiertje: schuift van onderen in beeld bij alles met data-hint
   let hintTimer = null;
@@ -134,6 +135,11 @@
       }
       if (!wasShown) sfx('papierIn'); // briefje schuift van onderen in beeld
       paper.classList.add('show');
+      // telefoon: er is geen 'muis eraf', dus het briefje gaat na even lezen vanzelf weer weg
+      if (isTouch()) {
+        clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => { if (paper.classList.contains('show')) sfx('papierUit'); paper.classList.remove('show'); }, 4000);
+      }
     });
     shop.addEventListener('mouseout', (e) => {
       const from = e.target.closest('[data-hint]');
@@ -401,7 +407,7 @@
         const it = KH.gear(save, cat);
         const sec = KH.sectionOf(cat, it);
         box.dataset.hintTitle = c.label;
-        box.dataset.hint = `${CAT_HINT[cat]} Klik om de catalogus te openen.`;
+        box.dataset.hint = `${CAT_HINT[cat]} ${isTouch() ? 'Tik' : 'Klik'} om de catalogus te openen.`;
         box.dataset.hintItemName = it.name + (c.sections && it.look.type !== 'none' ? ` · ${sec.label}` : '');
         box.dataset.hintItem = it.desc + (sec.how && it.look.type !== 'none' ? ` (${sec.how}.)` : '')
           + (cat === 'payload' && it.look.type !== 'none' ? ` ${it.does}` : '');
@@ -819,7 +825,7 @@
           let foot = '';
           if (lvl >= max) {
             bar.className = 'mk-pricebar owned';
-            foot = `<span class="pb-done">${b.name}: ${b.id === 'schanshoek' ? 'van jou · klik om aan te passen' : 'van jou'}</span>`;
+            foot = `<span class="pb-done">${b.name}: ${b.id === 'schanshoek' ? `van jou · ${isTouch() ? 'tik' : 'klik'} om aan te passen` : 'van jou'}</span>`;
           } else {
             const rest = have - cost;
             part('.pb-what').textContent = b.name;
@@ -1316,6 +1322,18 @@
   setupHints();
   $('cat-prev').onclick = () => KH.ui.turnPage(-1);
   $('cat-next').onclick = () => KH.ui.turnPage(1);
+  // telefoon: met je vinger over het boekje vegen = bladeren (naar links vegen = volgende bladzijde)
+  {
+    let sx = null, sy = 0;
+    const pages = document.querySelector('#catalog .book-pages');
+    pages.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+    pages.addEventListener('touchend', (e) => {
+      if (sx === null) return;
+      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      sx = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) KH.ui.turnPage(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
   $('catalog').addEventListener('click', (e) => { if (e.target.id === 'catalog') KH.ui.closeCatalog(); });
 
   function pickCheer(d) {

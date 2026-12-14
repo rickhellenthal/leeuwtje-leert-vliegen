@@ -152,3 +152,4 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] iPhone: na het aanpassen van de paginamaat groeit het spelbeeld mee (Safari meldt dat niet zelf); de toetsenuitleg op het titelscherm is weg op een aanraakscherm
 - [x] Telefoon: een meter-vakje (schans, brandstof) aantikken laat eerst de prijs zien, met de knoppen Koop en Annuleer eronder (op de computer blijft wijzen + klikken)
 - [x] Telefoon, Zwarte Markt: een spul aantikken laat eerst de uitleg van de hyena en de prijs zien, met Koop en Annuleer in de prijsbalk (op de computer blijft wijzen + klikken)
+- [x] Telefoon: catalogus met grotere knoppen en vegen om te bladeren; het uitlegbriefje gaat na 4 seconden vanzelf weg; teksten over toetsen (spatie, Esc, klik) weg of vervangen door 'tik'
