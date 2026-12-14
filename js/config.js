@@ -370,7 +370,10 @@ KH.quakes = [
   { kmh: 75, text: 'Aardbeving!' },
   { kmh: 110, text: 'MEGA-AARDBEVING!' },
 ];
-KH.damagePerKmh = 1; // schade per km/u (echte snelheid, niet de getoonde) bij een botsing
+// Schade bij een botsing groeit met het kwadraat van de (getoonde) snelheid: twee keer zo hard = vier keer zoveel schade.
+// Met damageAt100 schade op 100 km/u sloop je de Reuzenbaobab (500) vanaf ± 150 km/u in één klap.
+KH.damageAt100 = 230;
+KH.impactDamage = (v) => KH.damageAt100 * (KH.kmh(v) / 100) ** 2;
 // Snelheid (m/s) → getoonde km/u
 KH.kmh = (v) => v * 3.6 * KH.config.speedShown;
 
@@ -427,6 +430,9 @@ KH.bonusShop = [
   { id: 'tank', icon: '🛢️', name: 'Geheime tank', desc: 'Een extra tankje, verstopt onder je sjaal: meer brandstof.', what: 'brandstof', sign: '+', cost: [1, 2, 3] },
   { id: 'magneet', icon: '🧲', name: 'Muntmagneet', desc: 'Muntjes, ballonnen en vogels pak je al van verder weg.', what: 'pakafstand', sign: '+', cost: [2, 3, 4] },
   { id: 'kop', icon: '⛑️', name: 'IJzeren helm', desc: 'Obstakels krijgen meer schade als je ertegenaan knalt.', what: 'schade', sign: '+', cost: [2, 3, 4] },
+  { id: 'honing', icon: '🍯', name: 'Wilde honing', desc: 'Plakkerige honing op je vlieger: hij draagt je beter, dus je zweeft langer.', what: 'lift', sign: '+', cost: [2, 3, 4] },
+  { id: 'peper', icon: '🌶️', name: 'Vuurpeper', desc: 'Eén hapje en je raket spuwt vuur: hij duwt harder.', what: 'raketkracht', sign: '+', cost: [2, 3, 4] },
+  { id: 'staart', icon: '🌀', name: 'Kronkelstaart', desc: 'Een getrainde staart: je kantelt sneller in de lucht.', what: 'draaisnelheid', sign: '+', cost: [1, 2, 3] },
   // Eenmalige spullen (kind: 'unlock'): één keer kopen, daarna van jou.
   { id: 'schanshoek', kind: 'unlock', icon: '📐', name: 'Schansvijl', cost: [3],
     desc: 'Vijl het laatste stukje van de schans bij: zelf kiezen hoe schuin je eraf schiet.',

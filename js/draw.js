@@ -194,7 +194,7 @@
       if (f.phase !== 'air') return;
       const s = this.cam.s, v = f.speed;
       const pxPerSec = v * s, kmh = KH.kmh(v);
-      const a = clamp((kmh - 90) / 160, 0, 1) * 0.45; // vanaf ± 90 km/u, helemaal op ± 250 km/u
+      const a = (0.12 + 0.88 * clamp((kmh - 55) / 195, 0, 1)) * 0.45 * clamp((kmh - 50) / 15, 0, 1); // vanaf ± 55 km/u (meteen zichtbaar), helemaal op ± 250 km/u
       if (a <= 0.01) return;
       const ctx = this.ctx;
       const cell = 2 ** Math.round(Math.log2(130 / s)); // ± één streepje per 130 px, vast in de wereld
@@ -1040,9 +1040,11 @@
       return Math.max(k * (1 - C.lionFastShrink * fast), 1.1);
     }
 
-    // Hoeveel meter achter de raakrand het obstakel op schermhoogte y echt begint: één keer apart tekenen
-    // en de eerste gekleurde pixel in die rij zoeken.
-    visibleFront(ob, f, y) {
+    // Waar de tekening van het obstakel echt begint, gezien vanaf de kant waar Leeuwtje het raakte: één keer apart
+    // tekenen en de eerste gekleurde pixel zoeken. side 'left'/'right': in de rij op schermhoogte pos, en dan
+    // hoeveel meter dat binnen de raakrand ligt. side 'top': in de kolom op schermbreedte pos, en dan hoeveel meter
+    // onder de top van de raakrand.
+    visibleEdge(ob, f, side, pos) {
       const c = this.probe || (this.probe = document.createElement('canvas'));
       c.width = this.canvas.width; c.height = this.canvas.height;
       const pctx = c.getContext('2d', { willReadFrequently: true });
@@ -1051,9 +1053,24 @@
       this.ctx = pctx;
       try { this.drawObstacle(ob, f); } finally { this.ctx = main; }
       const m = pctx.getTransform();
-      const py = Math.round(m.d * y + m.f);
+      if (side === 'top') {
+        const px = Math.round(m.a * pos + m.e);
+        if (px < 0 || px >= c.width) return 0;
+        const col = pctx.getImageData(px, 0, 1, c.height).data;
+        for (let j = 0; j < c.height; j++) {
+          if (col[j * 4 + 3] > 100) return ((j - m.f) / m.d - this.sy(ob.height)) / this.cam.s;
+        }
+        return 0;
+      }
+      const py = Math.round(m.d * pos + m.f);
       if (py < 0 || py >= c.height) return 0;
       const row = pctx.getImageData(0, py, c.width, 1).data;
+      if (side === 'right') {
+        for (let i = c.width - 1; i >= 0; i--) {
+          if (row[i * 4 + 3] > 100) return (this.sx(ob.x + ob.width / 2) - (i - m.e) / m.a) / this.cam.s;
+        }
+        return 0;
+      }
       for (let i = 0; i < c.width; i++) {
         if (row[i * 4 + 3] > 100) return ((i - m.e) / m.a - this.sx(ob.x - ob.width / 2)) / this.cam.s;
       }
@@ -1088,15 +1105,38 @@
       // (x, y) = Leeuwtjes middelpunt. Vast in een obstakel: zo neerzetten dat zijn kop er een stukje in steekt
       // (hoe groot hij getekend wordt hangt van het inzoomen af, dus dat rekenen we hier in pixels uit)
       let lx = this.sx(f.x), ly = this.sy(f.y);
-      if (f.stuck) {
+      if (f.stuck && (f.stuck.side || 'left') === 'left') {
         const ob = KH.obstacles.find((o) => o.id === f.stuck.id);
         const c = Math.max(0.3, Math.cos(f.angle));
         const headY = ly - (28 * Math.sin(f.angle) + 6) * k;
         // zichtbare voorkant op de hoogte van zijn kop (de tekening is niet overal zo breed als de raakrand)
-        if (f.stuck.dx == null) f.stuck.dx = clamp(this.visibleFront(ob, f, headY), -ob.width * 0.5, ob.width * 0.5);
+        if (f.stuck.dx == null) f.stuck.dx = clamp(this.visibleEdge(ob, f, 'left', headY), -ob.width * 0.5, ob.width * 0.5);
         const front = this.sx(ob.x - ob.width / 2 + f.stuck.dx);
         lx = front - 24 * k * c; // neus zit ± 34 eenheden voor zijn middelpunt
         this.drawDent(lx + 28 * k * c, headY, k);
+      } else if (f.stuck) {
+        // van rechts of van boven erin geknald
+        const ob = KH.obstacles.find((o) => o.id === f.stuck.id);
+        const top = f.stuck.side === 'top';
+        const hx = 28 * Math.cos(f.angle) * k, hy = -(28 * Math.sin(f.angle) + 6) * k; // kop t.o.v. zijn middelpunt (px)
+        const nx = top ? 0 : -1, ny = top ? 1 : 0; // richting het obstakel in (scherm)
+        // wijst zijn kop het obstakel in, dan steekt de kop erin; anders ligt hij er met zijn lijf tegenaan
+        const headIn = (hx * nx + hy * ny) / Math.hypot(hx, hy) > 0.3;
+        const edge = (p) => {
+          if (f.stuck.dx == null) f.stuck.dx = clamp(this.visibleEdge(ob, f, f.stuck.side, p), 0, top ? ob.height * 0.5 : ob.width * 0.5);
+          return f.stuck.dx;
+        };
+        let cx, cy; // raakpunt op het scherm
+        if (top) { cx = lx + (headIn ? hx : 0); cy = this.sy(ob.height - edge(cx)); }
+        else { cy = ly + (headIn ? hy : 0); cx = this.sx(ob.x + ob.width / 2 - edge(cy)); }
+        if (headIn) {
+          const dx = cx + nx * 4 * k, dy = cy + ny * 4 * k; // kop steekt er een stukje in
+          lx = dx - hx; ly = dy - hy;
+          this.drawDent(dx, dy, k);
+        } else {
+          lx = cx - nx * 18 * k; ly = cy - ny * 18 * k;
+          this.drawDent(cx, cy, k);
+        }
       }
       ctx.save();
       ctx.translate(lx, ly);

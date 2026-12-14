@@ -67,7 +67,8 @@
       this.looks = KH.looks(save);
       // Zwarte-Markt-upgrades (permanent)
       const B = (id) => KH.bonusPct(save, id); // 0 / 0,05 / 0,10 / 0,15
-      this.bonus = { geluk: B('geluk'), vacht: B('vacht'), stroomlijn: B('stroomlijn'), tank: B('tank'), magneet: B('magneet'), kop: B('kop') };
+      this.bonus = { geluk: B('geluk'), vacht: B('vacht'), stroomlijn: B('stroomlijn'), tank: B('tank'), magneet: B('magneet'), kop: B('kop'),
+        honing: B('honing'), peper: B('peper'), staart: B('staart') };
       this.fuelMax = KH.meterValue(save, 'fuel') * (1 + this.bonus.tank);
       this.fuel = this.fuelMax;
       // Raketsoort: hold (vasthouden) | toggle (aan/uit) | oneshot (één keer aan, tot leeg) | shots (vier knallen)
@@ -189,7 +190,7 @@
       // Je hoek blijft staan waar je hem zet (als een zweefvliegtuig).
       const turn = canControl ? (input.noseUp ? 1 : input.noseDown ? -1 : 0) : 0;
       this.pitchRate = this.pitchRate || 0;
-      this.pitchRate += (turn * C.rotateSpeed - this.pitchRate) * Math.min(1, (turn ? C.rotateAccel : C.rotateDamp) * dt);
+      this.pitchRate += (turn * C.rotateSpeed * (1 + this.bonus.staart) - this.pitchRate) * Math.min(1, (turn ? C.rotateAccel : C.rotateDamp) * dt);
       this.angle += this.pitchRate * dt;
       if (!turn && speed > 1) this.angle += wrapAngle(phi - this.angle) * C.weathervane * dt;
       if (this.onGround && !this.boosting) { this.pitchRate = 0; this.angle += wrapAngle(0 - this.angle) * 6 * dt; }
@@ -218,7 +219,7 @@
         if (abs < C.stallAngle) cl = Math.sin(2 * aoa);
         else cl = Math.sign(aoa) * Math.sin(2 * C.stallAngle) * Math.max(0, 1 - (abs - C.stallAngle) / 0.7);
         const m = this.mass;
-        const wl = this.wings.lift * (this.wings.look.type === 'none' ? 1 : C.liftScale); // vliegers dragen echt
+        const wl = this.wings.lift * (this.wings.look.type === 'none' ? 1 : C.liftScale * (1 + this.bonus.honing)); // vliegers dragen echt (honing: nog beter)
         // begrensd: een vlieger buigt je baan, maar rukt je niet ineens de lucht in
         const rawLift = (wl * speed * speed * cl) / m;
         const lift = Math.sign(rawLift) * Math.min(Math.abs(rawLift), C.maxLoad * g);
@@ -243,7 +244,7 @@
       // Raket
       this.stepRocket(dt, input, canControl);
       if (this.boosting) {
-        const th = this.rocket.thrust / this.mass;
+        const th = (this.rocket.thrust * (1 + this.bonus.peper)) / this.mass;
         ax += Math.cos(this.angle) * th;
         ay += Math.sin(this.angle) * th;
         if (Math.random() < (this.rocketKind === 'shots' ? 1 : 0.7)) this.spawnFlame();
@@ -253,7 +254,7 @@
       this.payloadHeld = input.payload;
       if (payPress && canControl) this.usePayload();
 
-      const prevX = this.x;
+      const prevX = this.x, prevY = this.y;
       this.vx += ax * dt;
       this.vy += ay * dt;
       this.x += this.vx * dt;
@@ -293,7 +294,7 @@
         this.vx *= 1 - 0.15 * dt;
       }
 
-      this.checkObstacles(prevX);
+      this.checkObstacles(prevX, prevY);
       this.generatePickups();
       this.collectPickups();
       this.trackStats();
@@ -478,19 +479,26 @@
     }
     isBroken(ob) { return this.stats.broken.includes(ob.id); }
 
-    checkObstacles(prevX) {
+    // Botsen kan van drie kanten: links (vooruit erin), rechts (achteruit erin) en van boven (erop duiken).
+    checkObstacles(prevX, prevY) {
+      const h = this.height, prevH = Math.max(0, prevY - R);
       for (const ob of KH.obstacles) {
         if (this.isBroken(ob)) continue;
-        const front = ob.x - ob.width / 2;
-        // Botsen alleen als Leeuwtje lager is dan de top: anders vlieg je er gewoon overheen.
-        if (prevX < front && this.x >= front && this.height < ob.height) {
-          const kmh = this.speed * 3.6;
-          let dmg = Math.round(kmh * KH.damagePerKmh * (1 + this.bonus.kop));
+        const front = ob.x - ob.width / 2, back = ob.x + ob.width / 2;
+        let side = null;
+        if (prevX < front && this.x >= front && h < ob.height) side = 'left';
+        else if (prevX > back && this.x <= back && h < ob.height) side = 'right';
+        else if (prevH >= ob.height && h < ob.height && this.x >= front && this.x <= back) side = 'top';
+        if (side) {
+          // raakpunt (wereld): waar Leeuwtje het obstakel raakt
+          const hitX = side === 'left' ? front : side === 'right' ? back : this.x;
+          const hitY = side === 'top' ? ob.height : this.y;
+          let dmg = Math.round(KH.impactDamage(this.speed) * (1 + this.bonus.kop));
           // springlading: er gaat er één af en dat geeft een flinke extra klap
           if (this.payload.kind === 'boom' && this.payloadLeft > 0) {
             this.payloadLeft--;
             dmg += Math.round(this.payload.blast * (1 + this.bonus.kop));
-            this.spawnBlast(front, this.y);
+            this.spawnBlast(hitX, hitY);
             this.messages.push({ text: 'KABOEM!', life: 1.4, big: true });
           }
           const left = this.obstacleHp(ob);
@@ -505,13 +513,13 @@
             this.messages.push({ text: `${ob.name} gesloopt! +${ob.bonus}`, life: 3, big: true });
           } else {
             // niet stuk: Leeuwtje knalt erin en blijft er met zijn kop in vastzitten
-            this.x = front;
+            if (side === 'top') this.y = ob.height + R; else this.x = hitX;
             this.vx = 0; this.vy = 0; this.pitchRate = 0;
-            this.stuck = { id: ob.id, time: this.time };
+            this.stuck = { id: ob.id, time: this.time, side };
             this.crashed = true;
             this.messages.push({ text: `Boem! De ${ob.name} heeft schade`, life: 4, big: true });
             this.spawnDebris(ob, 12);
-            this.spawnDust(20, front);
+            this.spawnDust(20, hitX);
           }
         }
       }

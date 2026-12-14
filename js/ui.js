@@ -565,8 +565,9 @@
       // elk spul heeft zijn eigen maat en ligt een beetje anders op de plank
       // [maat, scheefstand in graden, ruimte ervóór (deel van de vrije ruimte op de plank)]: zo staat niets netjes in een rijtje
       const look = { geluk: [0.8, -12, 0.6], vacht: [1.05, 4, 2.2], stroomlijn: [0.6, -6, 0.5], tank: [1.25, 0, 1.6],
-        magneet: [0.95, 14, 1.3], kop: [1.05, -4, 0.4], schanshoek: [1.6, 0, 2.4], info: [0.8, 8, 0.9] };
-      const after = { tank: 0.4, info: 1.1 }; // ruimte achter het laatste spul op de plank
+        magneet: [0.95, 14, 1.3], kop: [1.05, -4, 0.4], honing: [0.95, 6, 0.8], peper: [0.75, -18, 1.4], staart: [0.85, 0, 0.7],
+        schanshoek: [1.6, 0, 2.4], info: [0.8, 8, 0.9] };
+      const after = { kop: 0.4, info: 1.1 }; // ruimte achter het laatste spul op de plank
       // balk boven de kast: altijd je maanmunten; bij aanwijzen de rekensom  maanmunten − prijs = over
       const bar = $('mk-pricebar');
       const have = save.moon || 0;
@@ -599,6 +600,11 @@
         el.className = 'mk-thing' + (lvl > 0 ? ' owned' : '') + (lvl >= max ? ' sold' : '');
         el.style.setProperty('--size', size);
         el.style.setProperty('--tilt', `${tilt}deg`);
+        // elk niveau maakt het spul een stukje groter; aanwijzen laat zien hoe groot het na de volgende stap wordt
+        if (!unlock) {
+          el.style.setProperty('--lvl-size', 1 + 0.1 * lvl);
+          el.style.setProperty('--lvl-next', 1 + 0.1 * Math.min(lvl + 1, max) + (lvl >= max ? 0.03 : 0));
+        }
 
         let pips = '';
         if (!unlock) for (let k = 0; k < max; k++) pips += `<i class="${k < lvl ? 'on' : ''}"></i>`;

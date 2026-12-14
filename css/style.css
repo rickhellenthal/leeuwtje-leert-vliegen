@@ -863,14 +863,14 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .mk-item, .mk-item:hover:not(:disabled), .mk-item:active:not(:disabled) {
   padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer;
   font-size: calc(clamp(44px, 5.4vw, 72px) * var(--size, 1)); line-height: 1;
-  transform: rotate(var(--tilt, 0deg)); transform-origin: 50% 100%; transition: transform 0.15s, filter 0.2s;
+  transform: rotate(var(--tilt, 0deg)) scale(var(--lvl-size, 1)); transform-origin: 50% 100%; transition: transform 0.25s cubic-bezier(.3,1.6,.5,1), filter 0.2s;
   /* nog niet gekocht: volledig zwart silhouet */
   filter: brightness(0) drop-shadow(0 4px 3px rgba(0,0,0,0.6));
 }
 .mk-thing.owned .mk-item, .mk-thing:hover .mk-item, .mk-item:focus-visible {
   filter: drop-shadow(0 5px 3px rgba(0,0,0,0.7)); outline: none;
 }
-.mk-thing:hover .mk-item { transform: translateY(-6px) rotate(var(--tilt, 0deg)) scale(1.08); }
+.mk-thing:hover .mk-item { transform: translateY(-6px) rotate(var(--tilt, 0deg)) scale(var(--lvl-next, 1.08)); }
 .mk-label { margin: 6px 0 4px; min-height: 30px; }
 .mk-label b { display: block; font-size: 14px; font-variant: small-caps; letter-spacing: 0.5px; color: #f0e2c0; text-shadow: 0 1px 2px #000; white-space: nowrap; }
 .market-pips { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: 1px; }
