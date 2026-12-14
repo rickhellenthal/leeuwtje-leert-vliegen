@@ -122,3 +122,4 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Medailles lastiger (getoetst aan wat je per fase haalt): Komeet 300 km/u met nieuwe zilveren Snelheidsduivel (200 km/u) eronder; aardbevingen 60 / 100 / 135 km/u recht omlaag (vastplanten pas vanaf 160); Wolkenkrabber 400 m; Ruimtevaarder heet nu Hoogvlieger (2000 m); Over de horizon 5000 m; Zweefkampioen 60 s; Puur talent 500 m zonder raket
 - [x] Zwarte Markt wegklikken hapert niet meer aan het begin (de markt is nét niet helemaal dicht, zodat de werkplaats eronder getekend blijft)
 - [x] Lading die je niet kunt gebruiken (buidels, fluitje, ballonpomp, klavertje, gouden veer, Omega-kristal) hangt niet meer aan touwtjes, maar zit met een riempje op Leeuwtjes buik
+- [x] Schans- en brandstofupgrades duurder en lopen sneller op (elke stap ± 1,9× in plaats van 1,85×; eerste stap 15/20/20 in plaats van 10/10/15; alles samen ± 133.000 in plaats van 71.000)

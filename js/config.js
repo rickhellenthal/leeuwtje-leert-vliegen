@@ -76,26 +76,26 @@ KH.nicePrice = (x) => {
 
 // ---------- Meters: stap voor stap upgraden (je kunt meerdere stappen tegelijk kopen) ----------
 // value(i) = waarde bij stap i (0 = begin), cost(i) = prijs om van stap i naar i+1 te gaan.
-// Prijzen lopen op zoals in Learn to Fly 2 (schanslengte daar: 10, 40, 150 … 8.500): elke stap ± 1,85× duurder.
-KH.priceStep = 1.85;
+// Elke stap ± 1,9× duurder: de eerste stappen kosten 15-20 munten, de laatste 12.500-25.000.
+KH.priceStep = 1.9;
 KH.meters = {
   length: {
     label: 'Schanslengte', icon: '📏', steps: 12, unit: 'm',
     desc: 'Een langere schans geeft Leeuwtje meer aanloop, dus meer snelheid bij het opstijgen.',
     value: (i) => 30 + 5 * i, // 12 stappen: 30 → 90 m
-    cost: (i) => KH.nicePrice(10 * Math.pow(KH.priceStep, i)), // 10 → ± 8.700
+    cost: (i) => KH.nicePrice(15 * Math.pow(KH.priceStep, i)), // 15 → ± 15.000
   },
   height: {
     label: 'Schanshoogte', icon: '⛰️', steps: 12, unit: 'm',
     desc: 'Hoe hoger de start, hoe harder Leeuwtje naar beneden suist.',
     value: (i) => 15 + (100 / 12) * i, // 15 → 115 m
-    cost: (i) => KH.nicePrice(12 * Math.pow(KH.priceStep, i)),
+    cost: (i) => KH.nicePrice(18 * Math.pow(KH.priceStep, i)),
   },
   fuel: {
     label: 'Brandstof', icon: '⛽', steps: 12, unit: 's',
     desc: 'Hoe lang je raket kan branden.',
     value: (i) => 2 + (10 / 12) * i, // 2 → 12 s
-    cost: (i) => KH.nicePrice(15 * Math.pow(KH.priceStep, i)),
+    cost: (i) => KH.nicePrice(22 * Math.pow(KH.priceStep, i)),
   },
 };
 KH.meterOrder = ['length', 'height', 'fuel'];
