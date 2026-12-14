@@ -155,6 +155,7 @@
       this.stepParticles(dt);
       this.stepDrops(dt);
       this.stepLooseSled(dt);
+      this.stepLooseNet(dt);
       this.shake = Math.max(0, this.shake - dt * 3);
       for (const m of this.messages) m.life -= dt;
       this.messages = this.messages.filter((m) => m.life > 0);
@@ -454,6 +455,8 @@
       if (p.kind === 'drop') {
         this.payloadLeft--;
         this.drops.push({ x: this.x - 0.6, y: this.y - 0.9, vx: this.vx * 0.9, vy: Math.min(this.vy, 0) - 1, fromH: this.height, spin: rand(-6, 6), angle: 0 });
+        // laatste eruit: het lege netje laat ook los en dwarrelt naar beneden
+        if (this.payloadLeft === 0) this.looseNet = { x: this.x, y: this.y - 0.9, vx: this.vx * 0.85, vy: Math.min(this.vy, 0) - 0.5, angle: this.angle, spin: rand(-4, 4), life: 6 };
       } else if (p.kind === 'trick') {
         this.payloadLeft--;
         if (p.effect === 'jump') {
@@ -721,6 +724,18 @@
 
     // ---- deeltjes ----
     // De weggevlogen slee: valt, stuitert een beetje en schuift uit
+    // Het lege netje van de afwerplading: valt licht (veel luchtweerstand) en blijft op de grond liggen
+    stepLooseNet(dt) {
+      const n = this.looseNet;
+      if (!n) return;
+      n.vy -= C.gravity * 0.6 * dt;
+      const keep = Math.max(0, 1 - 0.9 * dt);
+      n.vx *= keep; n.vy *= keep;
+      n.x += n.vx * dt; n.y += n.vy * dt;
+      n.angle += n.spin * dt;
+      if (n.y < 0.2) { n.y = 0.2; n.vx *= Math.max(0, 1 - 5 * dt); n.vy = 0; n.spin = 0; }
+    }
+
     stepLooseSled(dt) {
       const sl = this.looseSled;
       if (!sl) return;

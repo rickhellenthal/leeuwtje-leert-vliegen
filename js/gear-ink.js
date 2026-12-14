@@ -1379,7 +1379,8 @@
   }
 
   // hangt deze lading nog onder Leeuwtje? (een leeg netje blijft hangen; een opgebruikt trucje of springlading niet)
-  const payloadShown = (look, left) => !!look && look.type !== 'none' && !(left === 0 && look.type !== 'net');
+  // op = niet meer tekenen (een leeg netje laat los en valt los naar beneden, zie drawLooseNet)
+  const payloadShown = (look, left) => !!look && look.type !== 'none' && left !== 0;
   // Lading onder Leeuwtjes buik, aan twee touwtjes. left = hoeveel stuks er nog zijn (afwerpen/trucjes).
   // dx = opzij geschoven (als er meer ladingen naast elkaar hangen), sc = maat.
   function drawPayload(ctx, look, t, left, dx = 0, sc = 0.75) {
@@ -1393,8 +1394,7 @@
     ctx.save();
     ctx.translate(dx + sway, hy);
     ctx.scale(sc, sc);
-    if (look.type === 'net' && left === 0) line(ctx, S, [[-6, -5], [0, 4], [6, -5]], 1); // leeg netje
-    else payloadShape(ctx, look, t, look.type === 'net' || look.type === 'spring' || look.type === 'boom' || look.omega ? left : undefined);
+    payloadShape(ctx, look, t, look.type === 'net' || look.type === 'spring' || look.type === 'boom' || look.omega ? left : undefined);
     ctx.restore();
   }
 
@@ -1414,6 +1414,17 @@
   const wingX = (x, look) => WING_PIVOT[0] + (x + wingShift(look) - WING_PIVOT[0]) * WING_SCALE;
   // Meerdere ladingen (gewone lading en die uit de extra vakjes) naast elkaar onder de buik.
   // list = [{ look, left }]; wat op is hangt er niet meer, de rest schuift naar het midden.
+  // Leeg netje met zijn twee touwtjes, los van Leeuwtje (na de laatste afgeworpen lading)
+  function drawLooseNet(ctx) {
+    const S = pen(9);
+    line(ctx, S, [[-6, -6], [-3, -1]], 0.7);
+    line(ctx, S, [[6, -6], [3, -1]], 0.7);
+    ctx.save();
+    ctx.translate(0, 5);
+    ctx.scale(0.75, 0.75);
+    line(ctx, S, [[-6, -5], [0, 4], [6, -5]], 1);
+    ctx.restore();
+  }
   function drawPayloads(ctx, list, t) {
     const shown = list.filter((p) => payloadShown(p.look, p.left));
     const n = shown.length;
@@ -1422,5 +1433,5 @@
     const sc = n === 1 ? 0.75 : n === 2 ? 0.62 : 0.5;
     shown.forEach((p, i) => drawPayload(ctx, p.look, t, p.left, (i - (n - 1) / 2) * gap, sc));
   }
-  Object.assign(P, { drawPayloads, wingX, wingTop, wingTip, drawChuteOpen, drawSled, drawWings, drawRocket, rocketShape, drawPayload, payloadShape, fruitShape: (ctx, fruit) => fruitShape(ctx, pen(4), fruit) });
+  Object.assign(P, { drawPayloads, drawLooseNet, wingX, wingTop, wingTip, drawChuteOpen, drawSled, drawWings, drawRocket, rocketShape, drawPayload, payloadShape, fruitShape: (ctx, fruit) => fruitShape(ctx, pen(4), fruit) });
 })();

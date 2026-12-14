@@ -111,9 +111,12 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 
 ## Versie 2.1 — eerlijker na een balanstest (2026-12-14)
 - [x] Glijders geven veel meer vaart van de schans (Raketslee 2,4×); springers schieten je aan het eind van de schans omhoog (Lanceerslee +32 m/s omhoog) in plaats van je schuiner te laten afgaan
-- [x] Schade bij een botsing groeit met de derde macht van je snelheid: Termietenheuvel in één klap vanaf ± 125 km/u, Rotsmuur ± 215, IJspaleis ± 470 (alleen met Omega-spullen)
+- [x] Schade bij een botsing groeit met de derde macht van je snelheid (500 op 100 km/u): Termietenheuvel in één klap vanaf ± 100 km/u, Baobab ± 126, Rotsmuur ± 171, IJspaleis ± 373
 - [x] Balkje "Totale duw" vergelijkt alle raketten met elkaar en telt mee hoeveel duw je echt gebruikt; eenmalers zuiniger, zodat alle soorten bij gelijke prijs ongeveer even ver komen. Tip bij knallers: wacht tussen de knallen
 - [x] Muntenbuidel kost 100; nieuw gelukspakje Gouden buidel (muntjes 4×, 3.000); afwerpspullen: duurder = altijd meer munten én meer schade
-- [x] Medailles geven 2× zoveel maanmunten (100 / 200 / 300; oude spellen krijgen het verschil erbij) en de Zwarte Markt is 2× zo duur (goedkoopste spul 100, Omega-catalogus 2.000); 15 verzamelmedailles (alle spullen van een soort = zilver, van een hele categorie = goud)
+- [x] Medailles geven 2× zoveel maanmunten (100 / 200 / 300; oude spellen krijgen het verschil erbij) en de Zwarte Markt is duurder (100–450 per stap, in stappen van 50; Omega-catalogus blijft 1.000); 15 verzamelmedailles (alle spullen van een soort = zilver, van een hele categorie = goud), elk op een eigen plek
 - [x] Medaille Knaller: alle knallen van je knaller; even geen spatie/Enter net na het openen van de werkplaats en het vliegplan; kleine schermen: menupapiertje steekt minder uit, plakbriefje rechtsonder
 - [x] Rekensomkaartje in de Zwarte Markt breder naar rechts, lange namen lopen er niet meer uit
+- [x] Raketten zwakker bij dezelfde prijs, de goedkoopste het meest (kracht × 0,7 tot 250 munten, oplopend naar × 0,95 bij 10.000; Omega blijft gelijk): je begint rustiger en de eerste paar raketten maken je niet meteen supersnel
+- [x] Laatste afgeworpen lading eruit? Dan laat het lege netje met de touwtjes ook los en dwarrelt naar beneden
+- [x] Medailles lastiger (getoetst aan wat je per fase haalt): Komeet 300 km/u met nieuwe zilveren Snelheidsduivel (200 km/u) eronder; aardbevingen 60 / 100 / 135 km/u recht omlaag (vastplanten pas vanaf 160); Wolkenkrabber 400 m; Ruimtevaarder heet nu Hoogvlieger (2000 m); Over de horizon 5000 m; Zweefkampioen 60 s; Puur talent 500 m zonder raket

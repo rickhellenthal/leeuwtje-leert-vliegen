@@ -182,6 +182,7 @@
       this.drawParticles(f);
       this.drawSpeedLines(f);
       this.drawLooseSled(f);
+      this.drawLooseNet(f);
       this.drawDrops(f);
       this.drawLion(f);
       this.drawPile(f);
@@ -1488,6 +1489,20 @@
       ctx.scale(k, k);
       ctx.translate(-4, 18); // zelfde middelpunt als Leeuwtje (CX, CY)
       KH.lionParts.drawSled(ctx, sl.look);
+      ctx.restore();
+    }
+
+    // Het lege netje dat loslaat na de laatste afgeworpen lading (zelfde schaal als Leeuwtje)
+    drawLooseNet(f) {
+      const n = f.looseNet;
+      if (!n) return;
+      const ctx = this.ctx;
+      const k = this.lionScale(f);
+      ctx.save();
+      ctx.translate(this.sx(n.x), this.sy(n.y));
+      ctx.rotate(-n.angle);
+      ctx.scale(k, k);
+      KH.lionParts.drawLooseNet(ctx);
       ctx.restore();
     }
 
