@@ -301,7 +301,43 @@
     'Alles is eerlijk verkregen. Min of meer. Vraag maar niet verder.',
     'Maanmunten? Die krijg je voor medailles. Ik ruil ze graag. Hehehe.',
     'Eenmaal gekocht, voor altijd van jou. Geen garantie. Geen bonnetje.',
+    'Kijken is gratis. Aanraken… ook. Kopen niet.',
+    'Nou? Ik heb niet de hele nacht, kleintje.',
+    'Hoorde je dat? Nee? Mooi zo.',
   ];
+  // Het tekstwolkje van de hyena: hij zegt iets als je binnenkomt, en daarna alleen als je
+  // 3 seconden nergens naar wijst. Wijs je een spul aan, dan vertelt hij erover; daarna vervaagt het wolkje.
+  const MARKET_IDLE_MS = 3000, MARKET_TALK_MS = 6000;
+  const hyena = { fade: null, idle: null, last: -1 };
+  const hyenaBubble = () => document.querySelector('#market .mk-bubble');
+  function hyenaQuiet() {
+    clearTimeout(hyena.fade); clearTimeout(hyena.idle);
+    hyenaBubble().classList.add('hush');
+  }
+  // over 3 seconden weer iets fluisteren (als er dan nog steeds niets aangewezen wordt)
+  function hyenaWait() {
+    clearTimeout(hyena.idle);
+    hyena.idle = setTimeout(() => {
+      if (!popState.market) return;
+      // aan de tekentafel bezig, of je wijst nog steeds iets aan: even niet storen
+      if (KH.ui.angleDeskOpen || document.querySelector('#market .mk-thing:hover, #market .mk-item:focus-visible')) return hyenaWait();
+      hyenaSay(null);
+    }, MARKET_IDLE_MS);
+  }
+  // html = null: een willekeurig zinnetje (nooit twee keer hetzelfde achter elkaar)
+  function hyenaSay(html, ms = MARKET_TALK_MS) {
+    if (html == null) {
+      let i = Math.floor(Math.random() * MARKET_QUOTES.length);
+      if (i === hyena.last) i = (i + 1) % MARKET_QUOTES.length;
+      hyena.last = i;
+      html = MARKET_QUOTES[i];
+    }
+    clearTimeout(hyena.fade); clearTimeout(hyena.idle);
+    $('market-quote').innerHTML = html;
+    hyenaBubble().classList.remove('hush');
+    // vanzelf weer stil; daarna begint het wachten op de volgende keer
+    if (ms) hyena.fade = setTimeout(() => { hyenaBubble().classList.add('hush'); hyenaWait(); }, ms);
+  }
 
   KH.ui = {
     show(name) {
@@ -634,22 +670,21 @@
     openMarket() {
       popState.market = true;
       $('hint-paper').classList.remove('show');
-      $('market-quote').textContent = MARKET_QUOTES[Math.floor(Math.random() * MARKET_QUOTES.length)];
       this.renderMarket();
       throwIn('market');
+      hyenaSay(null); // bij binnenkomst zegt hij iets
     },
     // markt helemaal open (klaar met invliegen, nog niet aan het weggaan): dan zie je niets van de werkplaats
     marketCovering() {
       const el = $('market');
       return popState.market && el.classList.contains('thrown') && !el.classList.contains('closing') && el.getAnimations().every((a) => a.playState !== 'running');
     },
-    closeMarket() { this.closeAngleDesk(); popState.market = false; throwOut('market', () => popState.market); },
+    closeMarket() { this.closeAngleDesk(); popState.market = false; clearTimeout(hyena.fade); clearTimeout(hyena.idle); throwOut('market', () => popState.market); },
     renderMarket() {
       const save = currentSave;
       const grid = $('market-grid');
       grid.innerHTML = '';
-      const quote = $('market-quote');
-      const say = (html) => { delete quote.dataset.keep; quote.innerHTML = html; };
+      const say = (html) => hyenaSay(html, 4000); // reactie op kopen: kort in beeld
       // elk spul heeft zijn eigen maat en ligt een beetje anders op de plank
       // [maat, scheefstand in graden, ruimte ervóór (deel van de vrije ruimte op de plank)]: zo staat niets netjes in een rijtje
       const look = { geluk: [0.8, -12, 0.6], vacht: [1.05, 4, 2.2], stroomlijn: [0.6, -6, 0.5], tank: [1.25, 0, 1.6],
@@ -722,8 +757,7 @@
         // prijsbalk boven de kast: wat kost dit (alleen tijdens aanwijzen)
         const poor = lvl < max && (save.moon || 0) < cost;
         const show = () => {
-          quote.dataset.keep = quote.dataset.keep || quote.textContent;
-          quote.innerHTML = `<b>${b.name}.</b> ${b.desc} <span class="market-now">${now}</span>`;
+          hyenaSay(`<b>${b.name}.</b> ${b.desc} <span class="market-now">${now}</span>`, 0); // blijft staan zolang je hem aanwijst
           let foot = '';
           if (lvl >= max) {
             bar.className = 'mk-pricebar owned';
@@ -737,7 +771,8 @@
           }
           part('.pb-foot').innerHTML = foot;
         };
-        const hide = idle;
+        // loslaten: wolkje vervaagt, en over 3 seconden zegt hij misschien weer iets
+        const hide = () => { idle(); hyenaQuiet(); hyenaWait(); };
         el.onmouseenter = show; el.onmouseleave = hide;
         thing.onfocus = show; thing.onblur = hide;
         thing.title = lvl >= max ? b.name : `${b.name} · 🌙 ${cost}`;
