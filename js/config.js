@@ -33,8 +33,6 @@ KH.config = {
   inducedDrag: 0.02,     // extra weerstand als je schuin tegen de wind in hangt
   stallDrag: 0.01,       // extra weerstand per radiaal voorbij de overtrekhoek (je remt hard af)
   cruiseDrag: 0.5,       // onder de topsnelheid van je vlieger: zoveel × de gewone luchtweerstand (je houdt je vaart)
-  noOxygenFrom: 1800,    // (m) in de ruimte is geen zuurstof: een raket duwt vanaf hier steeds minder…
-  noOxygenTo: 2500,      // …en hierboven helemaal niet meer (behalve een raket met space: eigen zuurstof aan boord)
   moonHeight: 5000,      // (m) daar hangt de onderkant van de maan: alleen met de Omega-supernova kom je er
   moonRadius: 6000,      // (m) de maan is reusachtig: van onderen zie je hem als een grijze, gebolde hemel
   thinAirHeight: 900,    // dunne lucht: op deze hoogte (m) geeft je vlieger nog de helft van zijn lift, op 2× zo hoog een vijfde
@@ -365,7 +363,7 @@ KH.omegaItems = {
   rocket: [
     { id: 'omegareactor', kind: 'hold', name: 'Omega-reactor', cost: 20000, thrust: 54, burn: 0.62,
       desc: 'Een kernfusiereactor met een gloeiende kern. Spuit een blauwe plasmastraal zolang je drukt, en is superzuinig.', look: { type: 'omegaHold', omega: true } },
-    { id: 'omeganova', kind: 'oneshot', name: 'Omega-supernova', cost: 30000, thrust: 95, burn: 0.62, space: true,
+    { id: 'omeganova', kind: 'oneshot', name: 'Omega-supernova', cost: 30000, thrust: 95, burn: 0.62,
       desc: 'Een gevangen sterretje in een kooi. Eén tik en hij ontploft naar achteren, tot de ster op is.', look: { type: 'omegaOne', omega: true } },
     { id: 'omegapuls', kind: 'shots', name: 'Omega-pulskanon', cost: 30000, thrust: 130, burn: 1.2, shots: 6,
       desc: 'Een railkanon met zes geladen cellen. Elke tik: een schokgolf die je vooruit lanceert.', look: { type: 'omegaShots', omega: true } },

@@ -144,3 +144,4 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Werkplaats: meer ruimte tussen de meters (schans, brandstof) en de uitrustingsvakken
 - [x] Werkplaats zonder bonusuitrusting: het grote papier ligt in het midden van het scherm (met bonusuitrusting blijft het bovenaan, met het briefje eronder)
 - [x] Kantelen: met de pijltjes vast draai je altijd door, ook over de kop (de luchtstroom duwt je neus pas terug als je loslaat)
+- [x] 'Geen zuurstof, je raket sputtert' is weg: elke raket duwt nu tot aan de maan door (eerst hielden de meeste raketten boven 1800–2500 m op)

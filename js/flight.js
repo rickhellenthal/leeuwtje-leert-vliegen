@@ -318,10 +318,7 @@
       // Raket
       this.stepRocket(dt, input, canControl);
       if (this.boosting) {
-        // in de ruimte is geen zuurstof: gewone raketten sputteren uit (alleen een space-raket duwt door)
-        const air = this.rocket.space ? 1 : Math.max(0, Math.min(1, (C.noOxygenTo - this.height) / (C.noOxygenTo - C.noOxygenFrom)));
-        const th = this.rocket.thrust * (1 + this.bonus.peper) * air;
-        if (air < 0.7 && !this.oxygenSaid) { this.oxygenSaid = true; this.messages.push({ text: 'Geen zuurstof: je raket sputtert!', life: 2.5 }); }
+        const th = this.rocket.thrust * (1 + this.bonus.peper);
         ax += Math.cos(this.angle) * th;
         ay += Math.sin(this.angle) * th;
         if (Math.random() < (this.rocketKind === 'shots' ? 1 : 0.7)) this.spawnFlame();
