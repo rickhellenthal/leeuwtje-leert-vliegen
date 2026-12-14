@@ -1026,10 +1026,11 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 #market.closing .mk-cabinet { animation: mk-cabinet-out 0.38s ease-in both; }
 @keyframes mk-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mk-out { from { opacity: 1; } to { opacity: 0; } }
-@keyframes mk-dealer-in { from { transform: translateY(70px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes mk-dealer-out { from { transform: none; opacity: 1; } to { transform: translateY(70px); opacity: 0; } }
-@keyframes mk-cabinet-in { from { transform: translateY(24px) scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes mk-cabinet-out { from { transform: none; opacity: 1; } to { transform: translateY(24px) scale(0.97); opacity: 0; } }
+/* hyena en kast schuiven alleen; het vervagen doet de hele markt in één keer (geneste doorzichtigheid + filters is zwaar) */
+@keyframes mk-dealer-in { from { transform: translateY(70px); } to { transform: none; } }
+@keyframes mk-dealer-out { from { transform: none; } to { transform: translateY(70px); } }
+@keyframes mk-cabinet-in { from { transform: translateY(24px) scale(0.97); } to { transform: none; } }
+@keyframes mk-cabinet-out { from { transform: none; } to { transform: translateY(24px) scale(0.97); } }
 
 /* vliegplan: alleen plaatje, naam en hoe vaak gesloopt; geen randjes */
 .plan-list li { grid-template-columns: 56px 1fr auto; border: 0; padding: 4px 6px; transform: none !important; }

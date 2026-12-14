@@ -514,6 +514,11 @@
       this.renderMarket();
       throwIn('market');
     },
+    // markt helemaal open (klaar met invliegen, nog niet aan het weggaan): dan zie je niets van de werkplaats
+    marketCovering() {
+      const el = $('market');
+      return popState.market && el.classList.contains('thrown') && !el.classList.contains('closing') && el.getAnimations().every((a) => a.playState !== 'running');
+    },
     closeMarket() { this.closeAngleDesk(); popState.market = false; throwOut('market', () => popState.market); },
     renderMarket() {
       const save = currentSave;

@@ -250,8 +250,10 @@
       flight.y = prev.y + (real.y - prev.y) * a;
       flight.angle = prev.angle + da * a;
     }
+    // Zolang de Zwarte Markt het hele scherm bedekt, hoeft het spel eronder niet getekend te worden
+    const covered = KH.ui.marketCovering && KH.ui.marketCovering();
     renderer.updateCamera(flight, dt);
-    renderer.render(flight, save, state === 'flight');
+    if (!covered) renderer.render(flight, save, state === 'flight');
     flight.x = real.x; flight.y = real.y; flight.angle = real.angle;
     if (state === 'shop') KH.ui.animate(now / 1000);
     requestAnimationFrame(frame);
