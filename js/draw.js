@@ -188,17 +188,17 @@
     }
 
     // Windstrepen bij hoge snelheid: korte witte streepjes die vast in de lucht hangen en langs je flitsen.
-    // Hoe sneller de wereld over het scherm schuift (px/s), hoe langer en duidelijker.
+    // Hangt af van je echte snelheid (km/u), niet van de zoom: ook hoog in de lucht zie je ze dus.
     drawSpeedLines(f) {
       if (f.phase !== 'air') return;
       const s = this.cam.s, v = f.speed;
-      const pxPerSec = v * s;
-      const a = clamp((pxPerSec - 600) / 1400, 0, 1) * 0.45;
+      const pxPerSec = v * s, kmh = KH.kmh(v);
+      const a = clamp((kmh - 90) / 160, 0, 1) * 0.45; // vanaf ± 90 km/u, helemaal op ± 250 km/u
       if (a <= 0.01) return;
       const ctx = this.ctx;
       const cell = 2 ** Math.round(Math.log2(130 / s)); // ± één streepje per 130 px, vast in de wereld
       const dx = f.vx / v, dy = f.vy / v;
-      const len = Math.min(pxPerSec * 0.07, 260); // zoveel als je in 70 ms aflegt
+      const len = Math.min(Math.max(pxPerSec * 0.07, kmh * 0.3), 260); // zoveel als je in 70 ms aflegt (uitgezoomd: naar snelheid)
       const xMin = this.cam.x - this.W / 2 / s, xMax = this.cam.x + this.W / 2 / s;
       const yMin = Math.max(1, this.cam.y - this.H / 2 / s), yMax = this.cam.y + this.H / 2 / s;
       ctx.lineCap = 'round';
@@ -1005,7 +1005,7 @@
       const sl = f.looseSled;
       if (!sl) return;
       const ctx = this.ctx;
-      const k = this.lionScale();
+      const k = this.lionScale(f);
       ctx.save();
       ctx.translate(this.sx(sl.x), this.sy(sl.y));
       ctx.rotate(-sl.angle);
@@ -1019,7 +1019,7 @@
     drawDrops(f) {
       if (!f.drops || !f.drops.length) return;
       const ctx = this.ctx;
-      const k = this.lionScale() * 1.4; // iets groter dan echt, anders zie je ze amper
+      const k = this.lionScale(f) * 1.4; // iets groter dan echt, anders zie je ze amper
       for (const d of f.drops) {
         ctx.save();
         ctx.translate(this.sx(d.x), this.sy(d.y));
@@ -1031,15 +1031,18 @@
     }
 
     // Ontwerp-eenheden → pixels voor Leeuwtje (en zijn slee en lading): echte maat, of uitgezoomd
-    // minstens lionMinScreen van de schermhoogte, anders wordt hij een stipje.
-    lionScale() {
-      return Math.max((this.cam.s * C.lionMeters) / 56, (this.H * C.lionMinScreen) / 56, 1.1);
+    // minstens lionMinScreen van de schermhoogte, anders wordt hij een stipje. Heel hard gaan: iets kleiner
+    // (tot lionFastShrink kleiner vanaf ± 100 km/u, helemaal op ± 350 km/u), dan lijkt de wereld groter en sneller.
+    lionScale(f) {
+      const fast = f ? clamp((KH.kmh(f.speed) - 100) / 250, 0, 1) : 0;
+      const k = Math.max((this.cam.s * C.lionMeters) / 56, (this.H * C.lionMinScreen) / 56);
+      return Math.max(k * (1 - C.lionFastShrink * fast), 1.1);
     }
 
     drawLion(f) {
       const ctx = this.ctx;
       // ontwerp-eenheden → pixels: Leeuwtje is ± 56 eenheden = lionMeters lang, maar nooit kleiner dan lionMinScreen × schermhoogte
-      const k = this.lionScale();
+      const k = this.lionScale(f);
       ctx.save();
       ctx.translate(this.sx(f.x), this.sy(f.y)); // (x, y) = Leeuwtjes middelpunt
       // Draaipunt: met een vlieger ligt het tussen Leeuwtje en het midden van de vlieger (die hangt boven
