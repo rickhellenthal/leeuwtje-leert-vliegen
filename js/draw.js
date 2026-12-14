@@ -2423,7 +2423,7 @@
         ctx.font = '16px system-ui, sans-serif';
         ctx.fillStyle = '#fff';
         ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.4)';
-        let tip = f.rocket.thrust > 0 ? '← → kantelen   ·   spatie = raket' : '← → kantelen (neus iets omhoog = zweven)';
+        let tip = f.rocket.thrust > 0 ? '← → kantelen   ·   spatie = raket' : '← → kantelen';
         if (f.payload.kind === 'drop' || f.payload.kind === 'trick') tip += '   ·   Shift = lading';
         ctx.strokeText(tip, this.W / 2, this.H - 30);
         ctx.fillText(tip, this.W / 2, this.H - 30);

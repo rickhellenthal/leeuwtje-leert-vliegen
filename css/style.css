@@ -1321,8 +1321,8 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 /* uitslag: past hij niet op het scherm, dan kun je scrollen (de papiertjes blijven gecentreerd als het wel past) */
 #results { overflow-y: auto; overscroll-behavior: contain; }
 #results .res-row { margin: auto; padding: 26px 0; }
-/* mijlpalen op de uitslag: hooguit zo hoog, de rest scrol je erin */
-#res-ms-lines { max-height: min(150px, 22vh); overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: rgba(62,51,40,0.45) transparent; }
+/* mijlpalen op de uitslag: precies 4 regels (4 × 35 px + 3 × 6 px tussenruimte), de rest scrol je erin */
+#res-ms-lines { max-height: min(162px, 30vh); overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: rgba(62,51,40,0.45) transparent; }
 
 /* ---------- kleine schermen ---------- */
 /* het menupapiertje rechts steekt minder ver uit, en de werkplaats blijft ervan weg */
