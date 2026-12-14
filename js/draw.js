@@ -120,7 +120,14 @@
       // Laag en langzaam: flink ingezoomd. Hoog of snel: uitzoomen zodat je iets ziet aankomen.
       const hTerm = C.zoomHeightMax * (1 - Math.exp(-Math.max(0, f.y - 6) / C.zoomHeight)); // vlakt af met de hoogte
       const zoom = 1 / (1 + hTerm + f.speed / C.zoomSpeed);
-      const targetS = C.basePxPerMeter * clamp(zoom, C.minZoom, 1);
+      let targetS = C.basePxPerMeter * clamp(zoom, C.minZoom, 1);
+      // Op weg naar de maan: de camera zoomt geleidelijk ver uit, zodat de maan als een grote koepel boven
+      // je verschijnt en steeds groter wordt. Leeuwtje staat dan onderin beeld, de maan bovenin.
+      const mw = this.moonView(f);
+      if (mw.w > 0) {
+        const fitS = (this.H * 0.72) / (Math.min(mw.gap, 450) + 25); // hooguit ± 450 m vooruit kijken
+        targetS = Math.exp(lerp(Math.log(targetS), Math.log(Math.min(targetS, fitS)), mw.w));
+      }
       const k = snap ? 1 : 1 - Math.exp(-dt * (this.cam.s > targetS ? 1.2 : 2.5)); // uitzoomen rustig, inzoomen vlot
       this.cam.s = lerp(this.cam.s, targetS, k);
       const s = this.cam.s;
@@ -132,10 +139,20 @@
       const targetX = f.x + (this.W * aheadX) / s;
       // nooit onder de grond kijken, behalve als Leeuwtje in de zee duikt: dan gaat de camera mee naar beneden
       const floorY = (this.H * 0.3) / s + Math.min(0, f.y) * 1.5; // onder water zakt de ondergrens snel mee
-      const targetY = Math.max(f.y + 1.5 + (this.H * aheadY) / s, floorY);
+      let targetY = Math.max(f.y + 1.5 + (this.H * aheadY) / s, floorY);
+      if (mw.w > 0) targetY = lerp(targetY, f.y + (this.H * 0.34 * clamp(mw.gap / 400, 0.35, 1)) / s, mw.w); // Leeuwtje onderin, de maan bovenin (vlakbij: iets hoger)
       const kp = snap ? 1 : 1 - Math.exp(-dt * 8);
       this.cam.x = lerp(this.cam.x, targetX, kp);
       this.cam.y = lerp(this.cam.y, targetY, kp);
+    }
+
+    // Hoe ver de maan nog boven Leeuwtje hangt (gap, m) en hoe sterk de camera erop richt (w: 0 → 1 tussen 900 en 350 m).
+    moonView(f) {
+      if (f.moonX == null) return { w: 0, gap: Infinity };
+      const gap = Math.max(0, KH.moonBottom(f.moonX, f.x) - f.y);
+      if (!isFinite(gap)) return { w: 0, gap };
+      const u = clamp((900 - gap) / 550, 0, 1);
+      return { w: u * u * (3 - 2 * u), gap };
     }
 
     // ox/oy: kleine verschuiving als het scherm trilt (landen, botsen)
@@ -275,9 +292,8 @@
       const ctx = this.ctx, s = this.cam.s;
       const { moonHeight: mh, moonRadius: mr } = KH.config;
       const yMax = this.cam.y + this.H / 2 / s;
-      // te ver weg om te zien (hij staat heel hoog): een zachte gloed bovenaan het scherm verraadt hem al
-      const below = mh - yMax;
-      if (below > 2500) return;
+      if (mh - yMax > 2500) return; // (nog) niet in beeld
+      const below = Math.max(0, this.moonView(f).gap - 450) * (2500 / 450); // komt rustig op tussen 900 en 450 m
       const cx = this.sx(f.moonX), cy = this.sy(mh + mr), r = mr * s;
       ctx.save();
       ctx.globalAlpha = clamp(1 - below / 2500, 0, 1);
@@ -305,6 +321,57 @@
           ctx.beginPath(); ctx.ellipse(this.sx(x), this.sy(y), cr * s, cr * s * 0.55, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = 'rgba(255,255,245,0.45)';
           ctx.beginPath(); ctx.ellipse(this.sx(x), this.sy(y) + cr * s * 0.18, cr * s * 0.8, cr * s * 0.32, 0, 0, Math.PI); ctx.fill();
+        }
+      }
+      ctx.restore();
+      this.drawMoonFlag(f);
+    }
+
+    // Na de landing zet Leeuwtje naast zich een vlaggetje met een leeuwenkop in de maan
+    // (ondersteboven, net als hij: de paal steekt naar beneden, het doek wappert eronder).
+    drawMoonFlag(f) {
+      if (!f.stuck || f.stuck.side !== 'moon') return;
+      const grow = clamp((f.time - f.stuck.time - 0.6) / 0.45, 0, 1);
+      if (grow <= 0) return;
+      const ctx = this.ctx, s = this.cam.s, k = this.lionScale(f);
+      const px = this.sx(f.x) + 100 * k; // rechts naast Leeuwtje, voorbij zijn vlieger
+      const py = this.sy(KH.moonBottom(f.moonX, f.x + (100 * k) / s)) - 2 * k; // een stukje in de maan geprikt
+      const e = 1 - (1 - grow) ** 3;              // paal schiet erin en staat dan stil
+      const L = 64 * k * e, tip = py + L;
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      // paal
+      ctx.strokeStyle = INK; ctx.lineWidth = 4.2 * k;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, tip); ctx.stroke();
+      ctx.strokeStyle = '#d9dde3'; ctx.lineWidth = 2.2 * k;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, tip); ctx.stroke();
+      // knopje
+      ctx.fillStyle = '#f2c53d'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * k;
+      ctx.beginPath(); ctx.arc(px, tip, 3.2 * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // doek: rolt uit naar rechts en golft zachtjes
+      const open = clamp((f.time - f.stuck.time - 1.0) / 0.5, 0, 1);
+      if (open > 0) {
+        const w = 40 * k * (1 - (1 - open) ** 2), h = 26 * k, t = f.time;
+        const y0 = tip - 3 * k - h; // doek tussen y0 en y0 + h, vlak boven het knopje
+        const wave = (u) => Math.sin(t * 3.2 - u * 4.5) * 2.4 * k * u;
+        ctx.beginPath();
+        ctx.moveTo(px, y0);
+        for (let i = 1; i <= 10; i++) { const u = i / 10; ctx.lineTo(px + w * u, y0 + wave(u)); }
+        for (let i = 10; i >= 0; i--) { const u = i / 10; ctx.lineTo(px + w * u, y0 + h + wave(u)); }
+        ctx.closePath();
+        ctx.fillStyle = '#e0483a'; ctx.fill();
+        ctx.lineWidth = 2 * k; ctx.strokeStyle = INK; ctx.stroke();
+        // gouden rand onderaan en de leeuwenkop in het midden
+        ctx.fillStyle = 'rgba(255,215,90,0.9)';
+        ctx.beginPath();
+        for (let i = 0; i <= 10; i++) { const u = i / 10; ctx.lineTo(px + w * u, y0 + h - 4 * k + wave(u)); }
+        for (let i = 10; i >= 0; i--) { const u = i / 10; ctx.lineTo(px + w * u, y0 + h - 1.5 * k + wave(u)); }
+        ctx.fill();
+        if (open > 0.6) {
+          ctx.globalAlpha = (open - 0.6) / 0.4;
+          ctx.font = `${Math.round(17 * k)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('🦁', px + w * 0.5, y0 + h * 0.45 + wave(0.5));
         }
       }
       ctx.restore();

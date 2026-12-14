@@ -201,18 +201,32 @@
       // vast in een obstakel: niks beweegt meer, na een tel of twee is de vlucht voorbij
       if (this.stuck) {
         this.vx = 0; this.vy = 0; this.boosting = false;
+        // op de maan: rustig omdraaien, met je voeten tegen de maan (ondersteboven)
+        if (this.stuck.side === 'moon') this.angle = wrapAngle(this.angle + wrapAngle(Math.PI - this.angle) * Math.min(1, 3 * dt));
         if (this.time - this.stuck.time > (this.stuck.side === 'moon' ? 3.5 : 2.2)) this.phase = 'done';
         return;
       }
       // De maan: zodra je 2000 m hoog bent en nog stijgt, hangt hij boven het punt waar je ongeveer het hoogst komt.
       if (this.moonX == null && this.y > 2000 && this.vy > 0) this.moonX = this.x + this.vx * (this.vy / C.gravity);
+      if (this.moonX != null) {
+        const gap = KH.moonBottom(this.moonX, this.x) - (this.y + R);
+        if (gap < 700 && !this.moonSaid) { this.moonSaid = true; this.messages.push({ text: 'Daar is de maan!', life: 2.5, big: true }); }
+        // Vlak bij de maan trekt de maan je naar zich toe (in de laatste meters sterker dan de aarde):
+        // wie hem bijna haalt, komt er dus altijd. Te veel vaart wordt afgeremd, maar nooit tot stilstand.
+        if (gap < 250) {
+          const near = 1 - gap / 250;
+          this.vy += C.gravity * 1.6 * near * dt;
+          const maxV = 14 + gap * 0.8;
+          const v = Math.hypot(this.vx, this.vy);
+          if (this.vy > 0 && v > maxV) { this.vx *= maxV / v; this.vy *= maxV / v; }
+        }
+      }
       if (this.moonX != null && this.y + R >= KH.moonBottom(this.moonX, this.x)) {
         this.y = KH.moonBottom(this.moonX, this.x) - R;
         this.vx = 0; this.vy = 0; this.boosting = false;
-        this.angle = Math.PI; // ondersteboven op de onderkant van de maan
-        this.stuck = { side: 'moon', time: this.time };
+        this.stuck = { side: 'moon', time: this.time }; // (hij draait daarna rustig om, zie hierboven)
         this.stats.moon = true;
-        this.shake = Math.max(this.shake, 0.5);
+        this.shake = Math.max(this.shake, 0.2); // zachte landing: maar een klein schokje
         this.messages.push({ text: 'Geland op de maan!', life: 3.5, big: true });
         return;
       }
@@ -230,6 +244,15 @@
       this.pitchRate += (turn * C.rotateSpeed * (1 + this.bonus.staart) - this.pitchRate) * Math.min(1, (turn ? C.rotateAccel : C.rotateDamp) * dt);
       this.angle += this.pitchRate * dt;
       if (!turn && speed > 1) this.angle += wrapAngle(phi - this.angle) * C.weathervane * dt;
+      // Bij vaart duwt de luchtstroom je neus terug: verder dan de overtrekhoek van je vliegrichting af
+      // draai je niet (dan buig je zo hard als je vlieger kan). Pas als je langzaam gaat, kun je overtrekken.
+      if (this.phase === 'air' && !this.onGround && speed > 12 && this.wings.look.type !== 'none') {
+        const off = wrapAngle(this.angle - phi), lim = C.stallAngle * 0.95;
+        if (Math.abs(off) > lim) {
+          const grip = Math.min(1, (speed - 12) / 30);
+          this.angle -= Math.sign(off) * (Math.abs(off) - lim) * Math.min(1, 12 * grip * dt);
+        }
+      }
       if (this.onGround && !this.boosting) { this.pitchRate = 0; this.angle += wrapAngle(0 - this.angle) * 6 * dt; }
       this.angle = wrapAngle(this.angle);
 
@@ -254,13 +277,14 @@
         if (abs < C.stallAngle) cl = Math.sin(2 * aoa);
         else cl = Math.sign(aoa) * Math.sin(2 * C.stallAngle) * Math.max(0, 1 - (abs - C.stallAngle) / 0.7);
         const wl = this.wings.lift * (this.wings.look.type === 'none' ? 1 : C.liftScale * (1 + this.bonus.honing)); // vliegers dragen echt (honing: nog beter)
-        // begrensd: een vlieger buigt je baan, maar rukt je niet ineens de lucht in
-        const rawLift = wl * speed * speed * cl;
-        const lift = Math.sign(rawLift) * Math.min(Math.abs(rawLift), C.maxLoad * g);
-        // dunne lucht: hoog in de lucht draagt je vlieger steeds minder, dus je zakt vanzelf weer
+        // dunne lucht: hoog in de lucht draagt je vlieger steeds minder, dus langzaam zak je vanzelf weer.
+        // Eerst de dunne lucht, dan pas de grens: wie hard gaat heeft ook hoog genoeg lift om een duik op te vangen.
         const thin = 1 / (1 + (this.height / C.thinAirHeight) ** 2);
-        ax += (-this.vy / speed) * lift * thin;
-        ay += (avx / speed) * lift * thin;
+        const rawLift = wl * speed * speed * cl * thin;
+        // begrensd: een vlieger buigt je baan, maar rukt je niet ineens de lucht in
+        const lift = Math.sign(rawLift) * Math.min(Math.abs(rawLift), C.maxLoad * g * thin ** C.thinLoadPow);
+        ax += (-this.vy / speed) * lift;
+        ay += (avx / speed) * lift;
 
         // Luchtweerstand tegen de bewegingsrichting in.
         // Gewone weerstand: licht onder de topsnelheid van je vlieger, in het rood groeit hij hard.

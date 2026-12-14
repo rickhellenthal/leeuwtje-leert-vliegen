@@ -27,6 +27,7 @@ KH.config = {
   pivotToWing: 0.5,      // draaipunt in de lucht: 0 = Leeuwtjes middelpunt, 1 = midden van de vlieger
   weathervane: 0.15,     // hoe sterk Leeuwtje vanzelf met de wind mee draait (laag = je houdt je hoek vast)
   liftScale: 2.6,        // lift van vliegers × dit (de getallen in de catalogus blijven vergelijkbaar)
+  thinLoadPow: 0.5,      // in dunne lucht mag de lift ook minder hoog zijn (grens × dunheid^dit): genoeg om een duik op te vangen, niet om eindeloos door te zweven
   maxLoad: 2,            // lift trekt hooguit zoveel × de zwaartekracht: geen plotselinge zwiepen omhoog
   stallAngle: 0.42,      // rad: boven deze invalshoek neemt de lift af (overtrekken)
   inducedDrag: 0.02,     // extra weerstand als je schuin tegen de wind in hangt
