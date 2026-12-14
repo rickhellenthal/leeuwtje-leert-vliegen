@@ -802,6 +802,8 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 }
 .medal-note.has { display: block; }
 .medal-note.shown { transform: rotate(-1.5deg); opacity: 1; }
+/* medaillebord even breed als het recordbriefje erboven: allebei rekken ze op tot de breedste van de twee */
+.res-side .records-paper, .res-side .medal-note { box-sizing: border-box; width: auto; min-width: 340px; max-width: 420px; }
 .medal-note h3 { margin: 0 0 8px; color: #f6d77a; font-size: 24px; }
 .res-medal { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; margin-top: 8px; }
 .res-medal .medal-face { position: static; transform: none; width: 40px; height: 40px; font-size: 20px; }
