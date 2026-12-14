@@ -9,7 +9,10 @@ KH.config = {
   // Uitzoomen bij hoogte en snelheid. Niet te ver: Leeuwtje blijft op het scherm even groot, dus als
   // de wereld te klein wordt lijkt het alsof je langzaam gaat (zelfs op 400 km/u).
   minZoom: 0.085,        // verder dan dit zoomt de camera nooit uit (× basePxPerMeter)
-  zoomHeight: 42,        // hoe sterk hoogte uitzoomt: zoom = 1 / (1 + hoogte/zoomHeight + snelheid/zoomSpeed)
+  // Hoogte zoomt uit, maar steeds minder: boven ± 150 m zoomt hoogte niet verder uit. Anders wordt de wereld
+  // hoog in de lucht zo klein dat de wolken traag langs (de even grote) Leeuwtje kruipen en het voelt alsof je stilstaat.
+  zoomHeight: 63,        // hoe snel hoogte uitzoomt: hoogte-deel = zoomHeightMax × (1 − e^(−hoogte/zoomHeight))
+  zoomHeightMax: 1.5,    // hoogte zoomt hooguit zoveel uit: zoom = 1 / (1 + hoogte-deel + snelheid/zoomSpeed)
   zoomSpeed: 85,         // hoe sterk snelheid (m/s) uitzoomt (hoger = minder)
   lookAheadX: 0.2,       // camera kijkt vooruit: Leeuwtje staat bij horizontaal vliegen zoveel (× schermbreedte) links van het midden
   lookAheadY: 0.2,       // idem omhoog/omlaag bij klimmen en duiken (× schermhoogte)

@@ -118,7 +118,8 @@
     // Camera volgt Leeuwtje en zoomt uit bij hoogte en snelheid.
     updateCamera(f, dt, snap = false) {
       // Laag en langzaam: flink ingezoomd. Hoog of snel: uitzoomen zodat je iets ziet aankomen.
-      const zoom = 1 / (1 + Math.max(0, f.y - 6) / C.zoomHeight + f.speed / C.zoomSpeed);
+      const hTerm = C.zoomHeightMax * (1 - Math.exp(-Math.max(0, f.y - 6) / C.zoomHeight)); // vlakt af met de hoogte
+      const zoom = 1 / (1 + hTerm + f.speed / C.zoomSpeed);
       const targetS = C.basePxPerMeter * clamp(zoom, C.minZoom, 1);
       const k = snap ? 1 : 1 - Math.exp(-dt * (this.cam.s > targetS ? 1.2 : 2.5)); // uitzoomen rustig, inzoomen vlot
       this.cam.s = lerp(this.cam.s, targetS, k);
