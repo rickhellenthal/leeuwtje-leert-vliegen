@@ -18,7 +18,7 @@ KH.newSave = function () {
     timesBroken: {},     // id van obstakel → hoe vaak gesloopt
     seen: {},            // id van obstakel → al eens tegengekomen (in de buurt van de wijzer geweest)
     extra: {},           // extra ladingvakjes (Zwarte Markt): soort ('charm' / 'boom') → id van de lading
-    records: { distance: 0, height: 0, speed: 0, duration: 0 },
+    records: { distance: 0, height: 0, speed: 0, duration: 0, earned: 0, stars: 0 }, // earned: meeste munten in één vlucht, stars: meeste sterren in één vlucht (2.9.0)
     milestones: {},      // 'afstand-2' → dag waarop behaald
     medals: {},          // id van medaille → dag waarop behaald
     moon: 0,             // maanmunten (van medailles) voor de Zwarte Markt
@@ -36,6 +36,8 @@ KH.newSave = function () {
     films: {},           // welke filmpjes je al zag: ijspaleis / maan → dag
     board: null,         // ranglijst (js/leaderboard.js): null = doet niet mee, anders { id, name, sent, queue }
     boardNoteHidden: false, // briefje "wil je meedoen met de ranglijsten?" op het vliegplan weggeklikt
+    stars: 0,            // sterren (hoog in de lucht gevangen) voor de kledingkast
+    wardrobe: { owned: [], hat: 'geenhoed', neck: 'rodesjaal', suit: 'geenpak', trail: 'wit' }, // kledingkast (js/wardrobe.js); wat 0 sterren kost heb je altijd
   };
 };
 
@@ -119,6 +121,7 @@ KH.loadSave = function (slot = 1) {
       owned: { ...fresh.owned, ...data.owned },
       equipped: { ...fresh.equipped, ...data.equipped },
       records: { ...fresh.records, ...data.records },
+      wardrobe: { ...fresh.wardrobe, ...data.wardrobe },
       damage: { ...data.damage },
       timesBroken: { ...data.timesBroken },
       seen: { ...data.seen },
@@ -183,4 +186,20 @@ KH.looks = (save) => ({
   wings: KH.gear(save, 'wings').look,
   rocket: KH.gear(save, 'rocket').look,
   payload: KH.gear(save, 'payload').look,
+  outfit: KH.outfitOf(save),
+  trail: KH.trailOf(save),
 });
+// gekozen spullen uit de kledingkast (oude spellen hebben nog geen kledingkast: dan het standaard)
+KH.wardrobeItem = (save, key) => {
+  const sec = KH.wardrobe.sections.find((x) => x.key === key), list = KH.wardrobe[key];
+  const id = save.wardrobe && save.wardrobe[sec.slot];
+  const it = list.find((x) => x.id === id);
+  return it && KH.wardrobeUnlocked(save, it) ? it : list[0]; // nog niet vrijgespeeld telt niet als aan
+};
+// vrij te spelen spullen (it.unlock, zie KH.wardrobe.trails): pas van jou als je ver genoeg kwam of de medaille hebt
+KH.wardrobeUnlocked = (save, it) => !it.unlock
+  || (it.unlock.distance != null && ((save.records && save.records.distance) || 0) >= it.unlock.distance)
+  || (it.unlock.medal != null && !!(save.medals && save.medals[it.unlock.medal]));
+KH.wardrobeOwns = (save, it) => KH.wardrobeUnlocked(save, it) && (it.cost === 0 || !!(save.wardrobe && (save.wardrobe.owned || []).includes(it.id)));
+KH.outfitOf = (save) => ({ hat: KH.wardrobeItem(save, 'hats'), neck: KH.wardrobeItem(save, 'necks'), suit: KH.wardrobeItem(save, 'suits') });
+KH.trailOf = (save) => KH.wardrobeItem(save, 'trails');

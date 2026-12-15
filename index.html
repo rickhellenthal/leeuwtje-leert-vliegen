@@ -27,7 +27,7 @@
       </p>
       <h2 class="hand slots-title">Kies je spel</h2>
       <div class="save-slots" id="save-slots"></div>
-      <p class="help"><b>← →</b> kantelen · <b>spatie</b> raket · <b>Shift</b> lading</p>
+      <p class="help"><b>← →</b> kantelen · <b>spatie</b> raket (of luchtpufje) · <b>Shift</b> lading</p>
     </div>
     <!-- eigen papiertje dat rechts schuin onder het titelpapier uitsteekt -->
     <button class="title-rank paper hidden" id="btn-ranking-title"><span>🏆</span> Ranglijst</button>
@@ -75,8 +75,9 @@
         <button id="btn-launch" class="menu-item launch">Klaar?</button>
         <button id="btn-milestones" class="menu-item"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 35 Q20 27 36 35"/><path d="M14 32V5"/><path d="M14 6 L31 11 L14 17"/></svg>Mijlpalen</button>
         <button id="btn-medals" class="menu-item"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 3 L17 16 M28 3 L23 16"/><circle cx="20" cy="26" r="10"/><path d="M20 20.5 l1.8 3.6 4 .6 -2.9 2.8 .7 4 -3.6 -1.9 -3.6 1.9 .7 -4 -2.9 -2.8 4 -.6z"/></svg>Medailles</button>
-        <button id="btn-ranking" class="menu-item hidden"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 35H36"/><path d="M15 35V14H25V35"/><path d="M5 35V22H15M25 35V26H35V35"/><path d="M20 4 l1.5 3 3.3.5 -2.4 2.3 .6 3.3 -3 -1.6 -3 1.6 .6 -3.3 -2.4 -2.3 3.3 -.5z"/></svg>Ranglijst</button>
         <button id="btn-market" class="menu-item market"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M24 4 A15 15 0 1 0 36 26 A12 12 0 1 1 24 4Z"/><path d="M31 6 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1z"/></svg>Zwarte markt</button>
+        <button id="btn-wardrobe" class="menu-item boutique"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 12 a3.5 3.5 0 1 1 3.5 -3.5"/><path d="M20 12 V15 L4 28 H36 L20 15"/></svg>Kledingkast</button>
+        <button id="btn-ranking" class="menu-item hidden"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 35H36"/><path d="M15 35V14H25V35"/><path d="M5 35V22H15M25 35V26H35V35"/><path d="M20 4 l1.5 3 3.3.5 -2.4 2.3 .6 3.3 -3 -1.6 -3 1.6 .6 -3.3 -2.4 -2.3 3.3 -.5z"/></svg>Ranglijst</button>
         <button id="btn-menu" class="menu-item minor"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 19 L20 6 L35 19"/><path d="M9 16V34H31V16"/><path d="M17 34V25H23V34"/></svg>Naar het hoofdmenu</button>
       </nav>
     </div>
@@ -129,6 +130,80 @@
     </div>
   </div>
 
+  <!-- Kledingkast: de Wolkenboetiek van Madame Pauw. Outfits en sporen kopen met sterren (js/wardrobe.js) -->
+  <div id="wardrobe" class="overlay hidden">
+    <div class="bq-room">
+      <div class="bq-sky" aria-hidden="true">
+        <i class="bq-cloud c1"></i><i class="bq-cloud c2"></i><i class="bq-cloud c3"></i><i class="bq-cloud c4"></i>
+        <div class="bq-glints"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="bq-floor"></div>
+      </div>
+      <div class="bq-awning" aria-hidden="true"></div>
+      <div class="bq-bunting" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="bq-sign" aria-hidden="true"><span>Wolkenboetiek</span></div>
+      <button class="bq-back" id="ward-close" title="Terug (Esc)">◀ Terug</button>
+      <div class="bq-wallet" title="Sterren vang je hoog in de lucht, tussen 300 en 2500 m.">⭐ <b id="ward-stars">0</b></div>
+
+      <div class="bq-keeper">
+        <div class="bq-bubble" id="bq-bubble"></div>
+        <svg class="bq-peacock" viewBox="-50 0 360 300" aria-hidden="true">
+          <!-- staart: een waaier van veren met 'ogen' -->
+          <g class="bq-fan" stroke="#1b3a3a" stroke-width="3">
+            <g transform="translate(130 200)">
+              <g transform="rotate(-80)"><ellipse cx="0" cy="-92" rx="20" ry="70" fill="#2f9e7a"/><ellipse cx="0" cy="-140" rx="11" ry="14" fill="#f5c03b"/><ellipse cx="0" cy="-140" rx="6" ry="8" fill="#2048a8" stroke="none"/></g>
+              <g transform="rotate(-60)"><ellipse cx="0" cy="-96" rx="20" ry="74" fill="#38b088"/><ellipse cx="0" cy="-146" rx="11" ry="14" fill="#f5c03b"/><ellipse cx="0" cy="-146" rx="6" ry="8" fill="#2048a8" stroke="none"/></g>
+              <g transform="rotate(-40)"><ellipse cx="0" cy="-100" rx="20" ry="78" fill="#2f9e7a"/><ellipse cx="0" cy="-152" rx="11" ry="14" fill="#f5c03b"/><ellipse cx="0" cy="-152" rx="6" ry="8" fill="#2048a8" stroke="none"/></g>
+              <g transform="rotate(-20)"><ellipse cx="0" cy="-102" rx="20" ry="80" fill="#38b088"/><ellipse cx="0" cy="-156" rx="11" ry="14" fill="#f5c03b"/><ellipse cx="0" cy="-156" rx="6" ry="8" fill="#2048a8" stroke="none"/></g>
+              <g><ellipse cx="0" cy="-104" rx="20" ry="82" fill="#2f9e7a"/><ellipse cx="0" cy="-158" rx="11" ry="14" fill="#f5c03b"/><ellipse cx="0" cy="-158" rx="6" ry="8" fill="#2048a8" stroke="none"/></g>
+              <g transform="rotate(20)"><ellipse cx="0" cy="-102" rx="20" ry="80" fill="#38b088"/><ellipse cx="0" cy="-156" rx="11" ry="14" fill="#f5c03b"/><ellipse cx="0" cy="-156" rx="6" ry="8" fill="#2048a8" stroke="none"/></g>
+              <g transform="rotate(40)"><ellipse cx="0" cy="-100" rx="20" ry="78" fill="#2f9e7a"/><ellipse cx="0" cy="-152" rx="11" ry="14" fill="#f5c03b"/><ellipse cx="0" cy="-152" rx="6" ry="8" fill="#2048a8" stroke="none"/></g>
+              <g transform="rotate(60)"><ellipse cx="0" cy="-96" rx="20" ry="74" fill="#38b088"/><ellipse cx="0" cy="-146" rx="11" ry="14" fill="#f5c03b"/><ellipse cx="0" cy="-146" rx="6" ry="8" fill="#2048a8" stroke="none"/></g>
+              <g transform="rotate(80)"><ellipse cx="0" cy="-92" rx="20" ry="70" fill="#2f9e7a"/><ellipse cx="0" cy="-140" rx="11" ry="14" fill="#f5c03b"/><ellipse cx="0" cy="-140" rx="6" ry="8" fill="#2048a8" stroke="none"/></g>
+            </g>
+          </g>
+          <g stroke="#14243a" stroke-width="3.5" stroke-linejoin="round">
+            <!-- pootjes -->
+            <path d="M118 262 L114 292 M142 262 L146 292 M104 294 L124 294 M136 294 L156 294" fill="none" stroke="#c98a32"/>
+            <!-- lijf -->
+            <path d="M92 250 Q86 186 118 162 Q130 152 142 162 Q174 186 168 250 Q130 278 92 250Z" fill="#2457c8"/>
+            <path d="M112 250 Q108 200 130 184 Q152 200 148 250 Q130 262 112 250Z" fill="#3a78e0" stroke="none"/>
+            <!-- strikje -->
+            <path d="M130 168 L112 158 L112 180 Z M130 168 L148 158 L148 180 Z" fill="#ff6fa8"/>
+            <circle cx="130" cy="168" r="5" fill="#ff6fa8"/>
+            <!-- nek en kop -->
+            <path d="M120 164 Q114 120 124 98 L138 98 Q146 120 140 164Z" fill="#2457c8"/>
+            <ellipse cx="131" cy="88" rx="20" ry="18" fill="#2457c8"/>
+            <!-- kuif -->
+            <path d="M126 70 L118 44 M131 70 L131 40 M136 70 L144 44" fill="none" stroke-width="2.5"/>
+            <circle cx="118" cy="42" r="5" fill="#38b088"/><circle cx="131" cy="38" r="5" fill="#38b088"/><circle cx="144" cy="42" r="5" fill="#38b088"/>
+            <!-- snavel -->
+            <path d="M148 88 L166 94 L148 98 Z" fill="#f5c03b"/>
+          </g>
+          <!-- wit om het oog, oog met lange wimpers, en een gouden brilletje aan een kettinkje -->
+          <ellipse cx="138" cy="86" rx="8" ry="7" fill="#fbf7ee"/>
+          <circle class="bq-eye" cx="140" cy="86" r="3.5" fill="#14243a"/>
+          <path d="M134 79 L131 75 M138 78 L137 73 M142 79 L144 74" stroke="#14243a" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="139" cy="86" r="10" fill="rgba(200,230,255,0.25)" stroke="#d9a520" stroke-width="2.5"/>
+          <path d="M129 88 Q118 110 122 130" fill="none" stroke="#d9a520" stroke-width="1.5"/>
+          <!-- roze baretje -->
+          <path d="M112 74 Q118 58 140 60 Q156 62 152 72 Q132 78 112 74Z" fill="#ff6fa8" stroke="#14243a" stroke-width="3"/>
+          <circle cx="134" cy="58" r="3" fill="#14243a"/>
+        </svg>
+      </div>
+
+      <div class="bq-mirror">
+        <div class="bq-frame"><canvas id="bq-mirror-canvas"></canvas></div>
+        <div class="bq-plate" id="bq-plate"></div>
+      </div>
+
+      <div class="bq-shop">
+        <div class="bq-tabs" id="ward-tabs"></div>
+        <div class="bq-items" id="ward-grid"></div>
+        <div class="bq-card" id="bq-card"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Ranglijst: de records van iedereen (js/leaderboard.js), ook op een klembord -->
   <div id="ranking" class="overlay hidden">
     <div class="clipboard rank-board">
@@ -136,6 +211,7 @@
       <div class="board-paper paper">
         <h2 class="hand">Ranglijst</h2>
         <div class="rank-tabs" id="rank-tabs"></div>
+        <label class="rank-version">Versie <select id="rank-version"><option value="">alle versies</option></select></label>
         <table class="rank-table"><tbody id="rank-list"></tbody></table>
         <p class="rank-status" id="rank-status"></p>
         <div class="rank-join" id="rank-join"></div>
@@ -275,7 +351,7 @@
 
   <script>
     // in deze volgorde laden, elk met een nieuw versienummer (zie boven)
-    for (const f of ['config', 'lang-en-config', 'lang-en', 'lang-en-ui', 'lang', 'save', 'input', 'flight', 'lion', 'lion-sketch', 'gear-ink', 'moon-gear', 'lion-sketch2', 'gauge-themes', 'draw', 'extras', 'ui', 'intro', 'ending', 'moonfilm', 'leaderboard', 'music', 'sfx', 'touch', 'main']) {
+    for (const f of ['config', 'lang-en-config', 'lang-en', 'lang-en-ui', 'lang', 'save', 'input', 'flight', 'lion', 'lion-sketch', 'gear-ink', 'moon-gear', 'lion-sketch2', 'gauge-themes', 'draw', 'extras', 'ui', 'intro', 'ending', 'moonfilm', 'leaderboard', 'wardrobe', 'music', 'sfx', 'touch', 'main']) {
       document.write('<script src="js/' + f + '.js?v=' + KH_V + '"><\/script>');
     }
   </script>

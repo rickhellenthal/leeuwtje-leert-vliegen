@@ -12,9 +12,17 @@
     const C = d.colors, pr = d.prop, lw = d.style.lw;
     // Ruimtepak (Apollo-stijl) zodra Leeuwtje een maanspul draagt: wit pak met laarzen en handschoenen,
     // een rugzak, een embleem en altijd de glazen helm op. Kop, manen en staart blijven gewoon Leeuwtje.
-    const suit = !!o.suit || [o.sled, o.wings, o.rocket, o.payload].some((l) => l && l.moon) || (o.payloads || []).some((p) => p && p.look && p.look.moon);
-    const B = suit ? { ...C, fur: '#f4f4f0', furDark: '#d6d9de', cream: '#e6e8ec' } : C; // kleuren van lijf en poten
+    // Kledingkast (js/wardrobe.js, KH.wardrobe in config.js): o.outfit = { hat, neck, suit }. Het ruimtepak daaruit
+    // is hetzelfde pak als bij de maanspullen; de andere pakjes kleuren lijf en poten en krijgen een patroon.
+    const out = o.outfit || {};
+    const wear = out.suit && !out.suit.space && out.suit.fur ? out.suit : null;
+    const suit = !!o.suit || !!(out.suit && out.suit.space) || [o.sled, o.wings, o.rocket, o.payload].some((l) => l && l.moon) || (o.payloads || []).some((p) => p && p.look && p.look.moon);
+    const B = suit ? { ...C, fur: '#f4f4f0', furDark: '#d6d9de', cream: '#e6e8ec' }
+      : wear ? { ...C, fur: wear.fur, furDark: wear.furDark, cream: wear.cream } : C; // kleuren van lijf en poten
     const GLOVE = '#8d99a6';
+    // wapperen: een golf die van de nek naar achteren loopt, harder als je hard gaat (u = 0 bij de nek … 1 aan het eind)
+    const flapK = o.fast ? 1.5 : 1;
+    const wave = (u, ph = 0) => Math.sin(t * (o.fast ? 17 : 12) - u * 5.5 + ph) * (0.6 + u * 4.2) * flapK;
 
     // verhoudingen
     const bx = -2, bodyL = pr.bodyL, bodyH = pr.bodyH;
@@ -40,19 +48,17 @@
       shape(ctx, S, ellipsePts(backX - pr.leg * 0.75, legY + 0.4, pr.leg * 0.38, pr.legW * 0.95, 0.06, 10), GLOVE, { lw: lw * 0.8 });
     }
 
-    // sjaal als een cape achter het lijf
-    if (d.scarf && !suit) {
-      const fl = Math.sin(t * 12) * 3.5;
-      const nx = hx - hr * 0.6, ny = hy + hr * 0.55;
-      shape(ctx, S, [[nx + 3, ny - 2], [nx - 10, ny - 4 + fl * 0.4], [nx - 24, ny - 5 + fl], [bx - bodyL - 6, ny - 9 + fl * 1.5],
-        [bx - bodyL - 3, ny - 2 + fl], [nx - 22, ny + 1 + fl * 0.5], [nx - 8, ny + 3], [nx + 3, ny + 3]], d.scarf);
-    }
+    // sjaal of cape achter het lijf (uit de kledingkast; zonder kledingkast de rode sjaal van het ontwerp)
+    const neck = out.neck || (d.scarf ? { scarf: d.scarf } : null);
+    if (neck && neck.cape && !suit) drawCape(ctx, S, neck, { hx, hy, hr, bx, by, bodyL, bodyH, lw, wave, t });
+    else if (neck && neck.scarf && !suit) drawScarf(ctx, S, neck, { hx, hy, hr, bx, bodyL, lw, wave, t });
 
     // lijf
     const body = ellipsePts(bx, by, bodyL, bodyH, -0.03, 24);
     shape(ctx, S, body, B.fur);
     if (B.cream) shape(ctx, S, ellipsePts(bx + 4, by + bodyH * 0.45, bodyL * 0.62, bodyH * 0.38, 0, 14), B.cream, { ink: null });
     hatch(ctx, S, body, by + bodyH * 0.25, { alpha: d.hatch });
+    if (wear && wear.pattern && !suit) drawSuitPattern(ctx, S, wear, body, { bx, by, bodyL, bodyH, lw, t });
     if (suit) {
       // naden en een blauwe streep over het pak, een embleem met een maantje op de schouder
       line(ctx, S, [[bx - bodyL * 0.45, by - bodyH * 0.9], [bx - bodyL * 0.5, by + bodyH * 0.85]], lw * 0.5);
@@ -202,6 +208,214 @@
     }
 
     P.drawWings(ctx, o.wings, t, false);
+    // hoedje uit de kledingkast, als laatste: anders verdwijnt het achter een vlieger die voor de kop hangt
+    // (niet onder de ruimtehelm of in het ruimtepak)
+    if (out.hat && out.hat.hat && !suit && !(o.helmet > 0.3)) drawOutfitHat(ctx, S, out.hat.hat, hx, hy, hr, lw, t);
+  }
+
+  // ---------- kledingkast (js/wardrobe.js) ----------
+  const STAR = (ctx, x, y, r, color) => {
+    ctx.fillStyle = color; ctx.beginPath();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fill();
+  };
+  const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  const fillPoly = (ctx, pts, color) => { ctx.fillStyle = color; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill(); };
+
+  // Een wapperend lint vanaf (x0, y0) naar achteren: boven- en onderrand, golvend met wave(u)
+  function ribbon(x0, y0, L, w0, w1, rise, ph, wave, n = 14) {
+    const top = [], bot = [];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, x = x0 - u * L, y = y0 - u * rise + wave(u, ph), w = w0 + (w1 - w0) * u;
+      top.push([x, y - w / 2]); bot.push([x, y + w / 2]);
+    }
+    return { top, bot, poly: top.concat(bot.slice().reverse()) };
+  }
+
+  // Sjaal: om de nek geknoopt, twee lange slierten die golvend naar achteren wapperen
+  function drawScarf(ctx, S, it, g) {
+    const nx = g.hx - g.hr * 0.6, ny = g.hy + g.hr * 0.55;
+    const L = g.bodyL * 2.3 + 16;
+    const color = (k, n) => (it.rainbow ? `hsl(${Math.round((k / n) * 300)},85%,58%)` : it.stripes && k % 2 ? it.stripes : it.scarf);
+    for (const [len, ph, dy, w0, rise] of [[L * 0.75, 1.4, 3, 6, 6], [L, 0, -1, 7.5, 12]]) { // achterste (kortere) sliert eerst
+      const r = ribbon(nx + 2, ny + dy, len, w0, w0 * 0.8, rise, ph, (u, ph2) => g.wave(u, ph2) * 1.25);
+      shape(ctx, S, r.poly, it.scarf);
+      if (it.stripes || it.rainbow) {
+        const n = r.top.length - 1;
+        for (let k = 0; k < n; k++) {
+          if (!it.rainbow && !(k % 2)) continue;
+          fillPoly(ctx, [r.top[k], r.top[k + 1], r.bot[k + 1], r.bot[k]], color(k, n));
+        }
+        shape(ctx, S, r.poly, null, { lw: g.lw * 0.9 });
+      }
+      // franjes aan het eind
+      const e1 = r.top[r.top.length - 1], e2 = r.bot[r.bot.length - 1];
+      for (let k = 0; k <= 3; k++) { const [x, y] = lerp(e1, e2, k / 3); line(ctx, S, [[x, y], [x - 2.5, y + g.wave(1, ph + k) * 0.15]], g.lw * 0.5); }
+    }
+    // knoop
+    shape(ctx, S, ellipsePts(nx + 3, ny + 1, 4, 3.4, 0, 10), it.rainbow ? '#f5c03b' : it.scarf, { lw: g.lw * 0.8 });
+  }
+
+  // Cape: aan de schouders vast, waait in een brede golvende baan achter Leeuwtje aan
+  function drawCape(ctx, S, it, g) {
+    const nx = g.hx - g.hr * 0.55, ny = g.hy + g.hr * 0.5;
+    const L = g.bodyL * 2.2 + 20, n = 16;
+    const top = [], bot = [];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, open = Math.min(1, u / 0.35); // bij de nek bij elkaar, daarna wijd open
+      const ripple = Math.sin(g.t * 15 - u * 13) * 2.2 * u; // kleine rimpels in de stof
+      top.push([nx + 2 - u * L, ny - 4 - u * 6 + g.wave(u) * 1.1]);
+      bot.push([nx - 2 - u * L * 1.04, ny + 4 + open * g.bodyH * 1.05 + u * 4 + g.wave(u, 0.9) * 1.3 + ripple]);
+    }
+    // gekartelde achterkant: de punten van de stof die het hardst wapperen
+    const tail = [];
+    for (let k = 1; k < 4; k++) {
+      const [x, y] = lerp(bot[n], top[n], k / 4);
+      tail.push([x - 3 - (k % 2 ? 4 : 0) - Math.sin(g.t * 17 + k) * 2, y]);
+    }
+    if (it.collar) shape(ctx, S, [[nx + 3, ny - 3], [nx + 1, ny - 15], [nx - 4, ny - 9], [nx - 8, ny - 13], [nx - 7, ny - 2]], it.cape, { lw: g.lw * 0.8 });
+    const poly = top.concat(tail.slice().reverse(), bot.slice().reverse());
+    shape(ctx, S, poly, it.cape);
+    // plooien: een paar donkere strepen in de lengte
+    ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = g.lw * 0.7;
+    for (const k of [0.35, 0.65]) { ctx.beginPath(); for (let i = 3; i <= n - 1; i++) { const [x, y] = lerp(top[i], bot[i], k); i === 3 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }
+    // binnenkant: zie je onderaan, waar de cape omkrult
+    if (it.lining) {
+      const inner = bot.map((b, i) => lerp(b, top[i], 0.16 + 0.06 * Math.sin(g.t * 9 - i * 0.5)));
+      fillPoly(ctx, bot.slice(3).concat(inner.slice(3).reverse()), it.lining);
+    }
+    if (it.trim) fillPoly(ctx, top.concat(top.map((p, i) => lerp(p, bot[i], 0.1)).reverse()), it.trim);
+    if (it.ermine) { // witte bontrand met zwarte puntjes
+      const band = top.map((p, i) => lerp(p, bot[i], 0.22));
+      fillPoly(ctx, top.concat(band.slice().reverse()), '#fbf8f0');
+      ctx.fillStyle = '#1d1814';
+      for (let i = 1; i < n; i += 2) { const [x, y] = lerp(top[i], band[i], 0.5); ctx.beginPath(); ctx.arc(x, y, 0.8, 0, Math.PI * 2); ctx.fill(); }
+    }
+    if (it.dots) for (const [i, k] of [[3, 0.45], [5, 0.75], [7, 0.3], [9, 0.6], [11, 0.4], [12, 0.8]]) {
+      const [x, y] = lerp(top[i], bot[i], k);
+      STAR(ctx, x, y, 2.2, it.dots);
+    }
+    shape(ctx, S, poly, null, { lw: g.lw * 0.9 });
+  }
+
+  // Patroon op een pakje, binnen het lijf
+  function drawSuitPattern(ctx, S, it, body, g) {
+    const { bx, by, bodyL, bodyH, lw } = g;
+    ctx.save();
+    ctx.beginPath(); body.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.clip();
+    const top = by - bodyH, bot = by + bodyH;
+    if (it.pattern === 'zebra' || it.pattern === 'tiger') {
+      const tiger = it.pattern === 'tiger';
+      ctx.fillStyle = '#1d1814';
+      for (let k = 0; k < 7; k++) {
+        const x = bx - bodyL * 0.85 + k * bodyL * 0.3, w = tiger ? 1.6 : 2.6, end = tiger ? by + bodyH * 0.1 : bot;
+        ctx.beginPath();
+        ctx.moveTo(x - w, top); ctx.quadraticCurveTo(x + 3, (top + end) / 2, x - 1, end);
+        ctx.lineTo(x + (tiger ? 0 : 2), end); ctx.quadraticCurveTo(x + 3 + w * 1.5, (top + end) / 2, x + w, top);
+        ctx.closePath(); ctx.fill();
+      }
+    } else if (it.pattern === 'pyjama') {
+      for (let k = 0; k < 14; k++) {
+        const x = bx - bodyL + 4 + (k % 7) * bodyL * 0.3 + (k >= 7 ? 3 : 0), y = by - bodyH * 0.45 + Math.floor(k / 7) * bodyH * 0.75;
+        if (k % 3 === 0) STAR(ctx, x, y, 1.8, '#ffffff');
+        else { ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(x, y, 0.9, 0, Math.PI * 2); ctx.fill(); }
+      }
+    } else if (it.pattern === 'diver') {
+      ctx.fillStyle = '#2f74c0';
+      ctx.fillRect(bx - bodyL, by - bodyH * 0.15, bodyL * 2, 2.4);
+      ctx.fillStyle = '#f5c03b';
+      ctx.fillRect(bx - bodyL, by - bodyH * 0.15 + 2.4, bodyL * 2, 0.8);
+      line(ctx, S, [[bx - bodyL * 0.6, top + 2], [bx + bodyL * 0.3, top + 1.5]], lw * 0.5); // rits
+    } else if (it.pattern === 'hero') {
+      ctx.fillStyle = '#ffc928';
+      ctx.fillRect(bx - bodyL * 0.32, top, 3.2, bodyH * 2); // riem
+      ctx.fillStyle = '#d7362b';
+      ctx.fillRect(bx - bodyL, top, bodyL * 0.68, bodyH * 2); // rode broek
+    } else if (it.pattern === 'armor') {
+      ctx.strokeStyle = 'rgba(60,66,76,0.75)'; ctx.lineWidth = lw * 0.6;
+      for (let k = 1; k < 5; k++) { const x = bx - bodyL + k * bodyL * 0.42; ctx.beginPath(); ctx.moveTo(x, top); ctx.quadraticCurveTo(x + 3, by, x, bot); ctx.stroke(); }
+      ctx.fillStyle = '#5a626e';
+      for (let k = 1; k < 5; k++) for (const yy of [by - bodyH * 0.55, by + bodyH * 0.35]) { ctx.beginPath(); ctx.arc(bx - bodyL + k * bodyL * 0.42 + 1.6, yy, 0.8, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath(); ctx.ellipse(bx - 2, by - bodyH * 0.55, bodyL * 0.6, 1.6, -0.05, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    if (it.pattern === 'hero') { // embleem op de borst: geel rondje met een rode ster
+      const ex = bx + bodyL * 0.5, ey = by - bodyH * 0.15;
+      shape(ctx, S, ellipsePts(ex, ey, 4.2, 4.2, 0, 12), '#ffc928', { lw: lw * 0.6 });
+      STAR(ctx, ex, ey + 0.3, 3, '#d7362b');
+    }
+  }
+
+  // Hoedjes, bovenop de kop (een beetje groter dan de kop vraagt: klein en hoog in de lucht zie je ze anders nauwelijks)
+  function drawOutfitHat(ctx, S, hat, hx, hy, hr, lw, t) {
+    const top = hy - hr * 0.95; // bovenkant van de kop
+    ctx.save(); ctx.translate(hx, top + 3); ctx.scale(1.35, 1.35); ctx.translate(-hx, -(top + 3));
+    if (hat === 'party') {
+      const bx = hx - hr * 0.1, w = hr * 0.55;
+      const pts = [[bx - w, top + 2.5], [bx - 3, top - hr * 1.35], [bx + w, top + 1]];
+      shape(ctx, S, pts, '#3fa7e0');
+      ctx.save(); ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.clip();
+      ctx.fillStyle = '#ffd23f';
+      for (let k = 0; k < 4; k++) { const yy = top - hr * 0.25 - k * hr * 0.3; ctx.beginPath(); ctx.moveTo(bx - w, yy + 2.5); ctx.lineTo(bx + w, yy - 1.5); ctx.lineTo(bx + w, yy + 0.5); ctx.lineTo(bx - w, yy + 4.5); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      shape(ctx, S, [[bx - 3 - 2.4, top - hr * 1.35], [bx - 3, top - hr * 1.35 - 2.6], [bx - 3 + 2.4, top - hr * 1.35], [bx - 3, top - hr * 1.35 + 2.6]], '#ff5a8a', { lw: lw * 0.7 });
+    } else if (hat === 'crown') {
+      const bx = hx - hr * 0.05, w = hr * 0.62, h = hr * 0.75, y0 = top + 3;
+      shape(ctx, S, [[bx - w, y0], [bx - w - 1, y0 - h], [bx - w * 0.5, y0 - h * 0.55], [bx, y0 - h * 1.15], [bx + w * 0.5, y0 - h * 0.55], [bx + w + 1, y0 - h], [bx + w, y0]], '#ffc928');
+      ctx.fillStyle = '#d7362b'; ctx.beginPath(); ctx.arc(bx, y0 - h * 0.3, 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.arc(bx - w * 0.55, y0 - h * 0.25, 0.9, 0, Math.PI * 2); ctx.fill();
+    } else if (hat === 'pirate') {
+      const bx = hx - hr * 0.1, w = hr * 1.05, y0 = top + 4;
+      shape(ctx, S, [[bx - w, y0], [bx - w * 0.75, y0 - hr * 0.55], [bx - w * 0.2, y0 - hr * 0.95], [bx + w * 0.35, y0 - hr * 0.85], [bx + w * 0.85, y0 - hr * 0.4], [bx + w, y0 + 0.5], [bx, y0 - 2]], '#1d1d22');
+      ctx.fillStyle = '#f4efe2'; ctx.beginPath(); ctx.arc(bx, y0 - hr * 0.5, 2.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1d1d22'; ctx.beginPath(); ctx.arc(bx - 0.8, y0 - hr * 0.52, 0.5, 0, Math.PI * 2); ctx.arc(bx + 0.8, y0 - hr * 0.52, 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffc928'; ctx.lineWidth = lw * 0.6;
+      ctx.beginPath(); ctx.moveTo(bx - w * 0.95, y0 - 0.5); ctx.quadraticCurveTo(bx, y0 - 3, bx + w * 0.95, y0); ctx.stroke();
+    } else if (hat === 'cap') {
+      const y0 = top + 3.5;
+      shape(ctx, S, [[hx + hr * 0.55, y0 + 1], [hx + hr * 1.25, y0 + 2], [hx + hr * 1.2, y0 + 3.6], [hx + hr * 0.5, y0 + 3]], '#a8221a', { lw: lw * 0.8 }); // klep
+      shape(ctx, S, ellipsePts(hx - hr * 0.05, y0, hr * 0.68, hr * 0.62, 0, 16).filter(([, y]) => y <= y0 + 0.5).concat([[hx + hr * 0.6, y0 + 1.5], [hx - hr * 0.7, y0 + 1.5]]), '#d7362b');
+      ctx.fillStyle = '#a8221a'; ctx.beginPath(); ctx.arc(hx - hr * 0.05, y0 - hr * 0.6, 1.2, 0, Math.PI * 2); ctx.fill();
+    } else if (hat === 'flowers') {
+      const cols = ['#ff7fb0', '#ffd23f', '#fbf7ee', '#ff9a3c', '#c58aff', '#ff7fb0'];
+      for (let k = 0; k < 6; k++) {
+        const a = Math.PI * (1.12 + k * 0.15), fx = hx + Math.cos(a) * hr * 0.9, fy = hy - 1 + Math.sin(a) * hr * 0.92;
+        ctx.fillStyle = '#4f8a2a'; ctx.beginPath(); ctx.ellipse(fx + 2, fy + 1.5, 2, 1, 0.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = cols[k];
+        for (let q = 0; q < 5; q++) { const b = (q / 5) * Math.PI * 2 + k; ctx.beginPath(); ctx.arc(fx + Math.cos(b) * 1.7, fy + Math.sin(b) * 1.7, 1.4, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = k % 2 ? '#ffd23f' : '#e0482f'; ctx.beginPath(); ctx.arc(fx, fy, 0.9, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (hat === 'cowboy') {
+      const y0 = top + 2.5;
+      shape(ctx, S, [[hx - hr * 0.55, y0], [hx - hr * 0.6, y0 - hr * 0.75], [hx - hr * 0.2, y0 - hr * 0.62], [hx + hr * 0.05, y0 - hr * 0.5], [hx + hr * 0.3, y0 - hr * 0.62], [hx + hr * 0.55, y0 - hr * 0.78], [hx + hr * 0.55, y0]], '#9a6a35');
+      ctx.fillStyle = '#4a2c14'; ctx.fillRect(hx - hr * 0.56, y0 - 3, hr * 1.12, 2.2);
+      shape(ctx, S, [[hx - hr * 1.3, y0 - 2.5], [hx - hr * 0.6, y0 + 0.8], [hx + hr * 0.6, y0 + 0.8], [hx + hr * 1.3, y0 - 2], [hx + hr * 0.9, y0 + 2.6], [hx - hr * 0.9, y0 + 2.8]], '#9a6a35', { lw: lw * 0.9 });
+    } else if (hat === 'tophat') {
+      const y0 = top + 2.5, w = hr * 0.5;
+      shape(ctx, S, [[hx - w, y0], [hx - w - 0.8, y0 - hr * 1.2], [hx + w + 0.8, y0 - hr * 1.2], [hx + w, y0]], '#1d1d22');
+      ctx.fillStyle = '#c22a1c'; ctx.fillRect(hx - w - 0.2, y0 - hr * 0.42, w * 2 + 0.4, 2.6);
+      shape(ctx, S, ellipsePts(hx, y0 + 0.6, hr * 0.92, 1.9, 0, 14), '#1d1d22', { lw: lw * 0.8 });
+      ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(hx - w + 1.2, y0 - hr * 1.12, 1.2, hr * 0.6);
+    } else if (hat === 'viking') {
+      const y0 = top + 3.5;
+      for (const sx of [-1, 1]) { // hoorns
+        shape(ctx, S, [[hx + sx * hr * 0.55, y0 - 1], [hx + sx * hr * 1.05, y0 - hr * 0.35], [hx + sx * hr * 1.2, y0 - hr * 1.05], [hx + sx * hr * 0.95, y0 - hr * 0.5], [hx + sx * hr * 0.5, y0 - hr * 0.3]], '#f4ead2', { lw: lw * 0.8 });
+      }
+      shape(ctx, S, ellipsePts(hx, y0, hr * 0.78, hr * 0.68, 0, 18).filter(([, y]) => y <= y0 + 0.5).concat([[hx + hr * 0.78, y0 + 1], [hx - hr * 0.78, y0 + 1]]), '#9aa2ad');
+      ctx.fillStyle = '#c9a050'; ctx.fillRect(hx - hr * 0.8, y0 - 1.8, hr * 1.6, 2.6);
+      ctx.fillStyle = '#6a5a30';
+      for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.arc(hx + k * hr * 0.32, y0 - 0.5, 0.6, 0, Math.PI * 2); ctx.fill(); }
+    } else if (hat === 'wizard') {
+      const y0 = top + 3, sway = Math.sin(t * 3) * 1.5;
+      const cone = [[hx - hr * 0.6, y0], [hx - hr * 0.3, y0 - hr * 0.9], [hx - hr * 0.55 + sway * 0.5, y0 - hr * 1.5], [hx - hr * 1.0 + sway, y0 - hr * 1.75], [hx - hr * 0.2, y0 - hr * 1.2], [hx + hr * 0.15, y0 - hr * 0.7], [hx + hr * 0.6, y0]];
+      shape(ctx, S, cone, '#3a3aa0');
+      STAR(ctx, hx - hr * 0.1, y0 - hr * 0.45, 1.8, '#ffe27a');
+      STAR(ctx, hx - hr * 0.42, y0 - hr * 1.05, 1.3, '#ffe27a');
+      ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(hx + hr * 0.25, y0 - hr * 0.2, 0.7, 0, Math.PI * 2); ctx.fill();
+      shape(ctx, S, ellipsePts(hx, y0 + 0.4, hr * 0.95, 1.8, 0, 14), '#3a3aa0', { lw: lw * 0.8 });
+    }
+    ctx.restore();
   }
 
   // Stoer: hoge, dikke romp (bodyH), groot hoofd, korte poten

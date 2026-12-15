@@ -158,7 +158,7 @@
       this.medalCheckT = 0;
       this.time = 0;
       this.groundTime = 0;
-      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], blown: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0, maxImpact: 0, backX: 0, dug: false, maxDepth: 0, seabed: false,
+      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, stars: 0, balloons: 0, birds: 0, broken: [], blown: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0, maxImpact: 0, backX: 0, dug: false, maxDepth: 0, seabed: false,
         // extraatjes (js/extras.js): dieren die hielpen, stunts, gluurleeuwen, het geheime grotje en de raketcombo
         animals: {}, stunts: 0, stuntCoins: 0, maxSaltos: 0, cave: false, combo: null };
       this.combo = KH.comboFor(save); // raket en vlieger die bij elkaar passen: wat extra duw en een eigen spoor
@@ -344,7 +344,12 @@
         // Luchtweerstand tegen de bewegingsrichting in.
         // Gewone weerstand: licht onder de topsnelheid van je vlieger, in het rood groeit hij hard.
         const over = speed / this.topSpeed;
-        const parasite = (C.body.drag + this.wings.drag) * (over <= 1 ? C.cruiseDrag : C.cruiseDrag + C.overDrag * (over * over - 1));
+        // duiken: hoe steiler omlaag, hoe minder weerstand (recht omlaag kom je flink boven je topsnelheid)
+        const dive = Math.max(0, -this.vy / speed) ** 2;
+        const cruise = C.cruiseDrag * (1 - C.diveCruiseCut * dive);
+        // een brandende eenmaler duwt je ver het rood in (stepRocket komt hierna: boosting is van de vorige stap, dat is prima)
+      const oneshot = this.boosting && this.rocketKind === 'oneshot' ? 1 - C.oneshotOverCut : 1;
+      const parasite = (C.body.drag + this.wings.drag) * (over <= 1 ? cruise : cruise + C.overDrag * (1 - C.diveOverCut * dive) * oneshot * (over * over - 1));
         // Weerstand van de schuine vlieger hoort bij de lift die hij echt geeft (ook als die begrensd is).
         const liftShare = rawLift ? lift / rawLift : 1;
         const sinA = Math.sin(aoa);
@@ -466,7 +471,11 @@
       const press = input.boost && !this.boostHeld;
       this.boostHeld = input.boost;
       this.boosting = false;
-      if (!(rk.thrust > 0) || !canControl) { this.rocketOn = false; this.boostSound = false; return; }
+      if (!(rk.thrust > 0) || !canControl) {
+        this.rocketOn = false; this.boostSound = false;
+        if (!(rk.thrust > 0) && canControl) this.stepPuff(dt, press);
+        return;
+      }
       switch (this.rocketKind) {
         case 'toggle':
           if (press && this.fuel > 0) {
@@ -580,7 +589,8 @@
         }
         if (!d.done && d.y <= 0.3) {
           d.done = true;
-          const coins = Math.floor(d.fromH * p.pay);
+          const DP = C.dropPay, hh = Math.max(0, d.fromH);
+          const coins = Math.floor((hh <= DP.full ? hh : DP.full * (hh / DP.full) ** DP.exp) * p.pay);
           this.stats.payloadCoins += coins;
           this.spawnSplat(d, 10);
           sfx('plof');
@@ -781,15 +791,62 @@
         if (x0 > 80 && Math.random() < (this.hasCharm('birds') ? 0.34 : 0.12)) this.pickups.push({ type: 'birds', x: x0 + rand(0, chunk), y: rand(6, maxH), taken: false });
         this.generatedTo += chunk;
       }
+      this.generateStars();
       this.generateAnimals(); // dieren onderweg (js/extras.js)
       if (this.pickups.length > 400) this.pickups = this.pickups.filter((p) => p.x > this.x - 200);
+    }
+
+    // ---- sterren: hoog in de lucht (C.stars.minH … maxH) ----
+    // Per stuk afgelegde weg een groepje (hoe verder je kunt kijken, hoe verder uit elkaar: zo staan er ongeveer evenveel
+    // in beeld, hard of zacht). Ze komen altijd net buiten beeld in je vliegrichting, op je pad (met wat zwaartekracht),
+    // een beetje ernaast: een beetje sturen en je hebt ze. Zie je ze nooit uit het niets verschijnen.
+    generateStars() {
+      const S = C.stars;
+      const last = this.starLast;
+      this.starLast = { x: this.x, y: this.y };
+      if (this.phase !== 'air' || this.crashed || this.inWater || !last) return;
+      const h = this.height;
+      if (h < S.minH - 150 || h > S.maxH + 50) return;
+      const v = this.view || { x0: this.x - 60, x1: this.x + 60, y0: this.y - 40, y1: this.y + 40 }; // (zonder tekenaar)
+      const vw = v.x1 - v.x0, vh = v.y1 - v.y0;
+      this.starPath = (this.starPath || 0) + Math.hypot(this.x - last.x, this.y - last.y);
+      if (this.starGap == null) this.starGap = Math.max(S.minGap, vw * rand(S.gap[0], S.gap[1])) * 0.5; // de eerste wat eerder
+      const sp = this.speed;
+      if (this.starPath < this.starGap || sp < S.minSpeed) return;
+      this.starPath = 0;
+      this.starGap = Math.max(S.minGap, vw * rand(S.gap[0], S.gap[1]));
+      const dx = this.vx / sp, dy = this.vy / sp;
+      // hoe ver langs je vliegrichting tot de rand van het beeld (+ een marge)
+      let tEdge = Infinity;
+      if (dx > 0.01) tEdge = Math.min(tEdge, (v.x1 - this.x) / dx); else if (dx < -0.01) tEdge = Math.min(tEdge, (v.x0 - this.x) / dx);
+      if (dy > 0.01) tEdge = Math.min(tEdge, (v.y1 - this.y) / dy); else if (dy < -0.01) tEdge = Math.min(tEdge, (v.y0 - this.y) / dy);
+      if (!Number.isFinite(tEdge)) return;
+      const n = S.group[0] + Math.floor(Math.random() * (S.group[1] - S.group[0] + 1));
+      const step = 5 + sp * 0.08; // afstand tussen de sterren van één groepje, op een rijtje in je vliegrichting
+      const side = rand(-S.spread, S.spread) * vh; // een stukje naast je pad (dwars op de vliegrichting)
+      const inView = (x, y) => x > v.x0 - 4 && x < v.x1 + 4 && y > v.y0 - 4 && y < v.y1 + 4;
+      const place = (D) => {
+        const T = D / sp, sag = 0.25 * C.gravity * T * T; // je pad zakt een beetje door
+        const cx = this.x + dx * D - dy * side, cy = this.y + dy * D + dx * side - sag;
+        return Array.from({ length: n }, (_, i) => {
+          const t = i - (n - 1) / 2;
+          return [cx + dx * t * step, cy + dy * t * step + Math.sin(i * 1.7) * 1.5];
+        });
+      };
+      // net buiten beeld; staat er toch een in beeld (door het doorzakken of opzij), dan nog wat verder weg
+      let D = Math.max(0, tEdge) + step * (n / 2) + 8, pts = place(D);
+      for (let k = 0; k < 8 && pts.some(([x, y]) => inView(x, y)); k++) pts = place((D += vw * 0.15));
+      if (pts.some(([x, y]) => inView(x, y))) return;
+      if (pts.some(([, y]) => y - R < S.minH || y > S.maxH)) return; // alleen in de sterrenstrook
+      const big = Math.random() < S.big;
+      pts.forEach(([x, y], i) => this.pickups.push({ type: 'star', x, y, taken: false, big: big && i === Math.floor(n / 2), spin: rand(0, 6) }));
     }
 
     // Vangbereik = Leeuwtjes deel (groeit mee als hij groter getekend wordt dan echt, zie lionMag in draw.js)
     // + hoe groot het muntje/de ballon/de zwerm op het scherm staat (die hebben uitgezoomd een minimale maat in pixels).
     collectPickups() {
       const mag = Math.max(1, this.lionMag || 1), s = this.viewS || C.basePxPerMeter;
-      const reach = { coin: [1.5, Math.max(4 / s, 1.1)], balloon: [2.0, Math.max(7 / s, 1.8)], birds: [2.6, Math.max(5 / s, 1.2)] };
+      const reach = { star: [2.2, Math.max(9 / s, 1.6)], coin: [1.5, Math.max(4 / s, 1.1)], balloon: [2.0, Math.max(7 / s, 1.8)], birds: [2.6, Math.max(5 / s, 1.2)] };
       for (const p of this.pickups) {
         if (p.taken) continue;
         const [lion, own] = reach[p.type];
@@ -797,7 +854,13 @@
         if (Math.abs(p.x - this.x) > r + 1 || Math.abs(p.y - this.y) > r + 1) continue;
         if (Math.hypot(p.x - this.x, p.y - this.y) > r) continue;
         p.taken = true;
-        if (p.type === 'coin') {
+        if (p.type === 'star') {
+          const v = p.big ? C.stars.bigValue : 1;
+          this.stats.stars += v;
+          sfx('ster', p.big);
+          this.spawnSparkle(p.x, p.y, '#fff3a8', p.big ? 16 : 8);
+          if (p.big) this.messages.push({ text: KH.t('Grote ster! +{n}', { n: v }), life: 1.2 });
+        } else if (p.type === 'coin') {
           this.stats.coins++;
           sfx('munt');
           this.spawnSparkle(p.x, p.y, '#ffd23f', 6);
@@ -856,6 +919,35 @@
         p.life -= dt;
       }
       this.particles = this.particles.filter((p) => p.life > 0);
+    }
+    // Geen raket? Dan heeft Leeuwtje nog een paar luchtpufjes (spatie): elk een klein duwtje vooruit.
+    stepPuff(dt, press) {
+      if (this.puffsLeft == null) this.puffsLeft = C.puffs.count;
+      this.puffWait = Math.max(0, (this.puffWait || 0) - dt);
+      if (!press || this.phase !== 'air' || this.onGround || this.inWater) return;
+      if (this.puffsLeft <= 0) {
+        if (!this.puffEmptySaid) { this.puffEmptySaid = true; this.messages.push({ text: KH.t('Op! Geen pufjes meer.'), life: 1.2 }); }
+        return;
+      }
+      if (this.puffWait > 0) return;
+      this.puffsLeft--;
+      this.puffWait = C.puffs.wait;
+      this.stats.puffs = (this.stats.puffs || 0) + 1;
+      this.vx += Math.cos(this.angle) * C.puffs.push;
+      this.vy += Math.sin(this.angle) * C.puffs.push;
+      this.shake = Math.max(this.shake, 0.1);
+      sfx('pufje');
+      this.messages.push({ text: this.puffsLeft ? KH.t('Pff! (nog {n})', { n: this.puffsLeft }) : KH.t('Pfffff! (de laatste)'), life: 1 });
+      // wit wolkje lucht achter Leeuwtje, dat uitwaaiert en vervaagt
+      const back = this.angle + Math.PI;
+      const bx = this.x + Math.cos(back) * 1.1, by = this.y + Math.sin(back) * 1.1;
+      for (let i = 0; i < 12; i++) {
+        const a = back + rand(-0.6, 0.6), v = rand(2, 6);
+        this.particles.push({
+          x: bx + rand(-0.3, 0.3), y: by + rand(-0.3, 0.3), vx: this.vx * 0.3 + Math.cos(a) * v, vy: this.vy * 0.3 + Math.sin(a) * v,
+          life: rand(0.4, 0.9), maxLife: 0.9, size: rand(0.4, 0.9), color: ['#ffffff', '#eaf6fc', '#d4ecf7'][i % 3], g: 0, grow: 2,
+        });
+      }
     }
     // Spoor achter de raket: elk soort raket spuit iets anders uit (zie EXHAUST)
     spawnFlame() {

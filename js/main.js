@@ -231,6 +231,8 @@
     state = 'results';
     const res = flight.results();
     const newRecords = [];
+    // sporen die je vrijspeelt door ergens te komen (KH.wardrobe.trails, unlock): welke had je al?
+    const lockedBefore = KH.wardrobe.trails.filter((it) => it.unlock && !KH.wardrobeUnlocked(save, it));
     const r = save.records;
     // Een record melden we pas als er al een vorig record was (dag 1 is altijd een record).
     const check = (key, value, text) => {
@@ -273,6 +275,16 @@
     }
     save.money += res.total;
     save.totalCoins += flight.stats.coins;
+    // records voor de ranglijst: meeste munten (alles van deze vlucht, mijlpalen erbij) en meeste sterren in één vlucht
+    check('earned', res.total, KH.t('{n} munten in één vlucht', { n: res.total.toLocaleString(KH.locale) }));
+    check('stars', flight.stats.stars, KH.t('{n} sterren in één vlucht', { n: flight.stats.stars }));
+    // sterren (hoog in de lucht gevangen) voor de kledingkast
+    if (flight.stats.stars > 0) {
+      save.stars = (save.stars || 0) + flight.stats.stars;
+      // een eigen regel in de uitslag (geen munten: het totaal blijft gelijk), na de gewone regels en vóór de mijlpalen
+      const at = res.lines.findIndex((l) => l.milestone);
+      res.lines.splice(at < 0 ? res.lines.length : at, 0, { label: KH.t('Sterren gevangen'), amount: 0, stars: flight.stats.stars });
+    }
     // raketcombo's en dieren die je hielpen onthouden (voor de medailles Combokoning en Dierentuin)
     if (flight.stats.combo && !save.combos[flight.stats.combo]) save.combos[flight.stats.combo] = save.day;
     for (const k of KH.animalKinds(flight.stats)) if (!save.animals[k]) save.animals[k] = save.day;
@@ -286,6 +298,9 @@
     }
     // net voor het eerst op de maan: vanaf nu staan de maanspullen in de catalogus
     if (newMedals.some((m) => m.id === 'maan')) newRecords.push(KH.t('🌙 Geheim ontdekt: in elke catalogus staan nu maanspullen!'));
+    for (const it of lockedBefore) {
+      if (KH.wardrobeUnlocked(save, it)) newRecords.push(KH.t('🔓 Nieuwe cosmetica vrijgespeeld: {naam}! Het hangt nu te koop in de Wolkenboetiek.', { naam: it.name }));
+    }
     // nieuwe records klaarzetten voor de ranglijst (als dit spel meedoet), met de gegevens van deze vlucht erbij
     KH.board.note(save, KH.version, KH.board.flightData(flight, res));
     KH.ui.renderResults(res, save, newRecords, newMedals);
@@ -312,6 +327,11 @@
     resultsNext();
   });
   document.getElementById('btn-menu').onclick = goMenu;
+  // na kopen/aantrekken in de boutique: opslaan, en Leeuwtje op de schans in de werkplaats meteen in zijn nieuwe kleren
+  document.getElementById('btn-wardrobe').onclick = () => KH.wardrobeUI.open(save, () => {
+    autoSave();
+    if (state === 'shop') flight.looks = KH.looks(save);
+  });
   // Ranglijst: vanaf het titelscherm alleen kijken, in de werkplaats ook meedoen
   if (KH.board.enabled) {
     for (const id of ['btn-ranking', 'btn-ranking-title']) document.getElementById(id).classList.remove('hidden');
@@ -333,7 +353,7 @@
       else if (e.code === 'Escape') backToShop();
       return;
     }
-    const popup = KH.ui.boardOpen || KH.ui.medalsOpen || KH.ui.marketOpen || KH.ui.catalogOpen || KH.board.isOpen;
+    const popup = KH.ui.boardOpen || KH.ui.medalsOpen || KH.ui.marketOpen || KH.ui.catalogOpen || KH.board.isOpen || KH.wardrobeUI.isOpen;
     // Spatie in de werkplaats = "Klaar?" (naar het vliegplan), maar niet als er nog iets open ligt
     if (state === 'shop' && e.code === 'Space') {
       e.preventDefault();
@@ -342,6 +362,10 @@
     }
     if (KH.board.isOpen) {
       if (e.code === 'Escape') KH.board.close();
+      return;
+    }
+    if (KH.wardrobeUI.isOpen) {
+      if (e.code === 'Escape') KH.wardrobeUI.close();
       return;
     }
     if (KH.ui.boardOpen) {
@@ -378,6 +402,7 @@
     const flying = state === 'flight' || state === 'paused';
     let track = state === 'ending' && KH.moonFilm.playing ? 'maan' : state === 'title' || state === 'intro' || state === 'ending' ? 'titel' : 'werkplaats';
     if (flying) { track = KH.song(save).track; if (!KH.music.TRACKS[track]) track = 'vlucht'; } // gekozen liedje (Zwarte Markt)
+    else if (state === 'shop' && KH.wardrobeUI.isOpen) track = 'boetiek'; // Wolkenboetiek (kledingkast)
     else if (state === 'shop' && KH.ui.marketOpen) {
       track = 'markt';
       // boekje op de liedjesplank aangewezen: voorproefje van dat vliegliedje (op 'snel', zodat je alle lagen hoort)
@@ -438,14 +463,22 @@
     // Zolang de Zwarte Markt het hele scherm bedekt, hoeft het spel eronder niet getekend te worden
     const covered = state === 'intro' || state === 'ending' || (KH.ui.marketCovering && KH.ui.marketCovering());
     renderer.updateCamera(flight, dt);
-    if (!covered) renderer.render(flight, save, state === 'flight' || state === 'paused');
+    // Een tekenfoutje mag nooit het hele spel stilzetten (dan komt de volgende frame nooit): melden en doorgaan
+    if (!covered) {
+      try { renderer.render(flight, save, state === 'flight' || state === 'paused'); }
+      catch (e) { if (!frame.warned) { frame.warned = true; console.error(e); } }
+    }
     flight.x = real.x; flight.y = real.y; flight.angle = real.angle;
     if (state === 'shop') KH.ui.animate(now / 1000);
     document.body.classList.toggle('flying', state === 'flight'); // aanraakknoppen alleen tijdens het vliegen (js/touch.js)
     // taalknopje (js/lang.js) weg tijdens het filmpje en de vlucht: wisselen laadt opnieuw en zou die afbreken
     document.body.classList.toggle('no-lang', state === 'intro' || state === 'ending' || state === 'flight' || state === 'paused');
     // raketknop alleen met een raket; ladingknop alleen met lading die je zelf loslaat, zolang er nog iets in zit
-    document.body.classList.toggle('pad-rocket', flight.rocket.thrust > 0);
+    // (zonder raket: dezelfde knop voor de luchtpufjes, zolang je er nog hebt)
+    const puffing = !(flight.rocket.thrust > 0);
+    document.body.classList.toggle('pad-rocket', !puffing || (flight.puffsLeft == null ? KH.config.puffs.count : flight.puffsLeft) > 0);
+    const spaceBtn = document.querySelector('#touch-pad .tp-btn[data-code="Space"]');
+    if (spaceBtn && spaceBtn.textContent !== (puffing ? '💨' : '🚀')) spaceBtn.textContent = puffing ? '💨' : '🚀';
     document.body.classList.toggle('pad-payload', (flight.payload.kind === 'drop' || flight.payload.kind === 'trick') && flight.payloadLeft > 0);
     updateMusic();
     requestAnimationFrame(frame);

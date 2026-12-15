@@ -121,6 +121,15 @@
     raketAan() { nz('bandpass', 250, 2200, 0.4, 0.35, 0.7, 0, 0.05); tone('sawtooth', 80, 160, 0.3, 0.06); },
     pang() { nz('lowpass', 3500, 150, 0.4, 0.75, 0.7, 0, 0.002); tone('sine', 160, 40, 0.3, 0.55); },
     los() { tone('sine', 900, 300, 0.25, 0.1); },
+    ster(big) { // ting! een helder belletje, de grote ster met een sprankeltje erachteraan
+      jingle(big ? [88, 93, 100] : [93], 0.06, 0.07, 'sine', big ? 0.18 : 0.12);
+      tone('triangle', note(105), note(105), 0.08, 0.025, 0.02);
+    },
+    pufje() { // pff: een zacht zuchtje lucht, met een klein fluitje erin
+      nz('bandpass', 2400, 700, 0.3, 0.35, 0.8, 0, 0.015);
+      nz('highpass', 3500, 3500, 0.15, 0.08, 1, 0, 0.01);
+      tone('sine', 620, 380, 0.18, 0.04);
+    },
     plof() { nz('lowpass', 600, 150, 0.12, 0.35); tone('sine', 220, 90, 0.12, 0.2); },
     windstoot() { nz('bandpass', 500, 2600, 0.7, 0.4, 0.9, 0, 0.1); },
     parachute() { nz('lowpass', 1400, 300, 0.3, 0.35, 1, 0, 0.02); tone('sine', 140, 80, 0.25, 0.22); },
@@ -158,7 +167,7 @@
   const GAIN = {
     klik: 0.65, munt: 1.1, vogels: 2.2, ballon: 1.4, medaille: 2.4, plek: 2.2, regel: 2, tel: 1.3, fanfare: 2, // muntjes (munt, tel): wat zachter
     maan: 1.8, raketAan: 1.1, turbo: 1, // raket aan: was 1,8 en 1,6 (te luid)
-    lanceer: 1.5, go: 1.8, windstoot: 1.6, los: 1.5, aantrekken: 1.4, uittrekken: 1.4,
+    ster: 1.6, lanceer: 1.5, go: 1.8, windstoot: 1.6, los: 1.5, aantrekken: 1.4, uittrekken: 1.4,
     papierIn: 1.3, papierUit: 1.2, blad: 1.3, nee: 2, hoek: 1.5, kaboem: 0.8, pang: 0.85,
     huh: 1.8, schat: 2.2, stunt: 2, combo: 1.8, spuit: 1.4, dolfijn: 1.6, juich: 1.6,
   };

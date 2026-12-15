@@ -3,6 +3,34 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.9.0 — 2026-12-15
+- **New:** stars! High in the sky, between 300 and 2500 m, little groups of stars show up on your path.
+  Catch them (a big golden star is worth 5)
+- **New:** the Cloud Boutique (in the menu on the right), Madame Peacock's fashion shop in the clouds.
+  Spend your stars there. Just for looks. Tap something to try it on in the big mirror first
+- **New:** 9 hats (from a cap to a wizard hat), 5 scarves, 5 capes, 7 suits (pyjamas, zebra, tiger,
+  wetsuit, superhero, knight's armour, space suit) and 5 trails (gold, pink, green, rainbow, stars)
+- **New:** 5 secret trails that only show up in the boutique once you get somewhere: water (the sea), ice (the icy sea),
+  steam (the geyser plain), lava (the lava land) and moon dust (land on the moon). Then you can buy them with stars
+- **New:** two new lists on the leaderboard: most coins earned in one flight, and most stars caught in one flight
+- **New:** the boutique has its own music: light and chic, like a café in the clouds
+- **Changed:** the scarf and capes flap much more in the wind
+- **New:** no rocket? Press space (or the 💨 button) for a puff of air: a small push forward. You get 3 per flight
+- **New:** on the leaderboard you can pick a version, to see the best records set in that version
+- **New:** before you join the leaderboard, you see your own record on it, at the place where you would be
+- **Changed:** cargo you drop from very high up pays less. Up to 150 m nothing changes, above that it grows
+  more slowly (at 2500 m: about a third of before). It made way too much money with the Omega things
+- **Changed:** while a one-shot rocket burns, you shoot much further into the red: it has the highest top speed
+  of all rockets (about 25% faster than before). You still can't stop it
+- **Changed:** gold for diving (Seabed smasher) is a bit easier: 130 m deep instead of 140 m
+- **Changed:** diving straight down makes you much faster than before
+- **Changed:** the flying music reacts right away when you go faster (no more waiting for the next bar)
+- **Fixed:** the game could freeze when you crashed into (or smashed) the Lava volcano
+- **Fixed:** on a phone, the Buy and Cancel buttons under the fuel bar fell off the paper
+- **Fixed:** on a phone, buying things in the Black Market didn't work
+- **Fixed:** records you set from now on keep their real version number on the leaderboard,
+  also if you join later (before, they always said "≤ version")
+
 ## 2.8.3 — 2026-12-15
 - **Changed:** the Leaf and Palm leaf gliders are a little better (more lift, a bit faster)
 

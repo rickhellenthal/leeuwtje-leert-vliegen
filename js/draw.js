@@ -7,6 +7,66 @@
   // Inktlijnen (zoals Leeuwtje): voor de schans en de muntjes
   const INK = '#2a1d14';
 
+  // Eén stukje spoor (kledingkast, KH.wardrobe.trails) van (x0, y0) naar (x1, y1) in pixels. i = volgnummer van het stukje
+  // (voor versiersels om de zoveel), a = doorzichtigheid, w = lijndikte, age = 0 (net getekend) … 1 (bijna weg), tt = tijd.
+  // Gebruikt in de vlucht (drawWingTrail) en in de spiegel en op de kaartjes van de boutique (wardrobe.js).
+  KH.trailPaint = (ctx, tr, x0, y0, x1, y1, i, a, w, age, tt) => {
+    const A = a.toFixed(3);
+    const d = Math.max(w, 4.5); // versiersels: niet kleiner dan dit, ook als de lijn dun is (uitgezoomd)
+    const hex = tr.color || '#ffffff', rgb = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)).join(',');
+    const col = tr.rainbow ? `hsla(${Math.round((tt * 540 + i * 9) % 360)},90%,62%,${A})`
+      : tr.lava ? `rgba(255,${Math.round(110 + 70 * (0.5 + 0.5 * Math.sin(tt * 25 + i * 0.9)) * (1 - age))},${Math.round(40 * (1 - age))},${A})`
+      : `rgba(${rgb},${A})`;
+    ctx.lineCap = 'round';
+    if (!tr.steam) {
+      if (tr.lava || tr.moon) { // zachte gloed eronder
+        ctx.strokeStyle = tr.lava ? `rgba(255,90,20,${(a * 0.3).toFixed(3)})` : `rgba(170,190,255,${(a * 0.35).toFixed(3)})`;
+        ctx.lineWidth = w * 2.6; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      }
+      ctx.strokeStyle = col; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    }
+    if (tr.sparkle && i % 4 === 0) { // twinkelend sterretje
+      const r = d * 0.95 * (0.6 + 0.4 * Math.sin(tt * 40 + i));
+      ctx.fillStyle = `rgba(255,243,168,${A})`;
+      ctx.beginPath(); ctx.moveTo(x1, y1 - r * 2); ctx.lineTo(x1 + r * 0.5, y1 - r * 0.5); ctx.lineTo(x1 + r * 2, y1); ctx.lineTo(x1 + r * 0.5, y1 + r * 0.5);
+      ctx.lineTo(x1, y1 + r * 2); ctx.lineTo(x1 - r * 0.5, y1 + r * 0.5); ctx.lineTo(x1 - r * 2, y1); ctx.lineTo(x1 - r * 0.5, y1 - r * 0.5); ctx.closePath(); ctx.fill();
+    }
+    if (tr.water) { // glinsterend golfje over de straal heen
+      const wv = Math.sin(tt * 14 - i * 0.7) * w * 0.25;
+      ctx.strokeStyle = `rgba(200,240,255,${(a * 0.85).toFixed(3)})`; ctx.lineWidth = Math.max(1, w * 0.35);
+      ctx.beginPath(); ctx.moveTo(x0, y0 - w * 0.15 + wv); ctx.lineTo(x1, y1 - w * 0.15 + wv); ctx.stroke();
+      if (i % 3 === 0) { // druppel die naar beneden valt
+        const r = d * 0.7, dx = x1 + Math.sin(i * 1.7) * d * 0.8, dy = y1 + d + age * age * d * 14;
+        ctx.fillStyle = `rgba(25,115,210,${A})`;
+        ctx.beginPath(); ctx.moveTo(dx, dy - r * 2.2); ctx.quadraticCurveTo(dx + r, dy - r * 0.6, dx + r, dy);
+        ctx.arc(dx, dy, r, 0, Math.PI); ctx.quadraticCurveTo(dx - r, dy - r * 0.6, dx, dy - r * 2.2); ctx.fill();
+        ctx.fillStyle = `rgba(235,250,255,${A})`; ctx.beginPath(); ctx.arc(dx - r * 0.35, dy - r * 0.2, r * 0.25, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (tr.ice && i % 5 === 0) { // sneeuwvlokje dat ronddraait
+      const r = d * 1.5, rot = tt * 2 + i;
+      ctx.strokeStyle = `rgba(255,255,255,${A})`; ctx.lineWidth = Math.max(1, d * 0.3);
+      ctx.beginPath();
+      for (let k = 0; k < 3; k++) { const an = rot + (k * Math.PI) / 3, c = Math.cos(an) * r, sn = Math.sin(an) * r; ctx.moveTo(x1 - c, y1 - sn); ctx.lineTo(x1 + c, y1 + sn); }
+      ctx.stroke();
+    }
+    if (tr.steam && i % 2 === 0) { // wolkjes stoom die groter en vager worden
+      const r = d * (1 + age * 3.2);
+      ctx.fillStyle = `rgba(240,245,240,${(a * 0.55 * (1 - age * 0.5)).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(x1, y1 - age * d * 3, r, 0, Math.PI * 2); ctx.arc(x1 + r * 0.7, y1 - age * d * 3 + r * 0.25, r * 0.7, 0, Math.PI * 2); ctx.fill();
+    }
+    if (tr.lava && i % 3 === 0) { // vonkje dat naar beneden druppelt
+      ctx.fillStyle = `rgba(255,${Math.round(220 - age * 120)},80,${A})`;
+      ctx.beginPath(); ctx.arc(x1 + Math.sin(i) * d * 0.6, y1 + age * age * d * 9, d * 0.42, 0, Math.PI * 2); ctx.fill();
+    }
+    if (tr.moon && i % 5 === 0) { // klein maantje (sikkel)
+      const r = d * 1.3;
+      ctx.fillStyle = `rgba(255,244,190,${A})`;
+      ctx.beginPath(); ctx.arc(x1, y1, r, -Math.PI / 2, Math.PI / 2, false); ctx.ellipse(x1, y1, r * 0.4, r, 0, Math.PI / 2, -Math.PI / 2, true); ctx.fill();
+    }
+  };
+
   // ---------- hoog in de lucht ----------
   const HELMET_ON = 2600, HELMET_OFF = 2400; // (m) ruimtehelm op (tegelijk met 'Je bent in de ruimte!', zie flight.js) / weer af
   const SPACE_FROM = 1500, SPACE_FULL = 2800; // (m) de lucht wordt donker vanaf SPACE_FROM, helemaal ruimte op SPACE_FULL
@@ -187,6 +247,9 @@
       // vangbereik voor muntjes, ballonnen en vogels in flight.js mee, zodat raken klopt met wat je ziet.
       f.lionMag = this.lionScale(f) / ((this.cam.s * C.lionMeters) / 56);
       f.viewS = this.cam.s;
+      // wat er in beeld is (wereld-meters), zodat flight.js sterren net buiten beeld kan neerzetten
+      const hw = this.W / 2 / this.cam.s, hh = this.H / 2 / this.cam.s;
+      f.view = { x0: this.cam.x - hw, x1: this.cam.x + hw, y0: this.cam.y - hh, y1: this.cam.y + hh };
       this.drawPickups(f);
       this.drawParticles(f);
       this.drawSpeedLines(f);
@@ -1836,7 +1899,30 @@
         if (p.taken) continue;
         const x = this.sx(p.x), y = this.sy(p.y);
         if (x < -40 || x > this.W + 40 || y < -60 || y > this.H + 40) continue;
-        if (p.type === 'coin') {
+        if (p.type === 'star') {
+          // ster: geel met een zachte gloed, draait langzaam en twinkelt; de grote is groter en goudkleurig
+          const r = Math.max(p.big ? 11 : 7, (p.big ? 2.6 : 1.5) * s);
+          const tw = 0.85 + 0.15 * Math.sin(t * 6 + p.spin * 3);
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(t * 0.8 + p.spin);
+          const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.2);
+          glow.addColorStop(0, p.big ? 'rgba(255,214,80,0.55)' : 'rgba(255,245,180,0.45)');
+          glow.addColorStop(1, 'rgba(255,245,180,0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath();
+          for (let k = 0; k < 10; k++) {
+            const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = (k % 2 ? r * 0.45 : r) * tw;
+            ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          }
+          ctx.closePath();
+          ctx.fillStyle = p.big ? '#ffc928' : '#fff3a8';
+          ctx.fill();
+          ctx.strokeStyle = p.big ? '#b07a00' : '#d9b03a'; ctx.lineWidth = Math.max(1.2, this.inkW * 0.7); ctx.lineJoin = 'round';
+          ctx.stroke();
+          ctx.restore();
+        } else if (p.type === 'coin') {
           const r = Math.max(4, 1.1 * s);
           const sq = Math.abs(Math.cos(t * 3 + p.x));
           ctx.fillStyle = '#e0a800';
@@ -2156,22 +2242,26 @@
           const sx = lx + pvx + vx * c - vy * s, sy = ly + pvy + vx * s + vy * c;
           const wx = (sx - this.W / 2 - this.ox) / this.cam.s + this.cam.x, wy = this.cam.y - (sy - this.H / 2 - this.oy) / this.cam.s;
           const fast = clamp((f.speed - 12) / 20, 0, 1);
-          const a = clamp(this.trailTurn * 0.8 + Math.max(0, (f.speed - 70) / 80), 0, 0.85) * fast;
-          this.trail.push({ x: wx, y: wy, t: f.time, a });
+          // met een eigen spoor uit de kledingkast is hij altijd te zien (zodra je vaart hebt)
+          const own = f.looks.trail && f.looks.trail.id !== 'wit' ? 0.6 : 0;
+          const a = clamp(Math.max(own, this.trailTurn * 0.8 + Math.max(0, (f.speed - 70) / 80)), 0, 0.85) * fast;
+          this.trail.push({ x: wx, y: wy, t: f.time, a, n: (this.trailN = (this.trailN || 0) + 1) });
         }
       }
       const life = 0.8;
       while (this.trail.length && f.time - this.trail[0].t > life) this.trail.shift();
       if (this.trail.length < 2) return;
       const ctx = this.ctx;
+      const tr = f.looks.trail || {};
+      const w = Math.max(2, (tr.id && tr.id !== 'wit' ? 2.6 : 1.8) * k);
       ctx.save();
-      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, 1.8 * k);
       for (let i = 1; i < this.trail.length; i++) {
         const p0 = this.trail[i - 1], p1 = this.trail[i];
-        const alpha = Math.min(p0.a, p1.a) * (1 - (f.time - p1.t) / life);
+        const age = (f.time - p1.t) / life;
+        const alpha = Math.min(p0.a, p1.a) * (1 - age);
         if (alpha < 0.02) continue;
-        ctx.strokeStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
-        ctx.beginPath(); ctx.moveTo(this.sx(p0.x), this.sy(p0.y)); ctx.lineTo(this.sx(p1.x), this.sy(p1.y)); ctx.stroke();
+        // i telt vanaf het begin van de vlucht (niet vanaf het oudste stukje), anders springen de versiersels mee
+        KH.trailPaint(ctx, tr, this.sx(p0.x), this.sy(p0.y), this.sx(p1.x), this.sy(p1.y), p1.n ?? i, alpha, w, age, p1.t);
       }
       ctx.restore();
     }
@@ -2674,7 +2764,11 @@
       let k = Infinity;
       if (dx > 0) k = Math.min(k, (x1 - lx) / dx); else if (dx < 0) k = Math.min(k, (x0 - lx) / dx);
       if (dy > 0) k = Math.min(k, (y1 - ly) / dy); else if (dy < 0) k = Math.min(k, (y0 - ly) / dy);
+      // Boven of in het obstakel zelf (bv. vlak voor de klap) wijst de lijn nergens heen (dx = dy = 0, k = ∞):
+      // dan geen rondje. Anders worden cx/cy NaN, en daar slaat de gloed van de Lavavulkaan op vast (het spel liep vast).
+      if (!Number.isFinite(k)) return;
       let cx = clamp(lx + dx * k, x0, x1), cy = clamp(ly + dy * k, y0, y1);
+      if (!Number.isFinite(cx) || !Number.isFinite(cy)) return;
       // niet over het meterpaneel (rechtsonder) of de levensbalk (linksonder): dan schuift hij langs de rand omhoog
       const gl = this.gaugeLayout(f);
       if (cx > this.W - gl.panelW - 14 - r && cy > this.H - gl.panelH - 14 - r - 26) cy = this.H - gl.panelH - 14 - r - 26;
@@ -2822,13 +2916,15 @@
       if (pl.kind === 'drop' || pl.kind === 'trick' || pl.kind === 'boom') rows.push({ text: label(pl, f.payloadLeft), on: f.payloadLeft > 0 });
       if (f.extraCharm) rows.push({ text: label(f.extraCharm), on: true });
       if (f.extraBoom) rows.push({ text: label(f.extraBoom, f.extraBoomLeft), on: f.extraBoomLeft > 0 });
+      // sterren: zodra je hoog genoeg bent (of er al hebt), zie je hoeveel je deze vlucht gevangen hebt
+      if (f.stats.stars > 0 || f.height > KH.config.stars.minH - 60) rows.push({ text: KH.t('⭐ {n} sterren', { n: f.stats.stars }), on: true, star: true });
       ctx.font = 'bold 14px system-ui, sans-serif';
       const w = Math.max(230, ...rows.map((r) => ctx.measureText(r.text).width + 30));
       for (const r of rows) {
-        ctx.fillStyle = 'rgba(40,25,10,0.55)';
+        ctx.fillStyle = r.star ? 'rgba(30,40,90,0.6)' : 'rgba(40,25,10,0.55)';
         ctx.beginPath(); ctx.roundRect(pad, hudY, w, 30, 12); ctx.fill();
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = r.on ? '#fff' : '#aaa';
+        ctx.fillStyle = r.star ? '#fff3a8' : r.on ? '#fff' : '#aaa';
         ctx.fillText(r.text, pad + 12, hudY + 15);
         ctx.textBaseline = 'alphabetic';
         hudY += 36;

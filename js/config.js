@@ -3,7 +3,7 @@ window.KH = window.KH || {};
 
 // Versienummer, rechtsonder op het titelscherm en in de werkplaats. Ophogen bij elke update en in CHANGELOG.md zetten:
 // 2.3.0 → 2.4.0 bij nieuwe dingen, 2.3.0 → 2.3.1 bij alleen reparaties.
-KH.version = '2.8.3';
+KH.version = '2.9.0';
 
 KH.config = {
   gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
@@ -41,6 +41,20 @@ KH.config = {
   moonHeight: 5000,      // (m) daar hangt de onderkant van de maan: alleen met de Omega-supernova kom je er
   moonRadius: 6000,      // (m) de maan is reusachtig: van onderen zie je hem als een grijze, gebolde hemel
   thinAirHeight: 900,    // dunne lucht: op deze hoogte (m) geeft je vlieger nog de helft van zijn lift, op 2× zo hoog een vijfde
+  // Duiken: hoe steiler je omlaag gaat, hoe minder luchtweerstand (× 1 − dit × steilte²). Recht omlaag kom je
+  // zo flink boven de topsnelheid van je vlieger, schuin omlaag een beetje, en vlak vliegen verandert niet.
+  diveCruiseCut: 0.5,    // van de gewone weerstand
+  diveOverCut: 0.85,     // van de extra weerstand boven de topsnelheid
+  oneshotOverCut: 0.65,  // zolang een eenmaler brandt: zoveel minder weerstand in het rood (boven de topsnelheid van je vlieger). Niet te stoppen, maar wel de hoogste topsnelheid
+  // Geen raket: Leeuwtje kan een paar keer een luchtpufje geven (spatie), elk een klein duwtje vooruit
+  puffs: { count: 3, push: 6, wait: 0.5 },
+  // Sterren: hangen hoog in de lucht (tussen minH en maxH boven de grond), in groepjes op je pad.
+  // Daarmee koop je outfits en sporen in de kledingkast (js/wardrobe.js). Puur voor de looks.
+  // group = sterren per groepje, every = seconden tussen groepjes, lead = zoveel seconden vóór je uit,
+  // spread = hoeveel meter ernaast (moet je een beetje sturen), big = kans op een grote ster (bigValue waard)
+  // sterren: een groepje per stuk afgelegde weg (gap: zoveel keer de breedte van het beeld, zodat er altijd ongeveer
+  // evenveel in beeld zijn, minstens minGap m), net buiten beeld in je vliegrichting. Onder minSpeed m/s niet.
+  stars: { minH: 300, maxH: 2500, group: [3, 5], gap: [0.45, 0.8], minGap: 50, minSpeed: 10, spread: 0.18, big: 0.15, bigValue: 5 },
   overDrag: 1.5,         // boven de topsnelheid (in het rood): weerstand groeit hard mee met (v/top)² − 1
   rampBase: 12,          // hoogte van de bovenkant van het schansblok (m)
   rampStartFlat: 3,      // Leeuwtje begint zoveel meter voor de rand van de vlakke bovenkant
@@ -61,6 +75,9 @@ KH.config = {
   pileDrag: 9,           // remming van de zandhoop: hoogte × dit (m/s²)
   sea: { buoyancy: 3, drag: 2.6, depth: 150 }, // zee: opwaartse kracht (× zwaartekracht als hij helemaal onder is), waterweerstand (per seconde), diepte tot de bodem (m)
   stopSpeed: 0.6,        // onder deze snelheid op de grond is de vlucht klaar
+  // afgeworpen lading: munten = hoogte × pay van de lading. Tot full m telt de hoogte helemaal, daarboven steeds minder
+  // 600 m telt als 362, 2500 m als 895, 5000 m als 1390 (4 Omega-bollen vanaf 4250 m: ± 15.000). Anders werd hoog gooien (Omega) veel te veel geld.
+  dropPay: { full: 150, exp: 0.635 },
   pay: { distance: 0.45, height: 0.6, speed: 0.6, duration: 6 }, // munten per meter / meter / km/u (getoonde km/u) / seconde in de lucht; eerste sprong ± 50 munten
   speedShown: 0.45,      // getoonde km/u = echte snelheid × 3,6 × dit: het spel voelt vlot, maar de getallen blijven klein
   coinValue: 2,
@@ -226,7 +243,7 @@ KH.catalog = {
       { key: 'hold', own: ['thrust'], one: 'Doorbrander', label: 'Doorbranders', icon: '🔥', color: '#d0612d', how: 'Spatie ingedrukt houden',
         desc: 'Houd spatie ingedrukt: hij brandt zolang je drukt. Loslaten is uit. Zo verdeel je je brandstof zelf.' },
       { key: 'oneshot', own: ['thrust'], one: 'Eenmaler', label: 'Eenmalers', icon: '💥', color: '#b8322a', how: 'Eén tik: brandt tot hij leeg is',
-        desc: 'Tik op spatie en hij gaat af… en stopt pas als alles op is. Superkrachtig, maar niet te stoppen!' },
+        desc: 'Tik op spatie en hij gaat af… en stopt pas als alles op is. Zolang hij brandt schiet je ver het rood in: niets gaat zo hard. Maar stoppen kan niet!' },
       { key: 'shots', own: ['thrust'], one: 'Knaller', label: 'Knallers', icon: '🎆', color: '#6a46a8', how: 'Elke tik: één knal',
         desc: 'Je brandstof zit in losse ladingen (vier, vijf of zes). Elke tik op spatie geeft één korte, keiharde duw. Tip: wacht met de volgende knal tot je wat vaart kwijt bent, anders remt de lucht je meteen weer af.' },
     ],
@@ -601,7 +618,7 @@ KH.skyAt = (x) => {
 };
 KH.zoneAt = (x) => { let z = KH.zones[0]; for (const zz of KH.zones) if (x >= zz.from) z = zz; return z; };
 // Aardbevingen: hoe hard (getoonde km/u, recht naar beneden) je de grond raakt. Elke klap levert een medaille op.
-KH.dives = [25, 70, 140]; // dieptes (m) voor de duikmedailles: ± 145 / 355 km/u recht omlaag, goud alleen met de beste Omega-spullen (raket blijft onder water duwen)
+KH.dives = [25, 70, 130]; // dieptes (m) voor de duikmedailles. Goud (eerst 140, net te moeilijk): met een sterke eenmaler die je bij het water afsteekt (hij blijft onder water duwen)
 KH.groundStuckKmh = 160; // zo hard (getoonde km/u) recht naar beneden: Leeuwtje zit vast in de grond
 KH.quakes = [
   { kmh: 60, text: 'Bonk! Een bevinkje!' },
@@ -818,3 +835,64 @@ KH.hasBonus = (save, id) => KH.bonusLevel(save, id) > 0;
 // Hoek van de schansrand (graden): eigen keuze als je de Schansmachine hebt, anders de standaard.
 // (0° is ook een keuze: recht vooruit. Geen eigen keuze = null.)
 KH.rampAngleOf = (save) => (KH.hasBonus(save, 'schanshoek') && typeof save.rampAngle === 'number' ? save.rampAngle : KH.config.rampAngle);
+
+// Kledingkast (js/wardrobe.js): de modezaak in de wolken. Alles te koop voor sterren, alleen om te zien (het vliegen
+// verandert er niet door). Vier soorten, los te combineren: een hoedje, een sjaal of cape, een pakje en een spoor.
+// Wat 0 sterren kost heb je meteen. Getekend in lion-sketch2.js (hoedjes, sjaals, capes, pakjes) en draw.js (sporen).
+KH.wardrobe = {
+  sections: [
+    { key: 'hats', slot: 'hat', name: 'Hoedjes', icon: '🎩' },
+    { key: 'necks', slot: 'neck', name: 'Sjaals & capes', icon: '🧣' },
+    { key: 'suits', slot: 'suit', name: 'Pakjes', icon: '👕' },
+    { key: 'trails', slot: 'trail', name: 'Sporen', icon: '〰️' },
+  ],
+  hats: [
+    { id: 'geenhoed', name: 'Geen hoedje', cost: 0, desc: 'Gewoon je vliegbril. Ook mooi.', hat: null },
+    { id: 'pet', name: 'Pet', cost: 10, desc: 'Een rode pet, met de klep naar voren.', hat: 'cap' },
+    { id: 'feestmuts', name: 'Feestmuts', cost: 20, desc: 'Elke vlucht is een feestje.', hat: 'party' },
+    { id: 'bloemen', name: 'Bloemenkrans', cost: 30, desc: 'Vers geplukt op de savanne.', hat: 'flowers' },
+    { id: 'cowboy', name: 'Cowboyhoed', cost: 45, desc: 'Jiehaa! De wildste vlieger van het westen.', hat: 'cowboy' },
+    { id: 'hogehoed', name: 'Hoge hoed', cost: 60, desc: 'Heel deftig. Er zit vast een konijn in.', hat: 'tophat' },
+    { id: 'kroon', name: 'Kroontje', cost: 80, desc: 'De koning van de lucht.', hat: 'crown' },
+    { id: 'piraat', name: 'Piratenhoed', cost: 100, desc: 'Arrr! Op zoek naar de schat in de wolken.', hat: 'pirate' },
+    { id: 'viking', name: 'Vikinghelm', cost: 120, desc: 'Met twee stoere hoorns.', hat: 'viking' },
+    { id: 'tovenaar', name: 'Tovenaarshoed', cost: 150, desc: 'Een punthoed vol sterren. Hocus pocus, vliegen maar!', hat: 'wizard' },
+  ],
+  necks: [
+    { id: 'rodesjaal', name: 'Rode sjaal', cost: 0, desc: 'Het sjaaltje van Leeuwtje. Daar begon het mee.', scarf: '#d7362b' },
+    { id: 'blauwesjaal', name: 'Blauwe sjaal', cost: 10, desc: 'Net zo warm, maar dan blauw.', scarf: '#2e6ad8' },
+    { id: 'goudsjaal', name: 'Gouden sjaal', cost: 25, desc: 'Glimt in de zon.', scarf: '#f5c03b' },
+    { id: 'streepsjaal', name: 'Streepjessjaal', cost: 35, desc: 'Rood en wit, zoals een zuurstok.', scarf: '#d7362b', stripes: '#fbf7ee' },
+    { id: 'regenboogsjaal', name: 'Regenboogsjaal', cost: 70, desc: 'Alle kleuren tegelijk.', scarf: '#d7362b', rainbow: true },
+    { id: 'cape', name: 'Superheldencape', cost: 90, desc: 'Een lange rode cape die achter je aan wappert.', cape: '#c22a1c', lining: '#ffc928' },
+    { id: 'riddercape', name: 'Riddercape', cost: 110, desc: 'Blauw met een gouden rand. Voor dappere vliegers.', cape: '#2747a0', lining: '#ffc928', trim: '#ffc928' },
+    { id: 'vampiercape', name: 'Vampiercape', cost: 130, desc: 'Zwart van buiten, bloedrood van binnen. Muhaha!', cape: '#1d1820', lining: '#b01c2c', collar: true },
+    { id: 'koningsmantel', name: 'Koningsmantel', cost: 200, desc: 'Paars fluweel met een witte bontrand.', cape: '#6a2a9a', lining: '#4a1a70', ermine: true },
+    { id: 'sterrencape', name: 'Sterrencape', cost: 300, desc: 'Een cape vol sterren, van de sterren zelf gemaakt.', cape: '#22306a', lining: '#4a5ab0', dots: '#ffe27a' },
+  ],
+  suits: [
+    { id: 'geenpak', name: 'Gewoon Leeuwtje', cost: 0, desc: 'Je eigen vacht. Die past altijd.' },
+    { id: 'pyjama', name: 'Pyjama', cost: 40, desc: 'Lichtblauw met sterretjes. Vliegen in je slaap.', fur: '#a9cff2', furDark: '#7fadde', cream: '#dcefff', pattern: 'pyjama' },
+    { id: 'zebrapak', name: 'Zebrapak', cost: 60, desc: 'Wit met zwarte strepen. Niemand ziet dat je een leeuw bent.', fur: '#f4f2ec', furDark: '#d8d4ca', cream: '#ffffff', pattern: 'zebra' },
+    { id: 'tijgerpak', name: 'Tijgerpak', cost: 60, desc: 'Een leeuw in een tijgerpak. Grrr!', fur: '#f08a24', furDark: '#c86a14', cream: '#fbe6c0', pattern: 'tiger' },
+    { id: 'duikpak', name: 'Duikpak', cost: 90, desc: 'Zwart met blauw. Klaar voor een duik in zee.', fur: '#232a36', furDark: '#151a22', cream: '#2f74c0', pattern: 'diver' },
+    { id: 'heldenpak', name: 'Superheldenpak', cost: 140, desc: 'Blauw pak met een ster op je borst. Past bij de cape!', fur: '#2e5ad8', furDark: '#1e3e9a', cream: null, pattern: 'hero' },
+    { id: 'harnas', name: 'Ridderharnas', cost: 180, desc: 'Glimmend metaal met klinknageltjes. Rammelt een beetje.', fur: '#c9ced6', furDark: '#98a0ab', cream: '#e6e9ee', pattern: 'armor' },
+    { id: 'ruimtepak', name: 'Ruimtepak', cost: 250, desc: 'Een echt ruimtepak met helm. Klaar voor de maan.', space: true },
+  ],
+  trails: [
+    { id: 'wit', name: 'Windsliert', cost: 0, desc: 'Het witte windspoor dat je ziet als je een bocht maakt.', color: '#ffffff' },
+    { id: 'goud', name: 'Gouden spoor', cost: 15, desc: 'Een gouden streep door de lucht.', color: '#ffc928' },
+    { id: 'roze', name: 'Roze spoor', cost: 15, desc: 'Zacht roze, als suikerspin.', color: '#ff7fbf' },
+    { id: 'groen', name: 'Groen spoor', cost: 15, desc: 'Fris groen, als een blad in de wind.', color: '#5fd35a' },
+    { id: 'regenboog', name: 'Regenboog', cost: 60, desc: 'Alle kleuren achter elkaar.', rainbow: true },
+    { id: 'sterren', name: 'Sterrenspoor', cost: 150, desc: 'Je laat twinkelende sterretjes achter.', color: '#ffe27a', sparkle: true },
+    // Vrij te spelen: unlock = { distance: m } (je verste vlucht, save.records.distance) of { medal: id }.
+    // Tot dan staan ze niet in de boutique; daarna hangen ze in het rek en koop je ze gewoon met sterren.
+    { id: 'water', name: 'Waterspoor', cost: 200, unlock: { distance: 4600 }, desc: 'Een golvende straal zeewater, met druppels die naar beneden spatten.', color: '#2f9be8', water: true },
+    { id: 'ijs', name: 'IJsspoor', cost: 300, unlock: { distance: 8000 }, desc: 'Een ijskoude streep vol sneeuwvlokjes.', color: '#a9dcf5', ice: true },
+    { id: 'stoom', name: 'Stoomspoor', cost: 400, unlock: { distance: 12300 }, desc: 'Je puft wolkjes stoom, net als een geiser.', color: '#eef3ee', steam: true },
+    { id: 'lava', name: 'Lavaspoor', cost: 500, unlock: { distance: 16600 }, desc: 'Gloeiend heet, met vonkjes die naar beneden druppen.', color: '#ff7a1a', lava: true },
+    { id: 'maanstof', name: 'Maanstof', cost: 750, unlock: { medal: 'maan' }, desc: 'Zilver maanstof met kleine maantjes erin.', color: '#d8e2ff', moon: true },
+  ],
+};

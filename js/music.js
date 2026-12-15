@@ -2,6 +2,7 @@
 //  - titel: het thema van Leeuwtje, warm en hoopvol (ook tijdens de intro)
 //  - werkplaats: vrolijk en knus, kalimba, marimba, bongo's en een fluitje
 //  - markt: geheimzinnig in de grot, pizzicato-bas, druppels en een sluipend melodietje
+//  - boetiek: de Wolkenboetiek (kledingkast), luchtig en chic met Rhodes, contrabas en brushes
 //  - maan: bij het maanfilmpje; zwevend en ruimtelijk, met een theremin die het wijsje van Leeuwtje speelt
 //  - vlucht: één liedje met vier lagen die erbij komen naarmate Leeuwtje harder gaat
 //    (0 = zweven, 1 = vaart, 2 = snel, 3 = raketsnel), zoals in Learn to Fly
@@ -744,6 +745,32 @@
       ],
     },
 
+    // Wolkenboetiek (kledingkast): luchtig en chic, als een Frans terrasje in de wolken. Swingende achtsten,
+    // Rhodes-akkoorden, een contrabas die rustig wandelt, brushes, en een fluitje met een speeldoos-belletje.
+    boetiek: (() => {
+      const ch = ['F3+A3+C4+E4', 'D3+F3+A3+C4', 'G3+Bb3+D4+F4', 'C3+E3+G3+Bb3', 'F3+A3+C4+E4', 'A3+C4+E4+G4', 'Bb3+D4+F4+A4', 'C3+E3+G3+Bb3'];
+      return {
+        bpm: 104, bars: 8, echoBeats: 0.75, gain: 1.1,
+        parts: [
+          { inst: 'rhodes', vol: 0.7, rev: 0.35, pat: ch.map((c) => `. . . ${c} - - . . . . . ${c} - - - .`).join(' | ') },
+          { inst: 'upright', vol: 1, rev: 0.1, pat: [
+            'F2 - - - A2 - - - C3 - - - A2 - - -', 'D2 - - - F2 - - - A2 - - - F2 - - -',
+            'G2 - - - Bb2 - - - D3 - - - B2 - - -', 'C3 - - - E2 - - - G2 - - - E2 - - -',
+            'F2 - - - A2 - - - C3 - - - E3 - - -', 'A2 - - - C3 - - - E3 - - - C#3 - - -',
+            'Bb2 - - - D3 - - - F3 - - - D3 - - -', 'C3 - - - Bb2 - - - G2 - - - E2 - - -'].join(' | ') },
+          { inst: 'flute', vol: 0.8, rev: 0.45, echo: 0.1, pat: [
+            'A5 - - G5 F5 - - - C5 - - - F5 - G5 -', 'A5 - - - - - - - . . . . . . . .',
+            'Bb5 - - A5 G5 - - - D5 - - - G5 - A5 -', 'Bb5 - - - G5 - - - E5 - - - . . . .',
+            'A5 - - G5 F5 - - - C6 - - - A5 - F5 -', 'E5 - - - G5 - - - C#5 - - - E5 - - -',
+            'D5 - - F5 A5 - - - D6 - - - C6 - A5 -', 'G5 - - - - - - - . . . . . . . .'].join(' | ') },
+          { inst: 'bell', vol: 0.4, rev: 0.6, echo: 0.3, pat: '. . . . . . . . . . . . F6 . . . | _ | . . . . . . . . . . . . D6 . . . | _ | . . . . . . . . . . . . A6 . . . | _ | . . . . . . . . . . . . C7 . . . | _' },
+          { inst: 'brush', vol: 0.8, pat: 'x - - - x . . x x - - - x . . x' },
+          { inst: 'tick', vol: 0.5, pitch: 2400, rev: 0.2, pat: 'X . . x X . . x X . . x X . . x' },
+          { inst: 'kick', vol: 0.35, pat: 'X . . . . . . . X . . . . . . .' },
+        ],
+      };
+    })(),
+
     // Maanfilmpje: zwevend, in G-lydisch (die verhoogde vierde, de C#, klinkt als gewichtloos zweven).
     // Een theremin speelt het wijsje van Leeuwtje (familie van het titelliedje), belletjes twinkelen als sterren.
     maan: (() => {
@@ -1061,23 +1088,46 @@
     tr.stopped = true; // er worden geen nieuwe maten meer voor ingepland
     fading.push(tr);
   }
+  // De noten van één partij in één maat inplannen (alleen die vanaf 'from', als dat gegeven is)
+  function schedulePart(p, g, bar, start, barDur, from = 0) {
+    for (const e of p.bars[bar % p.bars.length]) {
+      const t = start + e.p * barDur, d = e.d * barDur;
+      if (t < from) continue;
+      const v = e.t === 'x' ? 0.6 : 1;
+      try {
+        if (e.t === 'x' || e.t === 'X') INST[p.inst](t, p.pitch || 0, d, v, g, p.opt);
+        else for (const n of e.t.split('+')) INST[p.inst](t, freq(n, p.tr || 0), d, 0.85, g, p.opt);
+      } catch (err) { console.warn('Muziek: noot overgeslagen', p.inst, e.t, err); } // één foute noot mag de muziek niet stilzetten
+    }
+  }
   function scheduleBar(tr) {
     const barDur = (60 / tr.def.bpm) * 4;
-    for (const { p, g } of tr.parts) {
+    const skipped = [];
+    for (const part of tr.parts) {
+      const { p, g } = part;
       // laag die nu stil staat (lv = 0 op dit snelheidsniveau en zijn volume is al weg): niet inplannen.
       // Anders maken we per maat honderden onhoorbare geluidjes en raakt de geluidskaart overbelast.
-      if (p.lv && !p.lv[level] && g.gain.value < 0.001) continue;
-      for (const e of p.bars[tr.bar % p.bars.length]) {
-        const t = tr.next + e.p * barDur, d = e.d * barDur;
-        const v = e.t === 'x' ? 0.6 : 1;
-        try {
-          if (e.t === 'x' || e.t === 'X') INST[p.inst](t, p.pitch || 0, d, v, g, p.opt);
-          else for (const n of e.t.split('+')) INST[p.inst](t, freq(n, p.tr || 0), d, 0.85, g, p.opt);
-        } catch (err) { console.warn('Muziek: noot overgeslagen', p.inst, e.t, err); } // één foute noot mag de muziek niet stilzetten
-      }
+      if (p.lv && !p.lv[level] && g.gain.value < 0.001) { skipped.push(part); continue; }
+      schedulePart(p, g, tr.bar, tr.next, barDur);
     }
+    // onthouden welke lagen in deze maat zijn overgeslagen: gaat de snelheid omhoog, dan komen ze er
+    // meteen bij (de rest van de maat), in plaats van pas bij de volgende maat (dat kon seconden duren)
+    tr.recent = (tr.recent || []).filter((b) => b.end > ctx.currentTime);
+    tr.recent.push({ bar: tr.bar, start: tr.next, end: tr.next + barDur, barDur, skipped });
     tr.next += barDur;
     tr.bar = (tr.bar + 1) % tr.def.bars;
+  }
+  // nieuwe laag erbij: de al ingeplande maten alsnog aanvullen met de noten die nog moeten komen
+  function catchUp(tr) {
+    const from = ctx.currentTime + 0.03;
+    for (const b of tr.recent || []) {
+      if (b.end <= from) continue;
+      b.skipped = b.skipped.filter(({ p, g }) => {
+        if (!p.lv[level]) return true;
+        schedulePart(p, g, b.bar, b.start, b.barDur, from);
+        return false;
+      });
+    }
   }
   let resumeTry = 0;
   function tick() {
@@ -1106,6 +1156,7 @@
     const louder = n > level;
     level = n;
     if (!current || !current.def.parts.some((p) => p.lv)) return;
+    if (louder) catchUp(current);
     const t = ctx.currentTime;
     for (const { p, g } of current.parts) {
       if (!p.lv) continue;

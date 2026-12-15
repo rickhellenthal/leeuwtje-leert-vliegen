@@ -16,7 +16,10 @@
   const SUPABASE_URL = 'https://ydwioyvoqmfgxowqyaul.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_5lXiD-KwCldKf0rYS5mwoQ_q4lCo-q7';
 
-  const KINDS = ['distance', 'height', 'speed', 'duration'];
+  const KINDS = ['distance', 'height', 'speed', 'duration', 'earned', 'stars'];
+  // earned en stars kwamen er in 2.9.0 bij. Ze gaan los van de rest naar Supabase: staat de nieuwe SQL er nog niet,
+  // dan mislukken alleen die (en blijven ze in de wachtrij), en gaan de oude records gewoon door.
+  const NEW_KINDS = ['earned', 'stars'];
   const LIMIT = 25;
   const $ = (id) => document.getElementById(id);
   const sfx = (name) => KH.sfx && KH.sfx.play(name);
@@ -25,12 +28,15 @@
 
   const label = (kind) => ({
     distance: KH.t('Verst'), height: KH.t('Hoogst'), speed: KH.t('Snelst'), duration: KH.t('Langst in de lucht'),
+    earned: KH.t('Meest verdiend'), stars: KH.t('Meeste sterren'),
   })[kind];
   const show = (kind, v) => ({
     distance: () => fmt(v) + ' m',
     height: () => fmt(v) + ' m',
     speed: () => fmt(KH.kmh(v)) + ' ' + KH.t('km/u'),
     duration: () => fmt(v) + ' s',
+    earned: () => '🪙 ' + fmt(v),
+    stars: () => '⭐ ' + fmt(v),
   })[kind]();
 
   async function api(path, opts = {}) {
@@ -50,8 +56,18 @@
 
   const round2 = (n) => Math.round((n || 0) * 100) / 100;
   // kolommen met de vluchtgegevens: altijd allemaal meesturen (Supabase wil in één keer dezelfde kolommen)
+  // (f_earned en f_stars alleen bij de nieuwe soorten: die kolommen bestaan pas na de SQL van 2.9.0)
   const F_KEYS = ['distance', 'height', 'speed', 'duration', 'time', 'ramp'];
-  const flightCols = (f) => Object.fromEntries(F_KEYS.map((k) => ['f_' + k, f && f[k] != null ? f[k] : null]));
+  const F_NEW = ['earned', 'stars'];
+  const flightCols = (f, keys) => Object.fromEntries(keys.map((k) => ['f_' + k, f && f[k] != null ? f[k] : null]));
+
+  // versies sorteren, nieuwste eerst (2.10.0 na 2.9.0, dus per getal vergelijken)
+  const byVersion = (a, b) => {
+    const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pb[i] || 0) - (pa[i] || 0);
+    return 0;
+  };
+  const SEL = 'select=player,name,value,version,day,suspect';
 
   const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 20);
   const newId = () => (crypto.randomUUID ? crypto.randomUUID()
@@ -64,6 +80,14 @@
     // version: het versienummer waarmee ze gehaald zijn ('≤2.6.0' voor records van vóór het meedoen).
     // f: de vlucht van net (KH.board.flightData), om mee te sturen bij de records die in die vlucht gehaald zijn.
     note(save, version = KH.version, f = null) {
+      // Ook als je (nog) niet meedoet: onthouden in welke versie en vlucht elk record gehaald is. Doe je later
+      // mee, dan gaat het record met de echte versie en vluchtgegevens naar de ranglijst in plaats van '≤versie'.
+      if (f) {
+        save.recordFrom = save.recordFrom || {};
+        for (const kind of KINDS) {
+          if (f[kind] > 0 && f[kind] === round2(save.records[kind])) save.recordFrom[kind] = { version, day: save.day, f };
+        }
+      }
       const b = save.board;
       if (!b) return;
       b.sent = b.sent || {};
@@ -72,8 +96,13 @@
         const value = round2(save.records[kind]);
         if (value <= 0 || value <= (b.sent[kind] || 0)) continue;
         if (b.queue[kind] && b.queue[kind].value >= value) continue;
-        b.queue[kind] = { value, version, day: save.day };
-        if (f && f[kind] === value) b.queue[kind].f = f; // dit record komt echt uit deze vlucht
+        const from = save.recordFrom && save.recordFrom[kind];
+        if (from && from.f && from.f[kind] === value) {
+          b.queue[kind] = { value, version: from.version, day: from.day, f: from.f }; // dit record komt echt uit die vlucht
+        } else {
+          b.queue[kind] = { value, version, day: save.day };
+          if (f && f[kind] === value) b.queue[kind].f = f;
+        }
       }
     },
     // Gegevens van een vlucht, afgerond zoals de records (zie finishFlight in main.js).
@@ -82,6 +111,7 @@
         distance: round2(res.distance), height: round2(flight.stats.maxY), speed: round2(flight.stats.maxSpeed),
         duration: round2(res.duration), time: round2(flight.time),
         ramp: round2(Math.max(...flight.ramp.points.map((p) => p.y))), // hoogste punt van de schans
+        earned: round2(res.total), stars: round2(flight.stats.stars), // munten (alles, mijlpalen erbij) en sterren
       };
     },
 
@@ -93,18 +123,26 @@
       if (!kinds.length) return;
       busy.add(save);
       try {
-        const rows = kinds.map((kind) => {
-          const { value, version, day, f } = b.queue[kind];
-          return { player: b.id, name: b.name, kind, value, version, day, ...flightCols(f) };
-        });
-        await api('records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(rows) });
-        for (const r of rows) {
-          b.sent[r.kind] = Math.max(b.sent[r.kind] || 0, r.value);
-          if (b.queue[r.kind] && b.queue[r.kind].value <= r.value) delete b.queue[r.kind];
+        // twee keer versturen: oude soorten en nieuwe soorten (zie NEW_KINDS), elk met hun eigen kolommen
+        for (const isNew of [false, true]) {
+          const keys = isNew ? [...F_KEYS, ...F_NEW] : F_KEYS;
+          const rows = kinds.filter((k) => NEW_KINDS.includes(k) === isNew).map((kind) => {
+            const { value, version, day, f } = b.queue[kind];
+            return { player: b.id, name: b.name, kind, value, version, day, ...flightCols(f, keys) };
+          });
+          if (!rows.length) continue;
+          try {
+            await api('records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(rows) });
+          } catch (e) {
+            console.warn('Ranglijst: versturen lukte niet, later nog eens', e);
+            continue;
+          }
+          for (const r of rows) {
+            b.sent[r.kind] = Math.max(b.sent[r.kind] || 0, r.value);
+            if (b.queue[r.kind] && b.queue[r.kind].value <= r.value) delete b.queue[r.kind];
+          }
+          if (persist) persist();
         }
-        if (persist) persist();
-      } catch (e) {
-        console.warn('Ranglijst: versturen lukte niet, later nog eens', e);
       } finally {
         busy.delete(save);
       }
@@ -143,8 +181,10 @@
       this._save = save;       // null = vanaf het titelscherm (alleen kijken)
       this._persist = persist;
       this._kind = this._kind || 'distance';
+      this._version = this._version || ''; // '' = alle versies
       this.isOpen = true;
       this.render();
+      this.loadVersions();
       const el = $('ranking');
       sfx('papierIn');
       clearTimeout(el._t);
@@ -245,17 +285,82 @@
       };
     },
 
+    // Welke versies staan er op de ranglijst? Voor het keuzelijstje (de versie zonder '≤': '≤2.8.3' hoort bij 2.8.3).
+    async loadVersions() {
+      const sel = $('rank-version');
+      const fill = (versions) => {
+        sel.innerHTML = '';
+        const all = document.createElement('option');
+        all.value = '';
+        all.textContent = KH.t('alle versies');
+        sel.appendChild(all);
+        if (this._version && !versions.includes(this._version)) versions.push(this._version);
+        for (const v of versions.sort(byVersion)) {
+          const o = document.createElement('option');
+          o.value = v;
+          o.textContent = 'v' + v;
+          sel.appendChild(o);
+        }
+        sel.value = this._version;
+      };
+      sel.onchange = () => { this._version = sel.value; sfx('blad'); this.load(); };
+      fill([KH.version]); // meteen iets kiesbaars, de rest komt erbij als het geladen is
+      let rows;
+      try {
+        rows = (await api('ranglijst_per_versie?select=v')).map((r) => r.v);
+        this._perVersion = true;
+      } catch (e) {
+        // de view per versie staat (nog) niet in Supabase: dan kijken naar de versies in de gewone ranglijst
+        this._perVersion = false;
+        try { rows = (await api('ranglijst?select=version')).map((r) => String(r.version).replace(/^≤/, '')); } catch (e2) { return; }
+      }
+      if (!this.isOpen) return;
+      fill([...new Set([KH.version, ...rows])]);
+    },
+
+    // de rijen voor deze soort (en versie)
+    fetchRows(kind, version) {
+      const order = `&order=value.desc,created_at.asc&limit=${LIMIT}`;
+      if (!version) return api(`ranglijst?${SEL}&kind=eq.${kind}${order}`);
+      // per versie: het beste record van elke speler in die versie. Zonder die view (oude database) laten we
+      // de spelers zien van wie het beste record in die versie gehaald is.
+      if (this._perVersion !== false) {
+        return api(`ranglijst_per_versie?${SEL}&kind=eq.${kind}&v=eq.${encodeURIComponent(version)}${order}`)
+          .catch(() => { this._perVersion = false; return this.fetchRows(kind, version); });
+      }
+      const vs = encodeURIComponent(`("${version}","≤${version}")`);
+      return api(`ranglijst?${SEL}&kind=eq.${kind}&version=in.${vs}${order}`);
+    },
+
     async load() {
-      const kind = this._kind;
+      const kind = this._kind, version = this._version || '';
       const list = $('rank-list');
       const status = $('rank-status');
       status.textContent = KH.t('Laden…');
       try {
-        const rows = await api(`ranglijst?select=player,name,value,version,day,suspect&kind=eq.${kind}&order=value.desc,created_at.asc&limit=${LIMIT}`);
+        const rows = await this.fetchRows(kind, version);
         const mine = await this.myIds();
-        if (kind !== this._kind || !this.isOpen) return;
+        if (kind !== this._kind || version !== (this._version || '') || !this.isOpen) return;
         list.innerHTML = '';
+        // nog niet meedoen: je eigen record ertussen laten zien, op de plek waar je zou staan
+        const save = this._save;
+        let mineVal = save && !save.board ? round2(save.records[kind]) : 0;
+        if (mineVal && version) { // met een versie gekozen: alleen als je record in die versie gehaald is
+          const from = save.recordFrom && save.recordFrom[kind];
+          if (!(from && from.version === version && from.f && from.f[kind] === mineVal)) mineVal = 0;
+        }
+        let ghostAt = mineVal > 0 ? rows.findIndex((r) => r.value < mineVal) : -1;
+        if (mineVal > 0 && ghostAt < 0) ghostAt = rows.length;
+        const ghost = () => {
+          const tr = document.createElement('tr');
+          tr.className = 'ghost';
+          const cells = [`(${ghostAt + 1})`, KH.t('Jij (doet nog niet mee)'), show(kind, mineVal), '', ''];
+          for (const c of cells) { const td = document.createElement('td'); td.textContent = c; tr.appendChild(td); }
+          tr.title = KH.t('Zo zou je erop staan. Doe mee om echt op de ranglijst te komen!');
+          list.appendChild(tr);
+        };
         rows.forEach((r, i) => {
+          if (i === ghostAt) ghost();
           const tr = document.createElement('tr');
           if (mine.has(r.player)) tr.className = 'mine';
           const cells = [i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1, r.name, show(kind, r.value), String(r.version).replace(/^(≤?)/, '$1v'), r.day ? KH.t('dag {dag}', { dag: r.day }) : ''];
@@ -271,9 +376,11 @@
           }
           list.appendChild(tr);
         });
-        status.textContent = rows.length ? '' : KH.t('Nog niemand op de ranglijst. Jij kunt de eerste zijn!');
+        if (ghostAt === rows.length && ghostAt >= 0) ghost();
+        status.textContent = rows.length ? '' : version ? KH.t('Nog niemand met een record in deze versie.')
+          : KH.t('Nog niemand op de ranglijst. Jij kunt de eerste zijn!');
       } catch (e) {
-        if (kind !== this._kind) return;
+        if (kind !== this._kind || version !== (this._version || '')) return;
         console.warn(e);
         list.innerHTML = '';
         status.textContent = KH.t('De ranglijst kon niet geladen worden. Is er internet?');

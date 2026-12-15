@@ -381,6 +381,7 @@
       $('version-nr').textContent = 'v' + KH.version;
       $('version').classList.toggle('hidden', name !== 'title' && name !== 'shop');
       if (KH.board && KH.board.isOpen) KH.board.close();
+      if (KH.wardrobeUI && KH.wardrobeUI.isOpen) KH.wardrobeUI.close();
       if (name !== 'shop') {
         this.closeCatalog();
         if (boardState.open) this.closeBoard();
@@ -1268,7 +1269,7 @@
       $('res-milestones').style.display = 'none'; // mijlpalen komen pas bij de tweede stap (zie showExtras)
       for (const l of res.lines) {
         const row = document.createElement('div');
-        row.className = 'res-line' + (l.key ? ' bar-' + l.key : '');
+        row.className = 'res-line' + (l.key ? ' bar-' + l.key : '') + (l.stars ? ' res-starline' : '');
         const hasValue = l.value !== undefined;
         // balkje: hoe dicht je bij je record zit
         // (snelheid staat in het record als m/s, de regel toont km/u)
@@ -1278,7 +1279,7 @@
           ? `<span class="res-label">${l.label}</span><span class="res-bar"><i></i><b class="res-val">0</b></span><span class="res-coins">🪙 0</span>`
           : `<span class="res-label res-wide">${l.label}</span><span class="res-coins">🪙 0</span>`;
         (l.milestone ? $('res-ms-lines') : lines).appendChild(row);
-        (l.milestone ? msSteps : steps).push({ row, value: l.value || 0, unit: l.unit || '', fill: hasValue ? Math.min(1, l.value / rec) : 0, amount: l.amount, hasValue });
+        (l.milestone ? msSteps : steps).push({ row, value: l.value || 0, unit: l.unit || '', fill: hasValue ? Math.min(1, l.value / rec) : 0, amount: l.amount, stars: l.stars, hasValue });
       }
       $('res-total').textContent = '🪙 0';
       $('res-total-row').classList.remove('shown');
@@ -1333,7 +1334,7 @@
         $('res-milestones').animate([{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease-out' });
         for (const st of this._msSteps) {
           st.row.classList.add('shown');
-          st.row.querySelector('.res-coins').textContent = `🪙 ${fmt(st.amount)}`;
+          st.row.querySelector('.res-coins').textContent = st.stars ? `⭐ ${fmt(st.stars)}` : `🪙 ${fmt(st.amount)}`;
         }
       }
       $('res-records').classList.add('shown');
@@ -1360,7 +1361,7 @@
           st.row.querySelector('.res-val').textContent = `${fmt(Math.round(st.value * k))} ${st.unit}`.trim();
           st.row.querySelector('.res-bar i').style.width = `${st.fill * k * 100}%`;
         }
-        st.row.querySelector('.res-coins').textContent = `🪙 ${fmt(Math.round(st.amount * k))}`;
+        st.row.querySelector('.res-coins').textContent = st.stars ? `⭐ ${fmt(Math.round(st.stars * k))}` : `🪙 ${fmt(Math.round(st.amount * k))}`;
       };
       const tick = (now) => {
         steps.forEach((st, i) => {
@@ -1396,7 +1397,7 @@
           st.row.querySelector('.res-val').textContent = `${fmt(st.value)} ${st.unit}`.trim();
           st.row.querySelector('.res-bar i').style.width = `${st.fill * 100}%`;
         }
-        st.row.querySelector('.res-coins').textContent = `🪙 ${fmt(st.amount)}`;
+        st.row.querySelector('.res-coins').textContent = st.stars ? `⭐ ${fmt(st.stars)}` : `🪙 ${fmt(st.amount)}`;
       }
       $('res-total-row').classList.add('shown');
       sfx('tel');

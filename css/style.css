@@ -672,6 +672,7 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .res-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #d9412b, #f08a2a 35%, #f2c53d 65%, #7cc443); opacity: 0.85; }
 .res-bar .res-val { position: absolute; right: 8px; top: 0; line-height: 22px; font-size: 16px; }
 .res-coins { text-align: right; color: #8a6418; font-weight: bold; }
+.res-starline .res-coins { color: #2a4aa8; } /* sterren: blauw, net als in de lucht */
 .results-panel .res-total-row {
   display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; padding: 8px 4px 0; border-top: 2.5px solid #3e3328; border-bottom: 0;
   font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 26px; font-weight: bold; color: #2e261e;
@@ -1497,6 +1498,8 @@ body.no-lang #btn-lang, body.no-lang #lang-menu { display: none; } /* niet tijde
 .meter-buy .mb-buy { background: #7cc443; color: #1e3a0c; border: 3px solid #3d6a1a; }
 .meter-buy .mb-buy:disabled { background: #d9d2c3; color: #8a7d6a; border-color: #b3a68f; box-shadow: none; }
 .meter-buy .mb-cancel { background: #fbf3e2; color: #5a4a3a; border: 3px solid #8a7a66; }
+/* onderste balk (brandstof): de knoppen erboven, anders vallen ze onder het papier weg */
+#meters-bottom .meter-buy { top: auto; bottom: calc(100% - 4px); }
 /* telefoon: Koop / Annuleer in de prijsbalk van de Zwarte Markt (js/ui.js, renderMarket) */
 .mk-pricebar .pb-foot .pb-buy, .mk-pricebar .pb-foot .pb-cancel,
 .mk-pricebar .pb-foot .pb-buy:hover:not(:disabled), .mk-pricebar .pb-foot .pb-cancel:hover:not(:disabled) {
@@ -1505,6 +1508,8 @@ body.no-lang #btn-lang, body.no-lang #lang-menu { display: none; } /* niet tijde
 }
 .mk-pricebar .pb-foot .pb-buy { background: #7cc443; color: #1e3a0c; border: 3px solid #3d6a1a; }
 .mk-pricebar .pb-foot .pb-cancel { background: #fbf3e2; color: #5a4a3a; border: 3px solid #8a7a66; }
+/* de prijskaart zelf laat tikken door (pointer-events: none), maar Koop / Annuleer moeten wel aan te tikken zijn */
+.mk-pricebar .pb-foot button { pointer-events: auto; }
 /* telefoon: teksten over toetsen weg (of vervangen door 'tik') */
 .touch-only { display: none; }
 .touch .touch-only { display: inline; }
@@ -1578,6 +1583,182 @@ body:not(.pad-payload) #touch-pad .tp-btn[data-code="KeyE"] { display: none; }
 #version.hidden { display: none; }
 body:has(#market:not(.hidden)) #version { display: none; } /* niet over de Zwarte Markt heen */
 
+/* ---------- kledingkast: de Wolkenboetiek van Madame Pauw (js/wardrobe.js) ----------
+   Het tegenovergestelde van de Zwarte Markt: licht, zacht roze en hemelsblauw, een luifel met strepen,
+   vlaggetjes, wolken die voorbij drijven, een grote gouden spiegel en een kledingrek met hangertjes. */
+#wardrobe { background: #cfe6fb; align-items: stretch; justify-content: stretch; z-index: 30; }
+.bq-room {
+  position: relative; flex: 1; overflow: clip; color: #4a2a4a; font-family: Georgia, 'Times New Roman', serif;
+  display: grid; grid-template-columns: minmax(200px, 22%) minmax(260px, 27%) 1fr; align-items: end; gap: 1.6vw; padding: 140px 2.5vw 4vh;
+  grid-template-rows: minmax(0, 1fr); /* één rij zo hoog als het scherm: het rek scrolt als het niet past */
+}
+.bq-sky { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  background: linear-gradient(180deg, #ffe3ef 0%, #fdeef6 30%, #d9ecfd 70%, #c4e0fa 100%); }
+.bq-cloud { position: absolute; width: 220px; height: 70px; border-radius: 50%; background: rgba(255,255,255,0.85);
+  box-shadow: 60px -22px 0 6px rgba(255,255,255,0.85), -50px -8px 0 -4px rgba(255,255,255,0.85), 110px 6px 0 -10px rgba(255,255,255,0.85);
+  animation: bq-drift 60s linear infinite; }
+.bq-cloud.c1 { top: 22%; left: -10%; }
+.bq-cloud.c2 { top: 44%; left: 30%; transform: scale(0.7); animation-duration: 80s; animation-delay: -30s; opacity: 0.8; }
+.bq-cloud.c3 { top: 14%; left: 60%; transform: scale(0.55); animation-duration: 95s; animation-delay: -60s; opacity: 0.7; }
+.bq-cloud.c4 { top: 58%; left: 75%; transform: scale(0.9); animation-duration: 70s; animation-delay: -15s; }
+@keyframes bq-drift { from { translate: -30vw 0; } to { translate: 120vw 0; } }
+/* glinsteringen die opflitsen */
+.bq-glints i { position: absolute; width: 14px; height: 14px; opacity: 0; animation: bq-glint 3.4s ease-in-out infinite;
+  background: radial-gradient(circle, #fff 0 18%, transparent 20%), linear-gradient(0deg, transparent 45%, #fff 48% 52%, transparent 55%), linear-gradient(90deg, transparent 45%, #fff 48% 52%, transparent 55%); }
+.bq-glints i:nth-child(1) { left: 12%; top: 30%; } .bq-glints i:nth-child(2) { left: 38%; top: 20%; animation-delay: -1.1s; }
+.bq-glints i:nth-child(3) { left: 55%; top: 36%; animation-delay: -2.3s; } .bq-glints i:nth-child(4) { left: 82%; top: 26%; animation-delay: -0.6s; }
+.bq-glints i:nth-child(5) { left: 26%; top: 52%; animation-delay: -1.7s; } .bq-glints i:nth-child(6) { left: 92%; top: 48%; animation-delay: -2.9s; }
+.bq-glints i:nth-child(7) { left: 68%; top: 14%; animation-delay: -0.2s; } .bq-glints i:nth-child(8) { left: 6%; top: 60%; animation-delay: -2s; }
+@keyframes bq-glint { 0%, 70%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); } 80% { opacity: 1; transform: scale(1) rotate(20deg); } }
+/* vloer: een wolkenvloer, roze gloed */
+.bq-floor { position: absolute; left: -5%; right: -5%; bottom: 0; height: 20vh;
+  background: radial-gradient(ellipse 30% 60% at 15% 100%, #fff 60%, transparent 62%), radial-gradient(ellipse 34% 70% at 50% 105%, #fff 60%, transparent 62%),
+    radial-gradient(ellipse 30% 65% at 88% 100%, #fff 60%, transparent 62%), linear-gradient(180deg, transparent 40%, rgba(255,214,234,0.7)); }
+/* luifel met roze en witte strepen, met een golfrandje */
+.bq-awning { position: absolute; left: 0; right: 0; top: 0; height: 64px; z-index: 1;
+  background: repeating-linear-gradient(90deg, #ff8fbf 0 46px, #fff7fb 46px 92px);
+  -webkit-mask: radial-gradient(23px 18px at 23px 46px, #000 98%, transparent) 0 0 / 46px 100% repeat-x, linear-gradient(#000, #000) 0 0 / 100% 46px no-repeat;
+  mask: radial-gradient(23px 18px at 23px 46px, #000 98%, transparent) 0 0 / 46px 100% repeat-x, linear-gradient(#000, #000) 0 0 / 100% 46px no-repeat;
+  filter: drop-shadow(0 6px 4px rgba(120,40,80,0.25)); }
+/* slinger met vlaggetjes onder de luifel */
+.bq-bunting { position: absolute; left: 3%; right: 3%; top: 70px; height: 34px; z-index: 1; display: flex; justify-content: space-between;
+  border-top: 2px solid #c98aa8; border-radius: 50% 50% 0 0 / 22px 22px 0 0; }
+.bq-bunting i { width: 26px; height: 30px; clip-path: polygon(0 0, 100% 0, 50% 100%); background: #ffc928; margin-top: -1px; animation: bq-flag 2.6s ease-in-out infinite; transform-origin: top center; }
+.bq-bunting i:nth-child(4n+2) { background: #7fd0e8; animation-delay: -0.6s; } .bq-bunting i:nth-child(4n+3) { background: #ff7fb0; animation-delay: -1.2s; }
+.bq-bunting i:nth-child(4n) { background: #9fdc8a; animation-delay: -1.8s; }
+.bq-bunting i:nth-child(n+5):nth-child(-n+12) { margin-top: 10px; } .bq-bunting i:nth-child(n+7):nth-child(-n+10) { margin-top: 16px; }
+@keyframes bq-flag { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+/* uithangbord met de naam */
+.bq-sign { position: absolute; left: 50%; top: 52px; z-index: 2; transform: translateX(-50%) rotate(-1.5deg); padding: 6px 30px 8px;
+  background: #fff7fb; border: 4px solid #d9a520; border-radius: 40px; box-shadow: 0 6px 14px rgba(120,40,80,0.25); animation: bq-swing 5s ease-in-out infinite; transform-origin: 50% -30px; }
+.bq-sign span { font: italic bold 34px 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; color: #c23a7a; letter-spacing: 1px; }
+.bq-sign::before, .bq-sign::after { content: ''; position: absolute; top: -26px; width: 2px; height: 26px; background: #b08a40; }
+.bq-sign::before { left: 30px; } .bq-sign::after { right: 30px; }
+@keyframes bq-swing { 0%, 100% { transform: translateX(-50%) rotate(-1.5deg); } 50% { transform: translateX(-50%) rotate(1.5deg); } }
+.bq-back, .bq-back:hover:not(:disabled), .bq-back:active:not(:disabled) {
+  position: absolute; left: 22px; top: 76px; z-index: 3; padding: 8px 20px;
+  font: italic bold 18px Georgia, serif; color: #fff; background: #e0569a; border: 3px solid #fff; border-radius: 30px;
+  box-shadow: 0 6px 14px rgba(120,40,80,0.3); transform: rotate(-2deg);
+}
+.bq-back:hover:not(:disabled) { background: #f06aab; }
+.bq-wallet { position: absolute; right: 18px; top: 76px; z-index: 3; padding: 6px 20px; font: bold 26px Georgia, serif; color: #2a3a7a;
+  background: #fffbe8; border: 3px solid #d9a520; border-radius: 30px; box-shadow: 0 6px 14px rgba(120,40,80,0.25); }
+.bq-wallet.bump { animation: bq-bump 0.5s ease; }
+@keyframes bq-bump { 30% { transform: scale(1.15); } }
+
+/* Madame Pauw met een tekstwolkje */
+.bq-keeper { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; align-self: end; }
+.bq-peacock { width: 100%; max-width: 340px; height: auto; margin-bottom: -2vh; overflow: visible; }
+.bq-peacock .bq-fan { transform-origin: 130px 200px; animation: bq-fan 4s ease-in-out infinite; }
+@keyframes bq-fan { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04) rotate(1deg); } }
+.bq-peacock.happy .bq-fan { animation: bq-fan-happy 0.7s ease; }
+@keyframes bq-fan-happy { 40% { transform: scale(1.14); } }
+.bq-bubble { position: relative; z-index: 3; width: 100%; max-width: 300px; box-sizing: border-box; margin-bottom: 10px; padding: 12px 16px;
+  background: #fff; border: 3px solid #e0569a; border-radius: 18px; font: italic 16px/1.4 Georgia, serif; color: #4a2a4a;
+  box-shadow: 0 6px 14px rgba(120,40,80,0.2); transition: opacity 0.4s ease; }
+.bq-bubble::after { content: ''; position: absolute; left: 60%; bottom: -14px; border: 12px solid transparent; border-top-color: #e0569a; border-bottom: 0; }
+.bq-bubble:empty, .bq-bubble.quiet { opacity: 0; }
+
+/* de grote spiegel: Leeuwtje past hier wat je aanwijst */
+.bq-mirror { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; align-self: center; }
+.bq-frame { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 56vh; box-sizing: border-box; border-radius: 50% / 50%; padding: 14px;
+  background: conic-gradient(from 20deg, #f7d878, #c99a2e, #fbe7a4, #b5831c, #f7d878, #d9a520, #fbe7a4, #f7d878);
+  box-shadow: 0 10px 26px rgba(120,40,80,0.3), inset 0 0 0 3px rgba(255,255,255,0.5); }
+.bq-frame::before { content: '♥'; position: absolute; left: 50%; top: -18px; transform: translateX(-50%); font-size: 30px; color: #e0569a; text-shadow: 0 2px 0 #fff; }
+.bq-frame canvas { display: block; width: 100%; height: 100%; border-radius: 50% / 50%;
+  background: radial-gradient(ellipse 60% 50% at 40% 35%, #ffffff, #dff0fb 55%, #b9dcf3); }
+.bq-plate { margin-top: 10px; padding: 4px 18px; background: #fff7fb; border: 2px solid #d9a520; border-radius: 6px; font: italic bold 16px Georgia, serif; color: #8a3a6a; min-height: 1.2em; }
+
+/* winkel: tabjes, het rek met hangertjes, en het kaartje van wat je past */
+.bq-shop { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 12px; align-self: stretch; justify-content: center; min-width: 0; min-height: 0; }
+.bq-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.bq-tab, .bq-tab:hover:not(:disabled), .bq-tab:active:not(:disabled) {
+  padding: 6px 16px; font: bold 17px 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; color: #8a3a6a;
+  background: #fff7fb; border: 2px solid #e8a9c8; border-radius: 16px 16px 4px 4px; box-shadow: 0 3px 0 #e8a9c8; transform: none; }
+.bq-tab:hover:not(:disabled) { background: #ffe8f3; }
+.bq-tab.on, .bq-tab.on:hover:not(:disabled) { background: #e0569a; color: #fff; border-color: #c23a7a; box-shadow: 0 3px 0 #a02a62; }
+.bq-items { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 12px; row-gap: 20px; padding: 6px 8px 4px; flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.bq-item, .bq-item:hover:not(:disabled), .bq-item:active:not(:disabled) {
+  position: relative; display: flex; flex-direction: column; align-items: center; padding: 26px 4px 6px; margin: 0; min-width: 0;
+  background: none; border: 0; box-shadow: none; transform: none; color: #4a2a4a; cursor: pointer; }
+/* de gouden stang (samen één lange stang) en het haakje van de hanger */
+.bq-item::before { content: ''; position: absolute; left: -7px; right: -7px; top: 0; height: 6px; border-radius: 3px;
+  background: linear-gradient(180deg, #fbe7a4, #c99a2e); box-shadow: 0 2px 3px rgba(120,80,20,0.3); }
+.bq-item::after { content: ''; position: absolute; left: 50%; top: 2px; width: 12px; height: 22px; transform: translateX(-50%);
+  border: 2.5px solid #8a8e94; border-bottom: 0; border-radius: 12px 12px 0 0; border-right-color: transparent; }
+.bq-tagbox { position: relative; width: 100%; padding: 6px 4px 4px; background: #fff; border: 2px solid #f0c8dc; border-radius: 12px;
+  box-shadow: 0 4px 8px rgba(120,40,80,0.15); transition: transform 0.2s ease; transform-origin: 50% -20px; }
+.bq-item:hover .bq-tagbox { transform: rotate(-3deg); }
+.bq-item.sel .bq-tagbox { border-color: #e0569a; box-shadow: 0 0 0 3px rgba(224,86,154,0.35), 0 6px 12px rgba(120,40,80,0.2); }
+.bq-item.worn .bq-tagbox { background: #f2fbe8; border-color: #7cc443; }
+.bq-item canvas { display: block; width: 100%; height: 70px; }
+.bq-item .bq-name { display: block; font: bold 13px Georgia, serif; line-height: 1.2; margin-top: 2px; min-height: 2.4em; overflow-wrap: normal; }
+.bq-item .bq-name.long { font-size: 11px; letter-spacing: -0.2px; }
+.bq-item .bq-price { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 10px; font: bold 13px system-ui, sans-serif; background: #fff3c0; color: #6a4a00; }
+.bq-item .bq-price.mine { background: #dff3cf; color: #2d6a1a; }
+.bq-item .bq-price.poor { background: #f2e6ee; color: #9a7a8a; }
+.bq-item.swing .bq-tagbox { animation: bq-swing-item 0.7s ease; }
+@keyframes bq-swing-item { 25% { transform: rotate(6deg); } 60% { transform: rotate(-4deg); } }
+.bq-card { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; padding: 12px 18px; min-height: 64px;
+  background: #fff7fb; border: 3px solid #e8a9c8; border-radius: 16px; box-shadow: 0 6px 14px rgba(120,40,80,0.18); }
+.bq-card h3 { margin: 0; font: italic bold 22px Georgia, serif; color: #c23a7a; }
+.bq-card p { margin: 0; font-size: 14px; color: #5a4a5a; grid-column: 1; }
+.bq-card .bq-btns { grid-column: 2; grid-row: 1 / 3; display: flex; gap: 8px; }
+.bq-card button, .bq-card button:hover:not(:disabled), .bq-card button:active:not(:disabled) {
+  padding: 8px 18px; font: bold 18px Georgia, serif; border-radius: 24px; transform: none; margin: 0; }
+.bq-card .bq-buy { background: #ffc928; color: #4a3000; border: 3px solid #b08a00; }
+.bq-card .bq-buy:hover:not(:disabled) { background: #ffd84a; }
+.bq-card .bq-wear { background: #e0569a; color: #fff; border: 3px solid #a02a62; }
+.bq-card .bq-on { background: #7cc443; color: #1e3a0c; border: 3px solid #3d6a1a; opacity: 1; }
+.bq-card .bq-need { font: italic 14px Georgia, serif; color: #9a5a7a; align-self: center; }
+.touch .bq-card button { font-size: 22px; padding: 10px 22px; }
+/* binnenkomen: alles fadet in, de winkel schuift omhoog, Madame Pauw komt van links */
+#wardrobe.thrown { animation: mk-in 0.45s ease-out both; }
+#wardrobe.thrown .bq-keeper { animation: bq-keeper-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+#wardrobe.thrown .bq-shop, #wardrobe.thrown .bq-mirror { animation: mk-cabinet-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) 0.05s both; }
+#wardrobe.closing { animation: mk-out 0.38s ease-in both; }
+@keyframes bq-keeper-in { from { transform: translateX(-60px); } to { transform: none; } }
+body:has(#wardrobe:not(.hidden)) #version { display: none; }
+/* klein scherm (telefoon dwars, klein laptopje): alles kleiner, Madame Pauw blijft in beeld,
+   en het rek scrollt binnen de winkel als niet alles past */
+@media (max-width: 1000px), (max-height: 700px) {
+  .bq-room { grid-template-columns: 21% 25% 1fr; align-items: stretch; gap: 10px; padding: 62px 12px 8px; }
+  .bq-awning { transform: scaleY(0.6); transform-origin: top; }
+  .bq-bunting { top: 40px; height: 18px; }
+  .bq-bunting i { width: 14px; height: 16px; }
+  .bq-bunting i:nth-child(n+5):nth-child(-n+12) { margin-top: 5px; } .bq-bunting i:nth-child(n+7):nth-child(-n+10) { margin-top: 8px; }
+  .bq-sign { top: 22px; padding: 2px 18px 4px; border-width: 3px; }
+  .bq-sign span { font-size: 22px; }
+  .bq-sign::before, .bq-sign::after { top: -18px; height: 18px; }
+  .bq-back, .bq-back:hover:not(:disabled), .bq-back:active:not(:disabled) { top: 46px; left: 10px; padding: 4px 14px; font-size: 15px; }
+  .bq-wallet { top: 46px; right: 10px; padding: 3px 14px; font-size: 18px; }
+  .bq-keeper { justify-content: flex-end; min-height: 0; }
+  .bq-peacock { margin-bottom: -4px; }
+  .bq-bubble { padding: 8px 10px; font-size: 13px; border-radius: 14px; margin-bottom: 6px; }
+  .bq-mirror { margin-top: 22px; justify-content: center; min-height: 0; }
+  .bq-frame { width: auto; height: auto; max-width: 100%; max-height: calc(100vh - 130px); padding: 9px; }
+  .bq-frame::before { font-size: 22px; top: -14px; }
+  .bq-plate { margin-top: 6px; font-size: 13px; padding: 2px 10px; }
+  .bq-shop { gap: 6px; min-height: 0; justify-content: flex-start; padding-top: 22px; }
+  .bq-tabs { gap: 5px; }
+  .bq-tab, .bq-tab:hover:not(:disabled), .bq-tab:active:not(:disabled) { padding: 3px 10px; font-size: 13px; }
+  .bq-items { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; column-gap: 8px; row-gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); padding: 4px 6px 4px 8px; }
+  .bq-item, .bq-item:hover:not(:disabled), .bq-item:active:not(:disabled) { padding-top: 22px; }
+  .bq-item::before { left: -5px; right: -5px; }
+  .bq-item canvas { height: 46px; }
+  .bq-item .bq-name { font-size: 11px; min-height: 2.3em; }
+  .bq-item .bq-name.long { font-size: 9.5px; letter-spacing: -0.3px; min-height: 2.5em; }
+  .bq-item .bq-price { font-size: 11px; padding: 0 6px; }
+  .bq-card { padding: 6px 10px; min-height: 0; gap: 2px 10px; border-width: 2px; }
+  .bq-card h3 { font-size: 16px; }
+  .bq-card p { font-size: 12px; }
+  .bq-card button, .bq-card button:hover:not(:disabled), .bq-card button:active:not(:disabled),
+  .touch .bq-card button { padding: 5px 14px; font-size: 15px; }
+  .bq-card .bq-need { font-size: 12px; }
+}
+#menu-paper .menu-item.boutique { color: #c23a7a; font-style: italic; }
+
 /* ---------- ranglijst: klembord met de records van iedereen (js/leaderboard.js) ---------- */
 #ranking { background: rgba(10,6,2,0.5); }
 #ranking.thrown { animation: dim-table 0.35s ease-out both; }
@@ -1593,6 +1774,8 @@ body:has(#market:not(.hidden)) #version { display: none; } /* niet over de Zwart
 }
 .rank-tab:hover:not(:disabled) { background: rgba(140,200,225,0.35); }
 .rank-tab.on, .rank-tab.on:hover:not(:disabled) { background: rgba(245,161,66,0.45); font-weight: bold; }
+.rank-version { display: block; text-align: center; margin: -4px 0 10px; font-size: 14px; color: #5a4a3a; }
+.rank-version select { font: inherit; font-size: 15px; padding: 3px 8px; margin-left: 6px; border: 2px solid #3e3328; border-radius: 6px; background: #fffdf6; color: #2a1a10; }
 .rank-table { width: 100%; border-collapse: collapse; font-size: 15px; }
 .rank-table td { padding: 3px 6px; height: 28px; white-space: nowrap; }
 .rank-table td:first-child { width: 34px; text-align: center; font-weight: bold; }
@@ -1600,6 +1783,8 @@ body:has(#market:not(.hidden)) #version { display: none; } /* niet over de Zwart
 .rank-table td:nth-child(3) { text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; }
 .rank-table td:nth-child(4), .rank-table td:nth-child(5) { color: #7a6a58; font-size: 12px; }
 .rank-table tr.mine td { background: rgba(124,196,67,0.3); }
+/* nog niet meedoen: je eigen record, gestippeld op de plek waar je zou staan */
+.rank-table tr.ghost td { background: rgba(245,161,66,0.18); border-top: 2px dashed rgba(194,97,28,0.55); border-bottom: 2px dashed rgba(194,97,28,0.55); color: #8a4a14; }
 .rank-status { text-align: center; color: #6a5a48; margin: 10px 0; min-height: 1em; }
 .rank-join { border-top: 2px dashed rgba(62,51,40,0.35); margin-top: 10px; padding-top: 10px; font-size: 14px; color: #4a3c2e; }
 .rank-join p { margin: 0 0 8px; }
