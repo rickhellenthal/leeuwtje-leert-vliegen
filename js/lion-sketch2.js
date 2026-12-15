@@ -31,8 +31,6 @@
     shape(ctx, S, ellipsePts(backX - pr.leg * 0.4, legY - 1, pr.leg, pr.legW, 0.12, 12), C.furDark);
     shape(ctx, S, ellipsePts(backX, legY + 0.6, pr.leg, pr.legW, 0.06, 12), C.fur);
 
-    P.drawSled(ctx, o.sled);
-
     // sjaal als een cape achter het lijf
     if (d.scarf) {
       const fl = Math.sin(t * 12) * 3.5;
@@ -56,6 +54,9 @@
     shape(ctx, S, ellipsePts(frontX - 2, legY - 2.2, pr.leg, pr.legW, -0.1, 12), C.furDark);
     shape(ctx, S, ellipsePts(frontX + 1, legY + 0.4, pr.leg, pr.legW, -0.04, 12), C.fur);
     line(ctx, S, [[frontX + pr.leg * 0.75, legY - 0.6], [frontX + pr.leg * 0.95, legY + 0.6]], lw * 0.5);
+
+    // slee over de voetjes heen, met de onderkant op de baan
+    P.drawRidingSled(ctx, o.sled);
 
     // manen: piekerig, open naar het gezicht
     const mx = hx - hr * 0.25;

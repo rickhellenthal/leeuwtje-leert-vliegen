@@ -102,6 +102,25 @@
     if (look.fin) shape(ctx, S, flat([sharp([-23, -1.5]), sharp([-32, -10]), sharp([-27, -10]), sharp([-16, -1.5])]), look.fin);
   }
 
+  // Hoe diep de slee onder de buik (y = 0) uitsteekt, tot de onderkant van een veer of loper.
+  function sledDepth(look) {
+    if (!look || look.type === 'none') return 0;
+    if (look.omega) return look.style === 'hop' ? 13.6 : 5; // de glijder zweeft, alleen zijn licht raakt de baan
+    if (look.spring) return (look.type === 'cushion' ? 7 : look.curl ? 7.5 : 4) + 9;
+    if (look.type === 'shell') return 11;
+    if (look.type === 'cushion') return 9.5;
+    return look.curl ? 8 : 4;
+  }
+  // Slee onder Leeuwtje: zo hoog dat hij over zijn voetjes valt en de onderkant op de buiklijn (= de baan) staat
+  function drawRidingSled(ctx, look) {
+    const d = sledDepth(look);
+    if (!d) return;
+    ctx.save();
+    ctx.translate(0, -d);
+    drawSled(ctx, look);
+    ctx.restore();
+  }
+
   // ---------- vliegers: een stijve vleugel op stokjes boven Leeuwtjes rug (zijaanzicht) ----------
   // look: { type: 'glider', shape, skin, len, color, dark, c1, c2, light, tail }
   // Achter het lijf (back = true) komen de stokjes, vóór het lijf de vleugel zelf.
@@ -1449,5 +1468,5 @@
     const sc = n === 1 ? 0.75 : n === 2 ? 0.62 : 0.5;
     shown.forEach((p, i) => drawPayload(ctx, p.look, t, p.left, (i - (n - 1) / 2) * gap, sc));
   }
-  Object.assign(P, { drawPayloads, drawLooseNet, wingX, wingTop, wingTip, drawChuteOpen, drawSled, drawWings, drawRocket, rocketShape, drawPayload, payloadShape, fruitShape: (ctx, fruit) => fruitShape(ctx, pen(4), fruit) });
+  Object.assign(P, { drawPayloads, drawLooseNet, wingX, wingTop, wingTip, drawChuteOpen, drawSled, drawRidingSled, drawWings, drawRocket, rocketShape, drawPayload, payloadShape, fruitShape: (ctx, fruit) => fruitShape(ctx, pen(4), fruit) });
 })();

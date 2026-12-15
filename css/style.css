@@ -1458,3 +1458,12 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 /* aanraakknoppen: raket en lading alleen als je ze hebt (js/main.js zet pad-rocket / pad-payload) */
 body:not(.pad-rocket) #touch-pad .tp-btn[data-code="Space"],
 body:not(.pad-payload) #touch-pad .tp-btn[data-code="KeyE"] { display: none; }
+
+/* hoog scherm (bijv. 4:3 of 3:2): de schermen in het midden in plaats van tegen de boven- of onderrand.
+   Gewone brede schermen (16:9, 16:10) vallen hier niet onder. */
+@media (max-aspect-ratio: 3/2) and (min-height: 900px) and (min-width: 1000px) {
+  /* werkplaats met bonusbriefje: papier + briefje samen in het midden (het briefje steekt ~85px onder het papier uit) */
+  #shop.table:not(.no-bonus) { align-items: center; padding: 0 0 85px; }
+  /* Zwarte Markt: kast met plankje en prijskaart (~670px hoog) in het midden, de hyena blijft op de grond staan */
+  .mk-cabinet { margin-bottom: max(6vh, calc(50vh - 335px)); }
+}

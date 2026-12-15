@@ -1489,7 +1489,7 @@
       ctx.rotate(-sl.angle);
       ctx.scale(k, k);
       ctx.translate(-4, 18); // zelfde middelpunt als Leeuwtje (CX, CY)
-      KH.lionParts.drawSled(ctx, sl.look);
+      KH.lionParts.drawRidingSled(ctx, sl.look); // zelfde plek als onder Leeuwtje, dus geen sprongetje
       ctx.restore();
     }
 

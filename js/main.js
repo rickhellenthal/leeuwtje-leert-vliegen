@@ -21,7 +21,8 @@
   function playIntro() {
     state = 'intro';
     KH.ui.hideAll();
-    KH.intro.play(() => goShop(true));
+    // Na het filmpje meteen de eerste vlucht in, de werkplaats komt daarna
+    KH.intro.play(() => { KH.input.keys.clear(); launch(); });
   }
   function goMenu() {
     autoSave();
