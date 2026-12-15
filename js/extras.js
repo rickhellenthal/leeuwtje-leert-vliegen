@@ -146,6 +146,7 @@
       const zone = KH.zoneAt(x);
       if (KH.zoneAt(x - 15) !== zone || KH.zoneAt(x + 15) !== zone) continue; // niet op de grens van land en zee
       if (KH.obstacles.some((o) => Math.abs(o.x - x) < o.width / 2 + 30)) continue;
+      if (Math.random() > KH.animalDensity(x)) continue; // verder weg staan er minder dieren
       const start = Math.floor(Math.random() * kinds.length);
       for (let k = 0; k < kinds.length; k++) {
         const [kind, a] = kinds[(start + k) % kinds.length];

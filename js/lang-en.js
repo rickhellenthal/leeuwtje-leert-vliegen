@@ -72,6 +72,7 @@ Object.assign(KH.en.strings, {
   'hoogte {n} m': 'height {n} m',
   'snelheid {n} km/u': 'speed {n} km/h',
   '{de} {naam} heeft schade — die blijft staan!': 'The {naam} is damaged — and it stays that way!',
+  '🤫 Geheim obstakel ontdekt: {de} {naam}! Hij staat nu op je vliegplan.': '🤫 Secret obstacle found: the {naam}! It\'s on your flight plan now.',
   'vluchtduur {n} s': 'flight time {n} s',
 
   // ---------- flight.js (berichtjes tijdens het vliegen)

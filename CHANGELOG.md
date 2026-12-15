@@ -4,6 +4,22 @@ Wat er per versie veranderd is. Het versienummer staat in `js/config.js` (`KH.ve
 op het titelscherm en in de werkplaats. Nieuwe dingen: 2.3 → 2.4. Alleen reparaties: 2.3.0 → 2.3.1.
 Oudere versies (1 t/m 2.1) staan uitgebreid in [VOORTGANG.md](VOORTGANG.md).
 
+## 2.6.0 — 2026-12-15
+- Minder dieren op de ijszee, en voorbij het IJspaleis steeds minder: je kon daar van dier naar dier eeuwig
+  blijven vliegen
+- Platina medailles (13 stuks, 500 maanmunten): bovenop de stapels en één losse. Je ziet ze pas in het
+  medaillekistje als je ze hebt
+- Voorbij het IJspaleis weer land: eerst de geiservlakte (zwarte lavasteen met mos, spuitende geisers en warme
+  poeltjes), vanaf 16,6 km het lavaland met een rode lucht, lavaplassen, vonkjes en rookwolken
+- Drie geheime obstakels daar: het Basaltorgel en de Slapende trol op de geiservlakte, de Lavavulkaan in het
+  lavaland. Ze komen pas op het vliegplan als je alle gewone obstakels gesloopt hebt en ze zelf tegengekomen bent,
+  elk met een geheime medaille
+- Het versienummer staat nu ook tijdens het vliegen in beeld (klein, links naast de meters)
+- Reparatie: de Spiekbril-melding "nog … m tot je record" stond over de knoppen voor geluid en muziek; nu staat hij
+  er links naast
+- Reparatie: zijn je springladingen (of andere lading) op, dan staat er linksboven "op" in plaats van "0× (bij botsing)",
+  wat leek alsof je ze nog had
+
 ## 2.5.0 — 2026-12-15
 - Muntjes, ballonnen en vogels vangen klopt met wat je ziet: hoog of snel (uitgezoomd) groeit je vangbereik mee
   met Leeuwtje, die dan groter getekend wordt dan echt

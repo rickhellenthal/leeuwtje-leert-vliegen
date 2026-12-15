@@ -653,8 +653,9 @@
       const grid = $('medal-grid');
       const info = $('medal-info');
       grid.innerHTML = '';
-      const order = { brons: 0, zilver: 1, goud: 2 };
-      const list = [...KH.medals].sort((a, b) => order[a.tier] - order[b.tier]);
+      const order = KH.tierOrder;
+      // platina en de medailles van geheime obstakels zie je pas later (KH.medalVisible in save.js)
+      const list = KH.medals.filter((m) => KH.medalVisible(save, m)).sort((a, b) => order[a.tier] - order[b.tier]);
       const got = list.filter((m) => save.medals[m.id]).length;
       const fillInfo = (m) => {
         if (!m) { info.innerHTML = `<p class="medal-info-hint">${KH.t('Wijs een medaille aan om te zien wat je ervoor moet doen.')}</p>`; info.className = 'medal-info fading'; return; }
@@ -1018,6 +1019,7 @@
       const list = $('plan-list');
       list.innerHTML = '';
       for (const ob of KH.obstacles) {
+        if (!KH.obstacleOnPlan(save, ob)) continue; // geheim obstakel: nog niet op de lijst
         const times = (save.timesBroken && save.timesBroken[ob.id]) || 0;
         const seen = KH.obstacleSeen(save, ob); // nog nooit tegengekomen: zwart bolletje en ???
         const li = document.createElement('li');

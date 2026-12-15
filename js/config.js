@@ -3,7 +3,7 @@ window.KH = window.KH || {};
 
 // Versienummer, rechtsonder op het titelscherm en in de werkplaats. Ophogen bij elke update en in CHANGELOG.md zetten:
 // 2.3.0 → 2.4.0 bij nieuwe dingen, 2.3.0 → 2.3.1 bij alleen reparaties.
-KH.version = '2.5.0';
+KH.version = '2.6.0';
 
 KH.config = {
   gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
@@ -460,6 +460,12 @@ KH.obstacles = [
   // IJsberg en IJspaleis zijn torenhoog (eerst 100 en 110 m): je vloog er te makkelijk overheen
   { id: 'ijsberg', name: 'IJsberg', x: 9000, height: 300, width: 150, hp: 18000, bonus: 9000 },
   { id: 'ijspaleis', name: 'IJspaleis', het: true, x: 11500, height: 400, width: 260, hp: 26000, bonus: 13000 },
+  // Geheime obstakels (secret) achter het IJspaleis. Ze staan er altijd, maar komen pas op het vliegplan als je alle
+  // gewone obstakels een keer gesloopt hebt én dit obstakel al eens tegengekomen bent (KH.obstacleOnPlan in save.js).
+  // Basaltorgel en Slapende trol staan op de geiservlakte, de Lavavulkaan in het lavaland.
+  { id: 'basalt', name: 'Basaltorgel', het: true, secret: true, x: 13800, height: 210, width: 130, hp: 34000, bonus: 17000 },
+  { id: 'trol', name: 'Slapende trol', secret: true, x: 15800, height: 170, width: 200, hp: 45000, bonus: 22000 },
+  { id: 'vulkaan', name: 'Lavavulkaan', secret: true, x: 18300, height: 520, width: 460, hp: 60000, bonus: 30000 },
 ];
 // Bovenrand die de tekening volgt (zonder: een platte rechthoek van ob.height). top = [[u, v], …]: u = plek t.o.v.
 // het midden in breedtes (−0,5 = voorkant), v = hoogte in delen van ob.height. Zo bots je niet tegen lege lucht
@@ -474,6 +480,30 @@ KH.obstacles = [
   const wall = b + 0.32 + 0.048 * r, e = 0.0001;
   pal.top = [[-0.544, b + 0.6], [-0.42, b + 0.6 + 0.26 * r], [-0.296, b + 0.6], [-0.296 + e, wall], [-0.149, wall], [-0.149 + e, b + 0.74],
     [0, Math.min(1, b + 0.74 + 0.312 * r)], [0.149 - e, b + 0.74], [0.149, wall], [0.32 - e, wall], [0.32, b + 0.52 + 0.036 * r], [0.52, b + 0.52 + 0.036 * r]];
+  // Basaltorgel (drawBasalt): zeshoekige zuilen naast elkaar, als orgelpijpen. Zuil: [midden, breedte, hoogte] in
+  // delen van de breedte en hoogte van het obstakel. De bovenrand loopt trapsgewijs over de zuilen.
+  KH.basaltColumns = [0.34, 0.52, 0.7, 0.9, 1, 0.82, 0.6, 0.42].map((v, i) => [-0.42 + i * 0.12, 0.12, v]);
+  {
+    const top = [], e = 0.0001;
+    for (const [c, w, v] of KH.basaltColumns) top.push([c - w / 2 + e, v], [c + w / 2, v]);
+    KH.obstacles.find((o) => o.id === 'basalt').top = top;
+  }
+  // Slapende trol (drawTroll): een grote ronde rug als een rotsblok, met zijn kop naar links. Ellipsen:
+  // [midden u, midden v, halve breedte, halve hoogte]; de bovenrand volgt de bovenkant ervan.
+  KH.trollShapes = [[0.08, 0.4, 0.42, 0.4], [-0.3, 0.6, 0.17, 0.2]];
+  {
+    const top = [];
+    for (let i = 0; i <= 40; i++) {
+      const u = -0.5 + i / 40;
+      let v = 0;
+      for (const [cu, cv, rx, ry] of KH.trollShapes) if (Math.abs(u - cu) < rx) v = Math.max(v, cv + ry * Math.sqrt(1 - ((u - cu) / rx) ** 2));
+      top.push([u, v]);
+    }
+    KH.obstacles.find((o) => o.id === 'trol').top = top;
+  }
+  // Lavavulkaan (drawLavaVolcano): een brede kegel met een kratertje bovenop
+  KH.obstacles.find((o) => o.id === 'vulkaan').top = [[-0.5, 0], [-0.3, 0.42], [-0.1, 0.94], [-0.06, 1], [-0.03, 0.9], [0.03, 0.9],
+    [0.06, 1], [0.1, 0.94], [0.3, 0.42], [0.5, 0]];
 }
 // hoe hoog obstakel ob is op plek x (m)
 KH.obstacleTop = (ob, x) => {
@@ -501,6 +531,13 @@ KH.animals = {
   aap: { zones: ['savanne', 'oase'], chance: 0.15, text: 'Apenslinger!' },
   pinguin: { zones: ['ijs'], chance: 0.3, text: 'Pinguïnglijbaan!' },
   zeehond: { zones: ['ijs'], chance: 0.3, text: 'Zeehondenkopje!' },
+};
+// Hoe vol het met dieren staat op plek x (deel van de stukken van 120 m waar er één mag staan). Op de ijszee
+// iets minder, en voorbij het IJspaleis steeds minder: daar kon je anders van dier naar dier eeuwig blijven vliegen.
+KH.animalDensity = (x) => {
+  if (x < 8000) return 1;
+  if (x < 11700) return 0.6;
+  return Math.max(0.06, 0.25 - ((x - 11700) / 6000) * 0.19); // 25% vlak achter het paleis, 6% vanaf 17,7 km
 };
 // welke soorten dieren je in deze vlucht hielpen
 KH.animalKinds = (stats) => Object.keys(stats.animals || {});
@@ -538,6 +575,9 @@ KH.zones = [
   { key: 'zee', from: 4600, name: 'De zee', sea: true },
   // voorbij het Piratenschip: ijskoud water met ijsschotsen, hier staan de IJsberg en het IJspaleis
   { key: 'ijs', from: 8000, name: 'De ijszee', sea: true },
+  // voorbij het IJspaleis weer land: dampende geisers op zwarte lavasteen met mos, en daarna het gloeiende lavaland
+  { key: 'geiser', from: 12300, name: 'De geiservlakte' },
+  { key: 'lava', from: 16600, name: 'Het lavaland' },
 ];
 // Luchtkleur per gebied: elk stuk wereld een iets andere lucht. top/bottom = kleur boven en bij de horizon (laag vliegen),
 // topHigh/bottomHigh = hoog in de lucht. Bij een grens lopen ze over SKY_BLEND meter zacht in elkaar over.
@@ -546,6 +586,8 @@ KH.skies = [
   { from: 2700, top: [72, 158, 214], bottom: [255, 186, 160], topHigh: [40, 52, 128], bottomHigh: [160, 150, 220] },     // oase: zalmroze horizon
   { from: 4600, top: [56, 174, 226], bottom: [196, 236, 238], topHigh: [22, 70, 150], bottomHigh: [104, 186, 236] },     // zee: fris en blauwgroen
   { from: 8000, top: [150, 208, 242], bottom: [236, 249, 255], topHigh: [62, 104, 172], bottomHigh: [186, 222, 248] },    // ijszee: heel lichtblauw en ijzig
+  { from: 12300, top: [112, 150, 168], bottom: [214, 222, 214], topHigh: [44, 62, 104], bottomHigh: [150, 168, 196] },    // geiservlakte: grijsgroen en wazig van de stoom
+  { from: 16600, top: [128, 34, 30], bottom: [255, 128, 64], topHigh: [62, 16, 26], bottomHigh: [196, 72, 52] },          // lavaland: rode lucht, oranje gloed bij de horizon
 ];
 KH.skyBlend = 500;
 // lucht op plek x: [top, bottom, topHigh, bottomHigh], elk [r, g, b]
@@ -598,7 +640,9 @@ KH.milestoneReward = (i) => KH.nicePrice(10 * Math.pow(KH.priceStep, i));
 // check(c) krijgt { res, stats, save } na een vlucht (res = uitslag, stats = vluchtgegevens).
 // Maanmunten per medaille (de Zwarte Markt rekent in dezelfde maat: het goedkoopste spul kost 100).
 // Was 50 / 100 / 150; oude spellen krijgen het verschil erbij voor de medailles die ze al hadden (save.js, moonRate).
-KH.medalTiers = { brons: { points: 100, label: 'Brons' }, zilver: { points: 200, label: 'Zilver' }, goud: { points: 300, label: 'Goud' } };
+KH.medalTiers = { brons: { points: 100, label: 'Brons' }, zilver: { points: 200, label: 'Zilver' }, goud: { points: 300, label: 'Goud' },
+  platina: { points: 500, label: 'Platina' } };
+KH.tierOrder = { brons: 0, zilver: 1, goud: 2, platina: 3 };
 KH.oldMedalPoints = { brons: 50, zilver: 100, goud: 150 };
 // chain: medailles voor dezelfde uitdaging (steeds lastiger) hangen in de vitrine op één stapel, de beste bovenop
 KH.medals = [
@@ -664,7 +708,24 @@ KH.medals = [
   { id: 'combo1', chain: 'combo', tier: 'brons', icon: '✨', name: 'Combomaker', desc: 'Vlieg met een raket en een vlieger die bij elkaar passen (een combo).', check: (c) => !!c.stats.combo },
   { id: 'combo2', chain: 'combo', tier: 'goud', icon: '🌈', name: 'Combokoning', desc: 'Vlieg met alle combo\'s (mag in verschillende vluchten).', check: (c) => KH.combos.every((k) => (c.save.combos || {})[k.id] || c.stats.combo === k.id) },
   { id: 'einde', tier: 'goud', secret: true, icon: '🎬', name: 'Leeuwen kunnen vliegen!', desc: 'Sloop het IJspaleis en laat de grote leeuwen zien dat leeuwen wél kunnen vliegen.', check: (c) => !!c.save.ending },
-
+  // ---- geheime obstakels achter het IJspaleis: de medaille is pas te zien (als ❓) zodra het obstakel op het vliegplan staat ----
+  { id: 'basaltbreker', tier: 'goud', secret: true, obstacle: 'basalt', icon: '🎹', name: 'Orgelbreker', desc: 'Sloop het Basaltorgel.', check: (c) => c.stats.broken.includes('basalt') },
+  { id: 'trollenwekker', tier: 'goud', secret: true, obstacle: 'trol', icon: '🧌', name: 'Trollenwekker', desc: 'Sloop de rotsen van de Slapende trol, zodat hij wakker wordt.', check: (c) => c.stats.broken.includes('trol') },
+  { id: 'vulkaantemmer', tier: 'goud', secret: true, obstacle: 'vulkaan', icon: '🌋', name: 'Vulkaantemmer', desc: 'Sloop de Lavavulkaan.', check: (c) => c.stats.broken.includes('vulkaan') },
+  // ---- platina: bovenop een stapel (of los). Niet te zien in het medaillekistje tot je hem hebt ----
+  { id: 'ballon4', chain: 'ballon', tier: 'platina', icon: '🎠', name: 'Ballonnenkermis', desc: 'Pak 20 ballonnen in één vlucht.', check: (c) => c.stats.balloons >= 20 },
+  { id: 'vogels4', chain: 'vogel', tier: 'platina', icon: '🪶', name: 'Vogelkoning', desc: 'Vlieg door 12 zwermen vogels in één vlucht.', check: (c) => c.stats.birds >= 12 },
+  { id: 'munt4', chain: 'munt', tier: 'platina', icon: '💎', name: 'Drakenschat', desc: 'Pak 300 muntjes in één vlucht.', check: (c) => c.stats.coins >= 300 },
+  { id: 'volhouder4', chain: 'dag', tier: 'platina', icon: '🎂', name: 'Honderd dagen', desc: 'Vlieg 100 dagen.', check: (c) => c.save.day >= 100 },
+  { id: 'zweven4', chain: 'duur', tier: 'platina', icon: '🪐', name: 'Wolkenbewoner', desc: 'Blijf 5 minuten (300 seconden) in de lucht.', check: (c) => c.res.duration >= 300 },
+  { id: 'hoog4', chain: 'hoog', tier: 'platina', icon: '🛰️', name: 'Satelliet', desc: 'Kom 4000 m hoog.', check: (c) => c.res.height >= 4000 },
+  { id: 'ver4', chain: 'ver', tier: 'platina', icon: '🗺️', name: 'Ontdekkingsreiziger', desc: 'Vlieg 15.000 m ver: tot op de geiservlakte, ver voorbij het IJspaleis.', check: (c) => c.res.distance >= 15000 },
+  { id: 'snel4', chain: 'snel', tier: 'platina', icon: '🚀', name: 'Lichtflits', desc: 'Haal 500 km/u.', check: (c) => c.res.kmh >= 500 },
+  { id: 'beving4', chain: 'beving', tier: 'platina', icon: '🪨', name: 'Meteoriet', desc: `Raak de grond met ${KH.groundStuckKmh} km/u recht naar beneden.`, check: (c) => KH.kmh(c.stats.maxImpact) >= KH.groundStuckKmh },
+  { id: 'achteruit4', chain: 'achteruit', tier: 'platina', icon: '🌀', name: 'Wereldomkeerder', desc: 'Vlieg 8 km achteruit.', check: (c) => c.stats.backX >= 8000 },
+  { id: 'dier4', chain: 'dier', tier: 'platina', icon: '🦁', name: 'Ark van Leeuwtje', desc: 'Laat je in één vlucht door 6 verschillende dieren helpen.', check: (c) => KH.animalKinds(c.stats).length >= 6 },
+  { id: 'stunt4', chain: 'stunt', tier: 'platina', icon: '🎭', name: 'Circusleeuw', desc: 'Doe 15 stunts in één vlucht.', check: (c) => (c.stats.stunts || 0) >= 15 },
+  { id: 'sloper4', tier: 'platina', icon: '🔨', name: 'Grote schoonmaak', desc: 'Sloop 4 obstakels in één vlucht.', check: (c) => c.stats.broken.length >= 4 },
 ];
 // Verzamelmedailles: koop alle spullen van één soort (zilver) of van een hele categorie (goud). Omega- en maanspullen tellen niet mee.
 // Elke verzamelmedaille heeft een eigen plek in het medaillekistje (geen stapel).

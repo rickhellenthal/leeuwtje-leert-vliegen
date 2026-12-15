@@ -173,6 +173,9 @@ KH.en.config = {
     piratenschip: { name: 'Pirate ship' },
     ijsberg: { name: 'Iceberg' },
     ijspaleis: { name: 'Ice palace' },
+    basalt: { name: 'Basalt organ' },
+    trol: { name: 'Sleeping troll' },
+    vulkaan: { name: 'Lava volcano' },
   },
 
   zones: {
@@ -180,6 +183,8 @@ KH.en.config = {
     oase: { name: 'The oasis' },
     zee: { name: 'The sea' },
     ijs: { name: 'The icy sea' },
+    geiser: { name: 'The geyser plains' },
+    lava: { name: 'The lava land' },
   },
 
   // Geen id/key: hele lijst, in dezelfde volgorde
@@ -201,6 +206,7 @@ KH.en.config = {
     brons: { label: 'Bronze' },
     zilver: { label: 'Silver' },
     goud: { label: 'Gold' },
+    platina: { label: 'Platinum' },
   },
 
   medals: {
@@ -281,6 +287,22 @@ KH.en.config = {
     combo1: { name: 'Combo maker', desc: 'Fly with a rocket and a kite that go together (a combo).' },
     combo2: { name: 'Combo king', desc: 'Fly with every combo (may be in different flights).' },
     einde: { name: 'Lions can fly!', desc: 'Smash the Ice palace and show the big lions that lions CAN fly.' },
+    basaltbreker: { name: 'Organ smasher', desc: 'Smash the Basalt organ.' },
+    trollenwekker: { name: 'Troll waker', desc: 'Smash the rocks of the Sleeping troll, so he wakes up.' },
+    vulkaantemmer: { name: 'Volcano tamer', desc: 'Smash the Lava volcano.' },
+    ballon4: { name: 'Balloon carnival', desc: 'Grab 20 balloons in one flight.' },
+    vogels4: { name: 'Bird king', desc: 'Fly through 12 flocks of birds in one flight.' },
+    munt4: { name: 'Dragon\'s hoard', desc: 'Grab 300 coins in one flight.' },
+    volhouder4: { name: 'A hundred days', desc: 'Fly for 100 days.' },
+    zweven4: { name: 'Cloud dweller', desc: 'Stay in the air for 5 minutes (300 seconds).' },
+    hoog4: { name: 'Satellite', desc: 'Get 4000 m high.' },
+    ver4: { name: 'Explorer', desc: 'Fly 15,000 m: onto the geyser plains, far beyond the Ice palace.' },
+    snel4: { name: 'Lightning flash', desc: 'Reach 500 km/h.' },
+    beving4: { name: 'Meteorite', desc: `Hit the ground at ${KH.groundStuckKmh} km/h going straight down.` },
+    achteruit4: { name: 'World turner', desc: 'Fly 8 km backwards.' },
+    dier4: { name: 'Leeuwtje\'s ark', desc: 'Get help from 6 different animals in one flight.' },
+    stunt4: { name: 'Circus lion', desc: 'Do 15 stunts in one flight.' },
+    sloper4: { name: 'Big clean-up', desc: 'Smash 4 obstacles in one flight.' },
   },
 
   // raketcombo's (op id)

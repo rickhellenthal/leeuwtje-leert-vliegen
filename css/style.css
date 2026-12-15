@@ -790,6 +790,14 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .brons .medal-face, .res-medal.brons .medal-face { background: radial-gradient(circle at 35% 30%, #f0b27a, #b8743a 65%, #8a5220); }
 .zilver .medal-face, .res-medal.zilver .medal-face { background: radial-gradient(circle at 35% 30%, #ffffff, #c2c8cf 60%, #8d949c); }
 .goud .medal-face, .res-medal.goud .medal-face { background: radial-gradient(circle at 35% 30%, #fff1a6, #f2c53d 60%, #b8860b); }
+/* platina: wit met een regenboogglans die langzaam ronddraait */
+.platina .medal-face, .res-medal.platina .medal-face {
+  background: radial-gradient(circle at 35% 30%, #ffffff, rgba(255,255,255,0) 55%),
+    conic-gradient(from var(--glans, 0deg), #e8f6fb, #c9e3f5, #f3e1f7, #d7f4e8, #fdf3d6, #e8f6fb);
+  animation: platinaGlans 6s linear infinite;
+}
+@property --glans { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes platinaGlans { to { --glans: 360deg; } }
 .medal-foot { margin: 16px 0 0; text-align: center; font-size: 13px; color: #cfe0c8; }
 .medal-foot b { color: #c9a6ff; }
 /* alleen de inhoud scrollt; de Terug-knop hangt erbuiten (zoals bij het klembord) */
@@ -1164,7 +1172,8 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .medal:hover:not(:disabled), .medal:focus-visible { transform: translateY(-4px) scale(1.06); outline: none; }
 .medal .medal-ribbon { top: 0; width: 28px; height: 32px; }
 .medal .medal-face { width: 58px; height: 58px; font-size: 28px; bottom: 0; }
-.medal.goud .medal-face { width: 64px; height: 64px; }
+.medal.goud .medal-face, .medal.platina .medal-face { width: 64px; height: 64px; }
+.medal.platina.got .medal-face { box-shadow: inset 0 -5px 0 rgba(0,0,0,0.15), inset 0 4px 0 rgba(255,255,255,0.5), 0 0 12px rgba(200,235,255,0.9); }
 /* nog niet behaald: donker silhouet, zoals een leeg plekje in het kistje */
 .medal:not(.got) .medal-face, .medal-info:not(.got) .medal-face {
   background: #16241c; border: 3px solid #0c1510; box-shadow: inset 0 3px 8px rgba(0,0,0,0.6); font: inherit; font-size: 28px; color: inherit;

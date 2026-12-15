@@ -236,6 +236,7 @@
     check('height', flight.stats.maxY, KH.t('hoogte {n} m', { n: res.height }));
     check('speed', flight.stats.maxSpeed, KH.t('snelheid {n} km/u', { n: res.kmh }));
     // Schade blijft staan over de dagen heen. Gesloopt? Dan staat er morgen een nieuwe (heel).
+    const secretBefore = KH.obstacles.filter((o) => o.secret && KH.obstacleOnPlan(save, o));
     for (const ob of KH.obstacles) {
       if (KH.obstacleReached(ob, flight.stats.maxX || 0)) save.seen[ob.id] = 1; // tegengekomen: voortaan op het vliegplan
       if (flight.stats.broken.includes(ob.id)) {
@@ -244,6 +245,12 @@
       } else if (flight.stats.damage[ob.id]) {
         save.damage[ob.id] = (save.damage[ob.id] || 0) + flight.stats.damage[ob.id];
         newRecords.push(KH.t('{de} {naam} heeft schade — die blijft staan!', { de: KH.lidwoord(ob), naam: ob.name }));
+      }
+    }
+    // net op het vliegplan gekomen: een geheim obstakel (alle gewone gesloopt en deze al eens gezien)
+    for (const ob of KH.obstacles) {
+      if (ob.secret && !secretBefore.includes(ob) && KH.obstacleOnPlan(save, ob)) {
+        newRecords.push(KH.t('🤫 Geheim obstakel ontdekt: {de} {naam}! Hij staat nu op je vliegplan.', { de: KH.lidwoord(ob).toLowerCase(), naam: ob.name }));
       }
     }
     check('duration', res.duration, KH.t('vluchtduur {n} s', { n: res.duration }));

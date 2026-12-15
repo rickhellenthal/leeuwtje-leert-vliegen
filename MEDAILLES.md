@@ -1,10 +1,12 @@
 # 🏅 Alle medailles
 
-Een overzicht van alle 76 medailles in *Leeuwtje leert vliegen*, ook de geheime. Medailles krijg je één keer
-per spel en ze leveren maanmunten op voor de Zwarte Markt: brons 100, zilver 200, goud 300.
-Alles bij elkaar is dat **16.300 maanmunten** (18× brons, 29× zilver, 29× goud).
+Een overzicht van alle 92 medailles in *Leeuwtje leert vliegen*, ook de geheime. Medailles krijg je één keer
+per spel en ze leveren maanmunten op voor de Zwarte Markt: brons 100, zilver 200, goud 300, platina 500.
+Alles bij elkaar is dat **23.700 maanmunten** (18× brons, 29× zilver, 32× goud, 13× platina).
 
 > ⚠️ **Spoilers!** De geheime medailles staan in het spel als een ❓ in het medaillekistje, met alleen de hint *Probeer eens iets geks…*, tot je ze hebt.
+> De medailles van de geheime obstakels verschijnen pas (als ❓) zodra dat obstakel op je vliegplan staat.
+> Platina medailles zie je helemaal niet in het medaillekistje tot je ze hebt.
 
 De medailles zelf staan in `KH.medals` in [js/config.js](js/config.js). Komt er een medaille bij of verandert er een, werk dan ook deze lijst bij.
 
@@ -137,6 +139,29 @@ Wat je ervoor moet doen, zie je in het medaillekistje pas als je ze hebt. De slo
 | 🗝️ | **Schatzoeker** | 🥇 Goud | 300 | Vind het geheime grotje in de Leeuwenrots: vlieg laag terug, tegen de voet van de rots.<br>*Tip: Net onder de rand van de schans zit een grotje met een fonkelend kistje. Vlieg achteruit (naar links) en laag (hooguit ongeveer 3 m) terug tegen de voet van de rots.* |
 | 🌙 | **Maanacrobaat** | 🥇 Goud | 300 | Maak een salto vlak onder de maan.<br>*Tip: Draai een hele salto als je minder dan 400 m onder de maan bent. Dat levert ook de stunt Rondje onder de maan op (+300).* |
 | 🎬 | **Leeuwen kunnen vliegen!** | 🥇 Goud | 300 | Sloop het IJspaleis en laat de grote leeuwen zien dat leeuwen wél kunnen vliegen.<br>*Tip: Na het slopen van het IJspaleis komt het eindfilmpje; de medaille krijg je daarna.* |
+| 🎹 | **Orgelbreker** | 🥇 Goud | 300 | Sloop het Basaltorgel.<br>*Tip: Staat op 13.800 m (op de geiservlakte) en heeft 34.000 levenspunten. Het is een geheim obstakel: het komt pas op je vliegplan als je alle gewone obstakels een keer gesloopt hebt en het zelf tegengekomen bent.* |
+| 🧌 | **Trollenwekker** | 🥇 Goud | 300 | Sloop de rotsen van de Slapende trol, zodat hij wakker wordt.<br>*Tip: Staat op 15.800 m (op de geiservlakte) en heeft 45.000 levenspunten. Het is een geheim obstakel: het komt pas op je vliegplan als je alle gewone obstakels een keer gesloopt hebt en het zelf tegengekomen bent.* |
+| 🌋 | **Vulkaantemmer** | 🥇 Goud | 300 | Sloop de Lavavulkaan.<br>*Tip: Staat op 18.300 m (in het lavaland) en heeft 60.000 levenspunten. Het is een geheim obstakel: het komt pas op je vliegplan als je alle gewone obstakels een keer gesloopt hebt en het zelf tegengekomen bent.* |
+
+## 💎 Platina medailles
+De moeilijkste van allemaal. Je ziet ze niet in het medaillekistje, ook niet als ❓: pas als je er een haalt,
+komt hij bovenop zijn stapel te liggen.
+
+| | Medaille | Niveau | Maanmunten | Wat moet je doen? |
+|---|---|---|---|---|
+| 🎠 | **Ballonnenkermis** | 💎 Platina | 500 | Pak 20 ballonnen in één vlucht. |
+| 🪶 | **Vogelkoning** | 💎 Platina | 500 | Vlieg door 12 zwermen vogels in één vlucht. |
+| 💎 | **Drakenschat** | 💎 Platina | 500 | Pak 300 muntjes in één vlucht. |
+| 🎂 | **Honderd dagen** | 💎 Platina | 500 | Vlieg 100 dagen. |
+| 🪐 | **Wolkenbewoner** | 💎 Platina | 500 | Blijf 5 minuten (300 seconden) in de lucht. |
+| 🛰️ | **Satelliet** | 💎 Platina | 500 | Kom 4000 m hoog. |
+| 🗺️ | **Ontdekkingsreiziger** | 💎 Platina | 500 | Vlieg 15.000 m ver: tot op de geiservlakte, ver voorbij het IJspaleis. |
+| 🚀 | **Lichtflits** | 💎 Platina | 500 | Haal 500 km/u. |
+| 🪨 | **Meteoriet** | 💎 Platina | 500 | Raak de grond met 160 km/u recht naar beneden (je plant jezelf in de grond). |
+| 🌀 | **Wereldomkeerder** | 💎 Platina | 500 | Vlieg 8 km achteruit. |
+| 🦁 | **Ark van Leeuwtje** | 💎 Platina | 500 | Laat je in één vlucht door 6 verschillende dieren helpen. |
+| 🎭 | **Circusleeuw** | 💎 Platina | 500 | Doe 15 stunts in één vlucht. |
+| 🔨 | **Grote schoonmaak** | 💎 Platina | 500 | Sloop 4 obstakels in één vlucht. |
 
 ## Verzamelmedailles
 Koop alle spullen van één soort (zilver) of van een hele categorie (goud). Omega- en maanspullen tellen niet mee.

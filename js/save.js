@@ -46,6 +46,10 @@ KH.deleteSlot = (slot) => { try { localStorage.removeItem(KH.slotKey(slot)); } c
 // Spullen die uit de winkel zijn gehaald: wie ze had, krijgt zijn geld terug.
 KH.retiredItems = { payload: { kompas: 3500 } }; // Windkompas: te sterk (gratis afstand bij elke lange zweefvlucht)
 
+// Oude id → nieuwe id (de geheime obstakels achter het IJspaleis en hun medailles kregen een ander uiterlijk)
+KH.renamedObstacles = { sneeuwpop: 'basalt', mammoet: 'trol', ijsvulkaan: 'vulkaan' };
+KH.renamedMedals = { sneeuwpopsloper: 'basaltbreker', mammoetbevrijder: 'trollenwekker' };
+
 KH.loadSave = function (slot = 1) {
   try {
     const raw = localStorage.getItem(KH.slotKey(slot));
@@ -75,6 +79,17 @@ KH.loadSave = function (slot = 1) {
         data.medals.maan = films.maan || data.ending || data.day || 1;
         data.moon = (data.moon || 0) + KH.medalTiers.goud.points;
       }
+    }
+    // De geheime obstakels achter het IJspaleis hadden eerst andere namen (sneeuwpop, mammoet, ijsvulkaan):
+    // wat je daarvan al had (gezien, schade, gesloopt, medailles), komt op de nieuwe naam te staan.
+    for (const [from, to] of Object.entries(KH.renamedObstacles)) {
+      for (const k of ['seen', 'damage', 'timesBroken']) {
+        const o = data[k];
+        if (o && o[from] != null) { o[to] = (o[to] || 0) + o[from]; delete o[from]; }
+      }
+    }
+    for (const [from, to] of Object.entries(KH.renamedMedals)) {
+      if (data.medals[from] != null) { if (data.medals[to] == null) data.medals[to] = data.medals[from]; delete data.medals[from]; }
     }
     // oude spellen: rampAngle 0 betekende 'standaard'; nu is 0° een echte keuze (recht vooruit)
     if (!data.rampAngleV) { if (!data.rampAngle) data.rampAngle = null; data.rampAngleV = 2; }
@@ -136,6 +151,19 @@ KH.extraPayload = (save, kind) => {
 KH.obstacleReached = (ob, x) => x >= ob.x - ob.width / 2 - KH.obstacleNear;
 KH.obstacleSeen = (save, ob) => !!((save.seen && save.seen[ob.id]) || (save.timesBroken && save.timesBroken[ob.id]) ||
   (save.damage && save.damage[ob.id]) || KH.obstacleReached(ob, (save.records && save.records.distance) || 0));
+// Op het vliegplan: gewone obstakels altijd. Een geheim obstakel pas als je alle gewone obstakels minstens één keer
+// gesloopt hebt én dit geheime obstakel al eens tegengekomen bent (of je hebt hem toch al gesloopt).
+KH.allPlainBroken = (save) => KH.obstacles.every((o) => o.secret || (save.timesBroken && save.timesBroken[o.id]));
+KH.obstacleOnPlan = (save, ob) => !ob.secret || !!(save.timesBroken && save.timesBroken[ob.id]) ||
+  (KH.allPlainBroken(save) && KH.obstacleSeen(save, ob));
+// Staat een medaille in het medaillekistje? Wat je hebt altijd. Platina pas als je hem hebt; de medaille van een
+// geheim obstakel (als ❓) pas als dat obstakel op het vliegplan staat.
+KH.medalVisible = (save, m) => {
+  if (save.medals[m.id]) return true;
+  if (m.tier === 'platina') return false;
+  if (m.obstacle) return KH.obstacleOnPlan(save, KH.obstacles.find((o) => o.id === m.obstacle));
+  return true;
+};
 KH.item = (cat, id) => KH.catalog[cat].items.find((it) => it.id === id) || KH.catalog[cat].items[0];
 KH.gear = (save, cat) => KH.item(cat, save.equipped[cat]);
 KH.meterValue = (save, key) => KH.meters[key].value(save.meters[key]);

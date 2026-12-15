@@ -170,6 +170,7 @@
       this.drawClouds();
       this.drawSkyThings();
       this.drawSnow();
+      this.drawEmbers();
       this.drawMoon(f);
       this.drawNearHills();
       this.drawGround();
@@ -272,10 +273,37 @@
       }
     }
 
-    // 0 = nog niet in de ijszee, 1 = er helemaal in (loopt zacht op, net als de lucht)
-    iceAmount() {
-      const z = KH.zones.find((zz) => zz.key === 'ijs');
-      return z ? clamp((this.cam.x - (z.from - KH.skyBlend)) / KH.skyBlend, 0, 1) : 0;
+    // 0 = niet in dit gebied, 1 = er helemaal in (loopt zacht op en af, net als de lucht)
+    zoneAmount(key) {
+      const zs = KH.zones, k = zs.findIndex((zz) => zz.key === key), B = KH.skyBlend;
+      if (k < 0) return 0;
+      const inA = clamp((this.cam.x - (zs[k].from - B)) / B, 0, 1);
+      const out = k + 1 < zs.length ? clamp((this.cam.x - (zs[k + 1].from - B)) / B, 0, 1) : 0;
+      return Math.max(0, inA - out);
+    }
+    iceAmount() { return this.zoneAmount('ijs'); }
+
+    // Vonkjes in het lavaland: gloeiende puntjes die vast in de wereld langzaam omhoog dwarrelen
+    drawEmbers() {
+      const lava = this.zoneAmount('lava') * (1 - this.spaceAmount());
+      if (lava <= 0) return;
+      const ctx = this.ctx, s = this.cam.s, t = performance.now() / 1000;
+      const cell = 2 ** Math.round(Math.log2(80 / s));
+      const xMin = this.cam.x - this.W / 2 / s, xMax = this.cam.x + this.W / 2 / s;
+      const yMin = this.cam.y - this.H / 2 / s - cell, yMax = this.cam.y + this.H / 2 / s;
+      for (let i = Math.floor(xMin / cell); i <= Math.ceil(xMax / cell); i++) {
+        for (let j = Math.floor(yMin / cell); j <= Math.ceil(yMax / cell); j++) {
+          const h = hash(i * 27.1 + j * 13.9);
+          if (h < 0.55) continue;
+          const rise = ((t * (0.4 + h) * 1.5 + hash(i + j * 7.7) * 10) % 10) / 10; // stijgt rustig door zijn vakje
+          const wx = (i + hash(i * 1.9 + j)) * cell + Math.sin(t * (1 + h) + i) * cell * 0.2;
+          const wy = (j + rise) * cell;
+          if (wy < 0.3) continue;
+          const tw = 0.5 + 0.5 * Math.sin(t * 6 + i * 3 + j);
+          ctx.fillStyle = `rgba(255,${150 + Math.round(h * 90)},60,${lava * (0.4 + 0.5 * tw) * (1 - rise * 0.6)})`;
+          ctx.beginPath(); ctx.arc(this.sx(wx), this.sy(wy), 1 + h * 1.6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
     }
 
     // 0 = gewone lucht, 1 = de ruimte. Begint op SPACE_FROM meter, helemaal zwart op SPACE_FULL.
@@ -504,13 +532,22 @@
     }
     drawFarHills() {
       const sp = this.spaceAmount(); // vanuit de ruimte zijn de bergen ver weg en donker
-      const ice = this.iceAmount(); // in de ijszee worden ze lichtblauwe ijsbergen in de verte
-      const col = `rgba(${Math.round(lerp(lerp(150, 200, ice), 55, sp))},${Math.round(lerp(lerp(120, 228, ice), 60, sp))},${Math.round(lerp(lerp(170, 246, ice), 105, sp))},0.55)`;
-      this.drawHillLayer(0.6, this.hillBase(0.08, 0.34, 120), 0, 520, 190, col, 10, true);
+      // in de ijszee worden ze lichtblauwe ijsbergen in de verte, op de geiservlakte grijsgroene bergen, in het lavaland donkerrood
+      const mix = [[150, 120, 170, 1], [200, 228, 246, this.iceAmount()], [120, 138, 140, this.zoneAmount('geiser')], [96, 34, 34, this.zoneAmount('lava')]];
+      const c = [0, 1, 2].map((j) => mix.reduce((v, m) => lerp(v, m[j], m[3]), 0));
+      const col = `rgba(${Math.round(lerp(c[0], 55, sp))},${Math.round(lerp(c[1], 60, sp))},${Math.round(lerp(c[2], 105, sp))},0.55)`;
+      this.drawHillLayer(0.6, this.hillBase(0.08, 0.34, 120), 0, 520, 190, col, 10, this.zoneAmount('lava') < 0.5);
     }
     // Heuvels vlakbij: savanne bruin, oase lichte duinen, op zee verdwijnen ze langzaam
     drawNearHills() {
       const x = this.cam.x, z = KH.zones;
+      // voorbij de zee weer land: donkere rotsheuvels (geiservlakte), in het lavaland bijna zwart met een rode gloed
+      const geiser = this.zoneAmount('geiser'), lava = this.zoneAmount('lava');
+      if (geiser + lava > 0) {
+        const r = lerp(78, 58, lava), g = lerp(86, 30, lava), b = lerp(78, 30, lava);
+        this.drawHillLayer(2.2, this.hillBase(0.2, 0.42, 45), 0, 260, 120, `rgba(${r | 0},${g | 0},${b | 0},${0.75 * Math.min(1, geiser + lava)})`, 50, false);
+        return;
+      }
       const oase = clamp((x - z[1].from + 200) / 400, 0, 1), zee = clamp((x - z[2].from + 100) / 400, 0, 1);
       if (zee >= 1) return;
       const r = lerp(190, 225, oase), g = lerp(150, 195, oase), b = lerp(90, 130, oase);
@@ -535,6 +572,9 @@
       const xMin = this.cam.x - this.W / 2 / s - 60, xMax = this.cam.x + this.W / 2 / s + 60;
       const yMax = this.cam.y + this.H / 2 / s + 30, yMin = Math.max(MIN_Y, this.cam.y - this.H / 2 / s - 30);
       if (yMax < MIN_Y) return;
+      // in het lavaland zijn de wolken grijze rookwolken met een rode gloed
+      const lava = this.zoneAmount('lava');
+      const cr = Math.round(lerp(255, 120, lava)), cg = Math.round(lerp(255, 88, lava)), cb = Math.round(lerp(255, 84, lava));
       const i0 = Math.floor(xMin / span) * step, i1 = Math.ceil(xMax / span) * step;
       const j0 = Math.floor((yMin - MIN_Y) / span) * step, j1 = Math.ceil((yMax - MIN_Y) / span) * step;
       for (let j = Math.max(0, j0); j <= j1; j += step) {
@@ -551,7 +591,7 @@
           if (x < -size * 2 || x > this.W + size * 2 || y < -size || y > this.H + size) continue;
           const thin = (1 - clamp((wy - 1700) / 800, 0, 1)) * (level > base ? 1 : fade); // richting de ruimte verdwijnen de wolken
           if (thin <= 0) continue;
-          ctx.fillStyle = `rgba(255,255,255,${(0.55 + hash(i + j * 3.3) * 0.35) * thin})`;
+          ctx.fillStyle = `rgba(${cr},${cg},${cb},${(0.55 + hash(i + j * 3.3) * 0.35) * thin})`;
           ctx.beginPath();
           ctx.ellipse(x, y, size, size * 0.4, 0, 0, Math.PI * 2);
           ctx.ellipse(x - size * 0.45, y + size * 0.05, size * 0.5, size * 0.3, 0, 0, Math.PI * 2);
@@ -665,11 +705,13 @@
     drawWaterTint() {
       const gy = this.sy(0);
       if (gy > this.H) return;
-      const s = this.cam.s, z = KH.zones.find((zz) => zz.sea);
-      const x0 = Math.max(0, this.sx(z.from));
-      if (x0 >= this.W) return;
+      const s = this.cam.s, zs = KH.zones;
       this.ctx.fillStyle = 'rgba(30,110,170,0.28)';
-      this.ctx.fillRect(x0, Math.max(0, gy + Math.max(1, 0.15 * s)), this.W - x0, this.H);
+      for (let k = 0; k < zs.length; k++) { // alleen boven de zee (voorbij het IJspaleis is weer land)
+        if (!zs[k].sea) continue;
+        const x0 = Math.max(0, this.sx(zs[k].from)), x1 = Math.min(this.W, k + 1 < zs.length ? this.sx(zs[k + 1].from) : this.W);
+        if (x1 > x0) this.ctx.fillRect(x0, Math.max(0, gy + Math.max(1, 0.15 * s)), x1 - x0, this.H);
+      }
     }
 
     drawGround() {
@@ -688,12 +730,13 @@
         // de zee wordt dieper steeds donkerder (vast in de wereld, zodat je dat ziet als je duikt), met een zandbodem
         const bed = this.sy(-C.sea.depth);
         const g = sea ? ctx.createLinearGradient(0, gy, 0, bed) : ctx.createLinearGradient(0, gy, 0, this.H);
-        const col = ice ? ['#d6f2fc', '#8fd0ea', '#1d5478'] : sea ? ['#7cc7e8', '#3f93c8', '#0c2c4e'] : key === 'oase' ? ['#f0d898', '#dcb96c', '#b08a45'] : ['#d4b65a', '#b8963f', '#8a6a2c'];
+        const col = ice ? ['#d6f2fc', '#8fd0ea', '#1d5478'] : sea ? ['#7cc7e8', '#3f93c8', '#0c2c4e'] : key === 'oase' ? ['#f0d898', '#dcb96c', '#b08a45']
+          : key === 'geiser' ? ['#7d8a62', '#4f5049', '#2c2b28'] : key === 'lava' ? ['#4a3a36', '#2c2422', '#120c0c'] : ['#d4b65a', '#b8963f', '#8a6a2c'];
         g.addColorStop(0, col[0]); g.addColorStop(sea ? 0.01 : 0.05, col[1]); g.addColorStop(1, col[2]);
         ctx.fillStyle = g;
         ctx.fillRect(X0, gy, X1 - X0, this.H - gy);
         if (sea && bed < this.H) this.drawSeabed(X0, X1, a, b, bed);
-        ctx.fillStyle = ice ? '#ffffff' : sea ? '#d8f1fb' : key === 'oase' ? '#f8e6b0' : '#e3c86e';
+        ctx.fillStyle = ice ? '#ffffff' : sea ? '#d8f1fb' : key === 'oase' ? '#f8e6b0' : key === 'geiser' ? '#8fa069' : key === 'lava' ? '#5a4842' : '#e3c86e';
         ctx.fillRect(X0, gy, X1 - X0, Math.max(2, 0.3 * s));
         if (sea) {
           // golfjes
@@ -722,6 +765,53 @@
             ctx.moveTo(x, gy); ctx.lineTo(x + h * 0.25, gy - h * 0.9);
           }
           ctx.stroke();
+        }
+        if (key === 'geiser') {
+          // warme poeltjes (helderblauw met een randje kalk) en plukjes mos
+          const sp = 70;
+          for (let i = Math.floor(a / sp); i * sp < b; i++) {
+            if (hash(i * 5 + 1) < 0.45) continue;
+            const wx = i * sp + hash(i * 3.3) * 30;
+            if (wx < zs[k].from + 20 || (k + 1 < zs.length && wx > zs[k + 1].from - 20)) continue;
+            if (KH.obstacles.some((o) => Math.abs(o.x - wx) < o.width * 0.7)) continue;
+            const w = (6 + hash(i) * 7) * s;
+            ctx.fillStyle = '#e8e2cf';
+            ctx.beginPath(); ctx.ellipse(this.sx(wx), gy + 0.4 * s, w * 1.15, Math.max(2.5, 0.95 * s), 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#3fb7c9';
+            ctx.beginPath(); ctx.ellipse(this.sx(wx), gy + 0.45 * s, w, Math.max(2, 0.7 * s), 0, 0, Math.PI * 2); ctx.fill();
+          }
+          if (s > 3) {
+            ctx.fillStyle = '#8fa069';
+            const step = 2.5;
+            for (let i = Math.floor(a / step); i <= Math.ceil(b / step); i++) {
+              if (hash(i * 1.7) < 0.6) continue;
+              const r = (0.3 + hash(i + 2) * 0.4) * s;
+              ctx.beginPath(); ctx.ellipse(this.sx(i * step), gy, r * 1.6, r, 0, Math.PI, 0); ctx.fill();
+            }
+          }
+        }
+        if (key === 'lava') {
+          // gloeiende scheuren in de zwarte grond en hier en daar een plas lava
+          const glow = 0.7 + 0.3 * Math.sin(t * 2);
+          const sp = 55;
+          for (let i = Math.floor(a / sp); i * sp < b; i++) {
+            const wx = i * sp + hash(i * 4.1) * 25;
+            if (wx < zs[k].from + 10 || (k + 1 < zs.length && wx > zs[k + 1].from - 10)) continue;
+            if (KH.obstacles.some((o) => Math.abs(o.x - wx) < o.width * 0.6)) continue;
+            if (hash(i * 2.7) < 0.4) {
+              const w = (5 + hash(i) * 9) * s;
+              ctx.fillStyle = `rgba(255,${110 + Math.round(60 * glow)},30,1)`;
+              ctx.beginPath(); ctx.ellipse(this.sx(wx), gy + 0.35 * s, w, Math.max(2, 0.6 * s), 0, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = 'rgba(255,230,120,0.7)';
+              ctx.beginPath(); ctx.ellipse(this.sx(wx) - w * 0.2, gy + 0.3 * s, w * 0.35, Math.max(1, 0.2 * s), 0, 0, Math.PI * 2); ctx.fill();
+            } else {
+              ctx.strokeStyle = `rgba(255,${90 + Math.round(60 * glow)},30,0.85)`; ctx.lineWidth = Math.max(1, 0.25 * s);
+              const x0 = this.sx(wx), d = 0.6 * s;
+              ctx.beginPath(); ctx.moveTo(x0, gy + d * 0.5);
+              for (let q = 1; q <= 4; q++) ctx.lineTo(x0 + q * 2.2 * s * (hash(i + q) < 0.5 ? 1 : 0.7), gy + d * (0.5 + q * 1.4 + (hash(i * q) - 0.5) * 1.5));
+              ctx.stroke();
+            }
+          }
         }
         if (key === 'oase') {
           // vijvertjes in het zand
@@ -754,6 +844,8 @@
         if (zone === 'oase') this.drawPalm(this.sx(wx), this.sy(0), h * 0.9 * s, hash(i) < 0.5 ? 1 : -1);
         else if (zone === 'zee') { if (hash(i * 23) < 0.6) this.drawBoat(this.sx(wx), this.sy(0), s, i); }
         else if (zone === 'ijs') { if (hash(i * 23) < 0.75) this.drawFloe(this.sx(wx), this.sy(0), s, i); }
+        else if (zone === 'geiser') this.drawGeyser(this.sx(wx), this.sy(0), s, i);
+        else if (zone === 'lava') { if (hash(i * 23) < 0.7) this.drawLavaVent(this.sx(wx), this.sy(0), s, i); }
         else this.drawAcacia(this.sx(wx), this.sy(0), h * s);
       }
     }
@@ -779,6 +871,63 @@
         ctx.fill();
       }
       if (nuts) { ctx.fillStyle = '#6b4226'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(tx + d * h * 0.03, ty + h * 0.04, h * 0.03, 0, Math.PI * 2); ctx.fill(); } }
+    }
+
+    // Geiser (geiservlakte): een kalkheuveltje met een gat. Om de paar tellen spuit er een hoge straal water uit,
+    // daarna dampt hij nog wat na.
+    drawGeyser(x, y, s, i) {
+      const ctx = this.ctx, t = performance.now() / 1000;
+      const w = (3 + hash(i * 5) * 3) * s, h = (1 + hash(i * 7) * 1.2) * s;
+      const period = 5 + hash(i * 3) * 5, ph = ((t + hash(i) * 10) % period) / period;
+      // straal: snel omhoog, even hoog, dan zakt hij weer in
+      const jet = ph < 0.35 ? Math.sin((ph / 0.35) * Math.PI) : 0;
+      const top = (14 + hash(i * 9) * 16) * s * jet;
+      if (jet > 0.02) {
+        const g = ctx.createLinearGradient(0, y - h - top, 0, y - h);
+        g.addColorStop(0, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(225,245,250,0.9)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(x - w * 0.15, y - h); ctx.lineTo(x - w * 0.35, y - h - top); ctx.lineTo(x + w * 0.35, y - h - top); ctx.lineTo(x + w * 0.15, y - h); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(x + (k - 1) * w * 0.35, y - h - top, w * 0.35 * jet, 0, Math.PI * 2); ctx.fill(); }
+      }
+      // damp die blijft hangen
+      for (let k = 0; k < 3; k++) {
+        const u = ((t * 0.25 + k / 3 + hash(i)) % 1);
+        ctx.fillStyle = `rgba(240,244,240,${0.35 * (1 - u)})`;
+        ctx.beginPath(); ctx.arc(x + Math.sin(u * 4 + k) * w * 0.4, y - h - u * 8 * s, (0.8 + u * 2.2) * s, 0, Math.PI * 2); ctx.fill();
+      }
+      // kalkheuveltje met een gat
+      ctx.fillStyle = '#d9d2bb'; ctx.strokeStyle = '#8f8670'; ctx.lineWidth = Math.max(1, 0.15 * s);
+      ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x - w * 0.5, y - h * 1.1, x - w * 0.2, y - h); ctx.lineTo(x + w * 0.2, y - h); ctx.quadraticCurveTo(x + w * 0.5, y - h * 1.1, x + w, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#3fb7c9';
+      ctx.beginPath(); ctx.ellipse(x, y - h, w * 0.2, Math.max(1, h * 0.15), 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Lavabron (lavaland): een zwart rotsje waar af en toe gloeiende lavaspetters uit springen, en wat rook
+    drawLavaVent(x, y, s, i) {
+      const ctx = this.ctx, t = performance.now() / 1000;
+      const w = (2.5 + hash(i * 5) * 3) * s, h = (2 + hash(i * 7) * 3) * s;
+      const glow = 0.7 + 0.3 * Math.sin(t * 3 + i);
+      // rook
+      for (let k = 0; k < 3; k++) {
+        const u = ((t * 0.2 + k / 3 + hash(i)) % 1);
+        ctx.fillStyle = `rgba(60,50,50,${0.35 * (1 - u)})`;
+        ctx.beginPath(); ctx.arc(x + u * 5 * s + Math.sin(u * 5 + k) * w * 0.3, y - h - u * 14 * s, (1 + u * 3) * s, 0, Math.PI * 2); ctx.fill();
+      }
+      // spetters
+      for (let k = 0; k < 4; k++) {
+        const u = ((t * 0.7 + k / 4 + hash(i * 3)) % 1), dir = hash(i * 11 + k) - 0.5;
+        const px = x + dir * 8 * s * u, py = y - h - (Math.sin(u * Math.PI) * (5 + hash(k + i) * 5)) * s;
+        ctx.fillStyle = `rgba(255,${150 + Math.round(80 * (1 - u))},40,${1 - u * 0.6})`;
+        ctx.beginPath(); ctx.arc(px, py, Math.max(1.2, 0.35 * s), 0, Math.PI * 2); ctx.fill();
+      }
+      // rotskegeltje met een gloeiende top en een lavastroompje
+      ctx.fillStyle = '#2b2322'; ctx.strokeStyle = '#120c0c'; ctx.lineWidth = Math.max(1, 0.15 * s);
+      ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x - w * 0.25, y - h); ctx.lineTo(x + w * 0.25, y - h); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = `rgba(255,${110 + Math.round(70 * glow)},30,1)`;
+      ctx.beginPath(); ctx.ellipse(x, y - h, w * 0.25, Math.max(1, 0.3 * s), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgba(255,${100 + Math.round(60 * glow)},30,0.9)`; ctx.lineWidth = Math.max(1, 0.3 * s);
+      ctx.beginPath(); ctx.moveTo(x + w * 0.1, y - h); ctx.quadraticCurveTo(x + w * 0.45, y - h * 0.5, x + w * 0.55, y); ctx.stroke();
     }
 
     // IJsschots (ijszee): een plat wit stuk ijs dat op het water dobbert, soms met een klein bergje erop
@@ -1045,6 +1194,9 @@
       if (ob.id === 'piratenschip') return this.drawPirateShip(x, gy, w, h, s, broken);
       if (ob.id === 'ijsberg') return this.drawIceberg(x, gy, w, h, s, broken);
       if (ob.id === 'ijspaleis') return this.drawIcePalace(x, gy, w, h, s, broken);
+      if (ob.id === 'basalt') return this.drawBasalt(x, gy, w, h, s, broken);
+      if (ob.id === 'trol') return this.drawTroll(x, gy, w, h, s, broken);
+      if (ob.id === 'vulkaan') return this.drawLavaVolcano(x, gy, w, h, s, broken);
       {
         if (broken) {
           ctx.fillStyle = '#8e8a83';
@@ -1450,6 +1602,229 @@
         ctx.beginPath(); ctx.moveTo(px, py - r * 2); ctx.lineTo(px + r * 0.4, py); ctx.lineTo(px, py + r * 2); ctx.lineTo(px - r * 0.4, py); ctx.closePath(); ctx.fill();
         ctx.beginPath(); ctx.moveTo(px - r * 2, py); ctx.lineTo(px, py + r * 0.4); ctx.lineTo(px + r * 2, py); ctx.lineTo(px, py - r * 0.4); ctx.closePath(); ctx.fill();
       }
+    }
+
+    // ---------- geheime obstakels achter het IJspaleis ----------
+    // Basaltorgel (geiservlakte): zeshoekige zwarte zuilen naast elkaar, als orgelpijpen (KH.basaltColumns, dezelfde
+    // maten als de bovenrand in config.js), met mos onderaan en damp ertussen. Kapot: stompjes en losse brokken.
+    drawBasalt(x, gy, w, h, s, broken) {
+      const ctx = this.ctx, t = performance.now() / 1000;
+      const lw = Math.max(1.2, w * 0.008);
+      ctx.lineJoin = 'round';
+      const cols = KH.basaltColumns;
+      if (broken) {
+        cols.forEach(([c, cw], i) => {
+          const cx = x + c * w, hw = cw * w / 2, ch = h * (0.06 + hash(i + 3) * 0.08);
+          ctx.fillStyle = '#3b3d42'; ctx.strokeStyle = '#1c1d21'; ctx.lineWidth = lw;
+          ctx.beginPath(); ctx.rect(cx - hw, gy - ch, hw * 2, ch); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#5b5e66'; ctx.beginPath(); ctx.ellipse(cx, gy - ch, hw, hw * 0.3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
+        for (let k = 0; k < 10; k++) { // omgevallen brokken
+          const bx = x + (hash(k + 81) - 0.5) * w * 1.6, bl = w * (0.08 + hash(k + 5) * 0.1), bh = w * 0.06;
+          ctx.save(); ctx.translate(bx, gy - bh * 0.5); ctx.rotate((hash(k) - 0.5) * 0.5);
+          ctx.fillStyle = k % 2 ? '#3b3d42' : '#46494f'; ctx.fillRect(-bl / 2, -bh / 2, bl, bh); ctx.strokeStyle = '#1c1d21'; ctx.lineWidth = lw; ctx.strokeRect(-bl / 2, -bh / 2, bl, bh);
+          ctx.restore();
+        }
+        return;
+      }
+      // zuilen: voorkant in drie vlakken (zeshoek van opzij), bovenop een schuin zeshoekje
+      cols.forEach(([c, cw, v], i) => {
+        const cx = x + c * w, hw = cw * w / 2, top = gy - v * h, cap = hw * 0.35;
+        const faces = [['#2c2e33', -1, -0.5], ['#45484f', -0.5, 0.5], ['#34363c', 0.5, 1]];
+        for (const [col, u0, u1] of faces) {
+          ctx.fillStyle = col; ctx.fillRect(cx + u0 * hw, top, (u1 - u0) * hw, gy - top);
+        }
+        ctx.strokeStyle = '#16171a'; ctx.lineWidth = lw;
+        ctx.strokeRect(cx - hw, top, hw * 2, gy - top);
+        ctx.beginPath(); ctx.moveTo(cx - hw * 0.5, top); ctx.lineTo(cx - hw * 0.5, gy); ctx.moveTo(cx + hw * 0.5, top); ctx.lineTo(cx + hw * 0.5, gy); ctx.stroke();
+        // dwarse breuken, zoals bij echte basaltzuilen
+        ctx.strokeStyle = 'rgba(15,15,18,0.6)';
+        ctx.beginPath();
+        for (let k = 1; k < 6; k++) { const yy = top + (gy - top) * (k / 6 + (hash(i * 7 + k) - 0.5) * 0.06); ctx.moveTo(cx - hw, yy); ctx.lineTo(cx + hw, yy + hw * 0.1); }
+        ctx.stroke();
+        // bovenkant
+        ctx.fillStyle = '#5e626b'; ctx.strokeStyle = '#16171a';
+        ctx.beginPath(); ctx.moveTo(cx - hw, top); ctx.lineTo(cx - hw * 0.5, top - cap); ctx.lineTo(cx + hw * 0.5, top - cap); ctx.lineTo(cx + hw, top); ctx.lineTo(cx + hw * 0.5, top + cap * 0.4); ctx.lineTo(cx - hw * 0.5, top + cap * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // glans
+        ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(cx - hw * 0.4, top + cap, hw * 0.25, gy - top - cap);
+      });
+      // mos onderaan
+      ctx.fillStyle = '#7d8f56';
+      for (let k = 0; k < 14; k++) {
+        const mx = x + (-0.5 + k / 13) * w, r = w * (0.03 + hash(k + 12) * 0.03);
+        ctx.beginPath(); ctx.ellipse(mx, gy, r * 1.4, r, 0, Math.PI, 0); ctx.fill();
+      }
+      // damp die tussen de zuilen opstijgt
+      for (let k = 0; k < 4; k++) {
+        const u = (t * 0.12 + k / 4) % 1, px = x + (hash(k + 30) - 0.5) * w * 0.8;
+        ctx.fillStyle = `rgba(235,240,236,${0.4 * (1 - u)})`;
+        ctx.beginPath(); ctx.arc(px + Math.sin(u * 4 + k) * w * 0.05, gy - h * (0.1 + u * 0.6), w * (0.03 + u * 0.06), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Een trol van steen: grote ronde rug als een rotsblok met mos, kop met een dikke neus naar links.
+    // (x, gy) = midden onderaan, w/h = breedte en hoogte. awake = wakker: ogen open, zwaait.
+    // Slapend volgt hij KH.trollShapes (de bovenrand in config.js).
+    drawTrollBody(x, gy, w, h, awake) {
+      const ctx = this.ctx, t = performance.now() / 1000;
+      const lw = Math.max(1.2, w * 0.008);
+      const [[bu, bv, brx, bry], [hu, hv, hrx, hry]] = KH.trollShapes;
+      const stone = '#8a8478', dark = '#625d53', moss = '#6f8a45';
+      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = '#2a2620'; ctx.lineWidth = lw;
+      const body = { x: x + bu * w, y: gy - bv * h, rx: brx * w, ry: bry * h };
+      const head = { x: x + hu * w, y: gy - hv * h, rx: hrx * w, ry: hry * h };
+      // voeten
+      ctx.fillStyle = dark;
+      for (const fx of [-0.12, 0.3]) { ctx.beginPath(); ctx.ellipse(x + fx * w, gy - h * 0.03, w * 0.1, h * 0.05, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      // lijf: een groot rotsblok met vlekken en mos
+      ctx.fillStyle = stone;
+      ctx.beginPath(); ctx.ellipse(body.x, body.y, body.rx, body.ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.beginPath(); ctx.ellipse(body.x, body.y, body.rx, body.ry, 0, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = 'rgba(40,35,30,0.2)'; ctx.beginPath(); ctx.ellipse(body.x + body.rx * 0.4, body.y + body.ry * 0.3, body.rx * 0.9, body.ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = dark;
+      for (let k = 0; k < 7; k++) { ctx.beginPath(); ctx.ellipse(body.x + (hash(k + 1) - 0.5) * body.rx * 1.5, body.y + (hash(k + 8) - 0.5) * body.ry * 1.4, body.rx * 0.08, body.ry * 0.05, 0, 0, Math.PI * 2); ctx.fill(); }
+      // mos op zijn rug, met een paar grassprietjes
+      ctx.fillStyle = moss;
+      ctx.beginPath(); ctx.ellipse(body.x + body.rx * 0.05, body.y - body.ry * 0.95, body.rx * 0.8, body.ry * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = moss; ctx.lineWidth = lw * 1.2;
+      ctx.beginPath();
+      for (let k = 0; k < 9; k++) { const gx = body.x + (k / 8 - 0.5) * body.rx * 1.2; const gtop = body.y - body.ry * Math.sqrt(Math.max(0, 1 - ((gx - body.x) / body.rx) ** 2)); ctx.moveTo(gx, gtop + 1); ctx.lineTo(gx + (hash(k) - 0.5) * w * 0.02, gtop - h * (0.03 + hash(k + 4) * 0.04)); }
+      ctx.stroke();
+      // arm: slapend ligt hij voor zijn lijf, wakker steekt hij hem omhoog en zwaait (die tekenen we na de kop)
+      const arm = (ax, ay, rot) => {
+        ctx.strokeStyle = '#2a2620'; ctx.lineWidth = lw; ctx.fillStyle = stone;
+        ctx.save(); ctx.translate(ax, ay); ctx.rotate(rot);
+        ctx.beginPath(); ctx.ellipse(w * 0.12, 0, w * 0.14, h * 0.07, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(w * 0.26, 0, h * 0.06, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      };
+      if (!awake) arm(body.x - body.rx * 0.45, body.y + body.ry * 0.05, 0.9);
+      // kop met oortje, plukje mos-haar, dikke neus en ogen
+      ctx.strokeStyle = '#2a2620'; ctx.lineWidth = lw; ctx.fillStyle = stone;
+      ctx.beginPath(); ctx.ellipse(head.x + head.rx * 0.75, head.y - head.ry * 0.2, head.rx * 0.25, head.ry * 0.3, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(head.x, head.y, head.rx, head.ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = moss;
+      ctx.beginPath(); ctx.ellipse(head.x + head.rx * 0.1, head.y - head.ry * 0.9, head.rx * 0.6, head.ry * 0.22, -0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#9b9387';
+      ctx.beginPath(); ctx.ellipse(head.x - head.rx * 0.85, head.y + head.ry * 0.15, head.rx * 0.42, head.ry * 0.33, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2a2620';
+      if (awake) {
+        for (const ex of [-0.42, 0.02]) {
+          ctx.fillStyle = '#fff8e6'; ctx.beginPath(); ctx.arc(head.x + ex * head.rx, head.y - head.ry * 0.3, head.rx * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#2a2620'; ctx.beginPath(); ctx.arc(head.x + (ex - 0.04) * head.rx, head.y - head.ry * 0.3, head.rx * 0.06, 0, Math.PI * 2); ctx.fill();
+        }
+        // grote lach
+        ctx.beginPath(); ctx.arc(head.x - head.rx * 0.35, head.y + head.ry * 0.45, head.rx * 0.25, 0.2, Math.PI - 0.2); ctx.stroke();
+        arm(body.x + body.rx * 0.1, body.y - body.ry * 0.6, -1.35 + Math.sin(t * 5) * 0.4);
+      } else {
+        // dichte oogjes
+        ctx.beginPath();
+        for (const ex of [-0.42, 0.02]) { ctx.moveTo(head.x + (ex - 0.12) * head.rx, head.y - head.ry * 0.3); ctx.quadraticCurveTo(head.x + ex * head.rx, head.y - head.ry * 0.2, head.x + (ex + 0.12) * head.rx, head.y - head.ry * 0.3); }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Slapende trol (geiservlakte): hij snurkt (zzz) en is zo groot als een heuvel. Kapot: de rotsen om hem heen
+    // liggen los en hij is wakker: hij staat op en zwaait naar Leeuwtje.
+    drawTroll(x, gy, w, h, s, broken) {
+      const ctx = this.ctx, t = performance.now() / 1000;
+      if (broken) {
+        for (let k = 0; k < 9; k++) {
+          const bx = x + (hash(k + 91) - 0.5) * w * 1.3, br = w * (0.04 + hash(k + 19) * 0.05);
+          ctx.fillStyle = k % 2 ? '#8a8478' : '#625d53';
+          ctx.beginPath(); ctx.ellipse(bx, gy - br * 0.3, br, br * 0.6, 0, Math.PI, 0); ctx.fill();
+        }
+        const hop = Math.abs(Math.sin(t * 2)) * h * 0.04;
+        this.drawTrollBody(x + Math.sin(t * 0.4) * w * 0.12, gy - hop, w * 0.5, h * 0.55, true);
+        return;
+      }
+      this.drawTrollBody(x, gy, w, h, false);
+      // zzz uit zijn neus
+      const [, [hu, hv, , hry]] = KH.trollShapes;
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.strokeStyle = 'rgba(60,60,60,0.6)'; ctx.lineWidth = Math.max(1, w * 0.004);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let k = 0; k < 3; k++) {
+        const u = (t * 0.3 + k / 3) % 1;
+        const size = Math.round(h * (0.05 + u * 0.07));
+        if (size < 6) continue;
+        ctx.globalAlpha = 1 - u;
+        ctx.font = `bold ${size}px Georgia, serif`;
+        const zx = x + (hu - 0.15 - u * 0.25) * w, zy = gy - (hv + hry + 0.05 + u * 0.35) * h;
+        ctx.strokeText('z', zx, zy); ctx.fillText('z', zx, zy);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Lavavulkaan (lavaland): een brede zwarte kegel (dezelfde bovenrand als om tegen te botsen, config.js) met
+    // een gloeiende krater, lavastromen langs de helling en rookwolken. Kapot: een lage hoop puin met lavaplassen.
+    drawLavaVolcano(x, gy, w, h, s, broken) {
+      const ctx = this.ctx, t = performance.now() / 1000;
+      const lw = Math.max(1.5, w * 0.005);
+      const ob = KH.obstacles.find((o) => o.id === 'vulkaan');
+      const glow = 0.6 + 0.4 * Math.sin(t * 2.3);
+      const lavaCol = (a) => `rgba(255,${110 + Math.round(70 * glow)},30,${a})`;
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      const puff = (px, py, r, a) => {
+        ctx.fillStyle = `rgba(70,58,58,${a})`;
+        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.arc(px + r * 0.8, py + r * 0.2, r * 0.7, 0, Math.PI * 2); ctx.arc(px - r * 0.7, py + r * 0.25, r * 0.6, 0, Math.PI * 2); ctx.fill();
+      };
+      if (broken) {
+        ctx.fillStyle = '#2b2322'; ctx.strokeStyle = '#120c0c'; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(x - w * 0.55, gy);
+        for (let k = 0; k <= 12; k++) ctx.lineTo(x - w * 0.5 + k * w / 12, gy - h * (0.06 + 0.1 * Math.sin((k / 12) * Math.PI) + hash(k + 90) * 0.05));
+        ctx.lineTo(x + w * 0.55, gy); ctx.closePath(); ctx.fill(); ctx.stroke();
+        for (let k = 0; k < 5; k++) {
+          const px = x + (hash(k + 61) - 0.5) * w * 0.8, u = (t * 0.15 + hash(k)) % 1;
+          ctx.fillStyle = lavaCol(0.95);
+          ctx.beginPath(); ctx.ellipse(px, gy - h * 0.06, w * 0.04, h * 0.012, 0, 0, Math.PI * 2); ctx.fill();
+          puff(px, gy - h * (0.12 + u * 0.2), w * 0.03, 0.5 * (1 - u));
+        }
+        return;
+      }
+      const P = ob.top.map(([u, v]) => [x + u * w, gy - v * h]);
+      // gloed boven de krater en rook
+      const halo = ctx.createRadialGradient(x, gy - h, 0, x, gy - h, w * 0.3);
+      halo.addColorStop(0, `rgba(255,160,60,${0.45 * glow})`); halo.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, gy - h, w * 0.3, 0, Math.PI * 2); ctx.fill();
+      for (let k = 0; k < 6; k++) {
+        const ph = (t * 0.1 + k / 6) % 1;
+        puff(x + Math.sin(ph * 5 + k) * w * 0.05 + ph * w * 0.18, gy - h * (1.02 + ph * 0.5), w * (0.035 + ph * 0.07), 0.7 * (1 - ph));
+      }
+      // berg
+      const g = ctx.createLinearGradient(0, gy - h, 0, gy);
+      g.addColorStop(0, '#3a2c2a'); g.addColorStop(1, '#1c1414');
+      ctx.fillStyle = g; ctx.strokeStyle = '#0c0808'; ctx.lineWidth = lw * 1.5;
+      ctx.beginPath(); P.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // schaduwkant
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.beginPath(); ctx.moveTo(P[P.length - 4][0], P[P.length - 4][1]); ctx.lineTo(x + w * 0.5, gy); ctx.lineTo(x + w * 0.12, gy); ctx.closePath(); ctx.fill();
+      // lavastromen langs de helling (kronkelend, met een feller midden)
+      const flows = [[-0.02, -0.14, -0.22], [0.03, 0.1, 0.24], [-0.04, -0.02, -0.08]];
+      for (const [u0, u1, u2] of flows) {
+        for (const [wd, a] of [[0.022, 0.95], [0.008, 1]]) {
+          ctx.strokeStyle = a === 1 ? `rgba(255,${200 + Math.round(40 * glow)},110,1)` : lavaCol(a); ctx.lineWidth = w * wd;
+          ctx.beginPath(); ctx.moveTo(x + u0 * w, gy - h * 0.92);
+          ctx.quadraticCurveTo(x + u1 * w, gy - h * 0.55, x + (u1 + u2) / 2 * w, gy - h * 0.3);
+          ctx.quadraticCurveTo(x + u2 * w, gy - h * 0.12, x + u2 * w * 1.15, gy);
+          ctx.stroke();
+        }
+      }
+      // gloeiende krater
+      ctx.fillStyle = lavaCol(1);
+      ctx.beginPath(); ctx.moveTo(P[3][0], P[3][1]); ctx.lineTo(P[4][0], P[4][1]); ctx.lineTo(P[5][0], P[5][1]); ctx.lineTo(P[6][0], P[6][1]); ctx.closePath(); ctx.fill();
+      // lavaspetters uit de krater
+      for (let k = 0; k < 6; k++) {
+        const u = (t * 0.5 + k / 6) % 1, dir = hash(k + 5) - 0.5;
+        ctx.fillStyle = `rgba(255,${160 + Math.round(70 * (1 - u))},50,${1 - u * 0.5})`;
+        ctx.beginPath(); ctx.arc(x + dir * w * 0.25 * u, gy - h * (0.95 + Math.sin(u * Math.PI) * 0.15), Math.max(1.5, w * 0.008), 0, Math.PI * 2); ctx.fill();
+      }
+      // een paar rotsrichels
+      ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = lw;
+      ctx.beginPath();
+      for (const [u, v] of [[-0.3, 0.2], [-0.18, 0.4], [0.2, 0.3], [0.3, 0.12], [-0.4, 0.08]]) { ctx.moveTo(x + u * w, gy - v * h); ctx.lineTo(x + (u + 0.06) * w, gy - (v - 0.03) * h); }
+      ctx.stroke();
     }
 
     // ---------- dingen in de lucht ----------
@@ -2247,7 +2622,9 @@
       ctx.fillStyle = '#cfe9f7'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
       const gy = cy + r * 0.62, h = r * 1.3, s = h / ob.height;
       const zone = KH.zoneAt(ob.x).key;
-      ctx.fillStyle = zone === 'ijs' ? '#8fd0ea' : zone === 'zee' ? '#3f93c8' : zone === 'oase' ? '#dcb96c' : '#b8963f';
+      ctx.fillStyle = zone === 'ijs' ? '#8fd0ea' : zone === 'zee' ? '#3f93c8' : zone === 'oase' ? '#dcb96c' : zone === 'geiser' ? '#4f5049' : zone === 'lava' ? '#2c2422' : '#b8963f';
+      if (zone === 'lava') { ctx.fillStyle = '#e89070'; ctx.fillRect(cx - r, cy - r, r * 2, gy - cy + r); ctx.fillStyle = '#2c2422'; }
+      else if (zone === 'geiser') { ctx.fillStyle = '#c9d4cc'; ctx.fillRect(cx - r, cy - r, r * 2, gy - cy + r); ctx.fillStyle = '#4f5049'; }
       ctx.fillRect(cx - r, gy, r * 2, r);
       if (ob.id === 'baobab') this.drawBaobab(cx, gy, h * 0.62, h, s, false);
       else if (ob.id === 'termiet') this.drawTermite(cx, gy, h * 0.62, h, s, false);
@@ -2256,6 +2633,9 @@
       else if (ob.id === 'piratenschip') this.drawPirateShip(cx, gy, h * 1.2, h * 0.9, s, false);
       else if (ob.id === 'ijsberg') this.drawIceberg(cx, gy, h * 1.1, h * 0.85, s, false);
       else if (ob.id === 'ijspaleis') this.drawIcePalace(cx, gy, h * 0.95, h * 0.9, s, false);
+      else if (ob.id === 'basalt') this.drawBasalt(cx, gy, h * 0.62, h, s, false);
+      else if (ob.id === 'trol') this.drawTroll(cx, gy, h * 1.2, h * 0.95, s, false);
+      else if (ob.id === 'vulkaan') this.drawLavaVolcano(cx, gy, h * 1.4, h * 0.8, s, false);
       else {
         // rotsmuur: gestapelde blokken
         const w = h * 1.05, rows = 4, rh = h / rows;
@@ -2339,7 +2719,7 @@
     drawMedalToasts(f, top) {
       const ctx = this.ctx;
       const STAY = 4;
-      const FACE = { brons: ['#f0b27a', '#b8743a', '#8a5220'], zilver: ['#ffffff', '#c2c8cf', '#8d949c'], goud: ['#fff1a6', '#f2c53d', '#b8860b'] };
+      const FACE = { brons: ['#f0b27a', '#b8743a', '#8a5220'], zilver: ['#ffffff', '#c2c8cf', '#8d949c'], goud: ['#fff1a6', '#f2c53d', '#b8860b'], platina: ['#ffffff', '#bfe8f2', '#7a93b8'] };
       let y = top;
       for (const t of f.medalToasts) {
         const age = f.time - t.time;
@@ -2437,7 +2817,8 @@
       // één regeltje per lading: je gewone lading, en wat er in de extra vakjes van de Zwarte Markt zit
       const rows = [];
       const pl = f.payload;
-      const label = (it, left) => `${KH.sectionOf('payload', it).icon} ${it.name}: ${it.kind === 'charm' ? KH.t('werkt vanzelf') : `${left}× ${it.kind === 'boom' ? KH.t('(bij botsing)') : '(Shift)'}`}`;
+      // op = duidelijk 'op' (niet '0× (bij botsing)': dan leek het of je je springladingen nog had)
+      const label = (it, left) => `${KH.sectionOf('payload', it).icon} ${it.name}: ${it.kind === 'charm' ? KH.t('werkt vanzelf') : left === 0 ? KH.t('op') : `${left}× ${it.kind === 'boom' ? KH.t('(bij botsing)') : '(Shift)'}`}`;
       if (pl.kind === 'drop' || pl.kind === 'trick' || pl.kind === 'boom') rows.push({ text: label(pl, f.payloadLeft), on: f.payloadLeft > 0 });
       if (f.extraCharm) rows.push({ text: label(f.extraCharm), on: true });
       if (f.extraBoom) rows.push({ text: label(f.extraBoom, f.extraBoomLeft), on: f.extraBoomLeft > 0 });
@@ -2452,7 +2833,9 @@
         ctx.textBaseline = 'alphabetic';
         hudY += 36;
       }
-      hudY = pad;
+      // Rechtsboven staan de knoppen voor geluid en muziek (42 px breed en hoog, 10 px van de rand en 8 px ertussen):
+      // de recordmelding staat links ernaast, op dezelfde hoogte; nieuwe medailles komen onder de knoppen.
+      const btnLeft = this.W - 10 - 42 - 8 - 42;
 
       // Spiekbril: hoe ver nog tot je afstandsrecord
       const rec = f.save.records.distance;
@@ -2462,10 +2845,11 @@
         ctx.font = 'bold 14px system-ui, sans-serif';
         const w = ctx.measureText(t).width + 26;
         ctx.fillStyle = left > 0 ? 'rgba(40,25,10,0.55)' : 'rgba(150,100,0,0.75)';
-        ctx.beginPath(); ctx.roundRect(this.W - pad - w, hudY, w, 30, 12); ctx.fill();
+        const rx = btnLeft - 10 - w, ry = 10 + 21 - 15; // midden op de hoogte van de knoppen
+        ctx.beginPath(); ctx.roundRect(rx, ry, w, 30, 12); ctx.fill();
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = left > 0 ? '#fff' : '#fff3c0';
-        ctx.fillText(t, this.W - pad - w / 2, hudY + 15);
+        ctx.fillText(t, rx + w / 2, ry + 15);
         ctx.textBaseline = 'alphabetic';
       }
 
@@ -2476,7 +2860,15 @@
       const hit = this.barObstacle(f);
       if (hit) this.drawObstacleBar(f, hit);
 
-      this.drawMedalToasts(f, hudY + 40);
+      this.drawMedalToasts(f, 56);
+
+      // versienummer: klein rechtsonder (net als op het titelscherm en in de werkplaats), links naast de meters
+      ctx.save();
+      ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+      ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.fillText('v' + KH.version, this.W - this.gaugeLayout(f).panelW - 14 - 8, this.H - 16);
+      ctx.restore();
 
       // Berichten
       ctx.textAlign = 'center';
