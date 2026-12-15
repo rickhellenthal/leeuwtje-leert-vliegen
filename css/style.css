@@ -735,7 +735,7 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .postit {
   position: absolute; left: 4vw; bottom: 6vh; width: 190px; min-height: 150px; padding: 34px 20px 20px;
   background: linear-gradient(170deg, #fff59a 0%, #fbe96e 70%, #f2d955 100%);
-  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 22px; line-height: 1.35; color: #2e5aa8;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 22px; line-height: 1.35; color: #1f1a15;
   transform: rotate(-6deg); transform-origin: 50% 0;
   box-shadow: 2px 10px 14px rgba(0,0,0,0.28), inset 0 -12px 18px rgba(200,160,0,0.12);
   border-bottom-right-radius: 40px 8px; /* hoekje krult een beetje op */
@@ -1575,3 +1575,91 @@ body:not(.pad-payload) #touch-pad .tp-btn[data-code="KeyE"] { display: none; }
 }
 #version.hidden { display: none; }
 body:has(#market:not(.hidden)) #version { display: none; } /* niet over de Zwarte Markt heen */
+
+/* ---------- ranglijst: klembord met de records van iedereen (js/leaderboard.js) ---------- */
+#ranking { background: rgba(10,6,2,0.5); }
+#ranking.thrown { animation: dim-table 0.35s ease-out both; }
+#ranking.thrown .clipboard { animation: throw-book 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+#ranking.closing { animation: undim-table 0.36s ease-in both; }
+#ranking.closing .clipboard { animation: toss-book 0.36s cubic-bezier(0.5, 0, 0.8, 0.4) both; }
+.rank-board { width: min(640px, calc(100vw - 80px)); }
+.rank-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0 12px; }
+.rank-tab, .rank-tab:hover:not(:disabled), .rank-tab:active:not(:disabled) {
+  padding: 4px 12px; font-size: 16px; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; color: #2e261e;
+  background: transparent; border: 2px solid #3e3328; border-radius: 255px 10px 225px 10px / 10px 225px 10px 255px;
+  box-shadow: none; transform: none;
+}
+.rank-tab:hover:not(:disabled) { background: rgba(140,200,225,0.35); }
+.rank-tab.on, .rank-tab.on:hover:not(:disabled) { background: rgba(245,161,66,0.45); font-weight: bold; }
+.rank-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.rank-table td { padding: 3px 6px; height: 28px; white-space: nowrap; }
+.rank-table td:first-child { width: 34px; text-align: center; font-weight: bold; }
+.rank-table td:nth-child(2) { width: 100%; white-space: normal; overflow-wrap: anywhere; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
+.rank-table td:nth-child(3) { text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; }
+.rank-table td:nth-child(4), .rank-table td:nth-child(5) { color: #7a6a58; font-size: 12px; }
+.rank-table tr.mine td { background: rgba(124,196,67,0.3); }
+.rank-status { text-align: center; color: #6a5a48; margin: 10px 0; min-height: 1em; }
+.rank-join { border-top: 2px dashed rgba(62,51,40,0.35); margin-top: 10px; padding-top: 10px; font-size: 14px; color: #4a3c2e; }
+.rank-join p { margin: 0 0 8px; }
+.rank-form { display: flex; gap: 8px; }
+.rank-form input { flex: 1; font-size: 17px; padding: 6px 10px; border: 2px solid #3e3328; border-radius: 6px; background: #fffdf6; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
+.rank-form button { font-size: 17px; padding: 6px 16px; }
+#btn-ranking.hidden, .title-rank.hidden { display: none; }
+
+/* titelscherm: ranglijst op een eigen papiertje, schuin onder het titelpapier vandaan (rechts) */
+.title-wrap { position: relative; }
+.title-wrap .title-panel { z-index: 1; }
+.title-rank, .title-rank:hover:not(:disabled), .title-rank:active:not(:disabled) {
+  /* begint 40px onder het titelpapier en is zo breed als de tekst (Engels 'Leaderboard' is langer) */
+  position: absolute; z-index: 0; left: calc(100% - 40px); top: 54%; width: auto; white-space: nowrap; padding: 22px 26px 24px 64px; text-align: left;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 24px; font-weight: bold; color: #2e261e;
+  border: 0; border-radius: 3px; box-shadow: 0 2px 0 #e4dccb, 0 10px 22px rgba(0,0,0,0.4);
+  transform: rotate(8deg); transform-origin: 0 50%; transition: transform 0.18s ease-out;
+}
+.title-rank span { font-size: 22px; }
+.title-rank:hover:not(:disabled) { transform: rotate(6deg) translateX(10px); }
+.title-rank:active:not(:disabled) { transform: rotate(6deg) translateX(6px); }
+/* smal scherm: geen plek rechts, dan steekt hij onderaan uit */
+@media (max-width: 1060px) {
+  .title-rank, .title-rank:hover:not(:disabled), .title-rank:active:not(:disabled) {
+    left: auto; right: 24px; top: auto; bottom: -50px; width: auto; padding: 30px 22px 10px 60px; font-size: 20px; transform: rotate(-3deg); transform-origin: 50% 0;
+  }
+  .title-rank:hover:not(:disabled) { transform: rotate(-3deg) translateY(6px); }
+}
+
+/* titelscherm: achtergrond uit het beginfilmpje */
+#title-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rank-table tr.suspect td { opacity: 0.6; }
+.rank-flag { display: inline-block; margin-left: 8px; padding: 0 6px; font-family: system-ui, 'Segoe UI', sans-serif; font-size: 11px; color: #fff; background: #c22a1c; border-radius: 4px; vertical-align: 2px; cursor: help; }
+
+/* ranglijst: plakbriefje op het vliegplan, status op de spelkaartjes, stopknop */
+.plan-postit { left: auto; right: 4vw; bottom: auto; top: 8vh; width: 210px; min-height: 0; font-size: 19px; transform: rotate(4deg); }
+@media (max-width: 1000px), (max-height: 700px) { .plan-postit { top: auto; bottom: 2vh; width: 170px; font-size: 15px; } }
+/* één regel; een lange naam wordt afgekapt met … (onderaan staan 'opgeslagen …' en 'wissen', dus geen overlap) */
+.save-slot .slot-board { font-size: 12px; color: #7a6a58; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.save-slot .slot-board.on { color: #2d6a1a; }
+.rank-leave, .rank-leave:hover:not(:disabled), .rank-leave:active:not(:disabled) {
+  margin-top: 2px; padding: 0; font-size: 13px; font-family: inherit; background: transparent; color: #8a7a66;
+  border: 0; box-shadow: none; transform: none; text-decoration: underline;
+}
+.rank-leave:hover:not(:disabled) { color: #c22a1c; }
+
+/* ranglijst: je eigen naam in de uitleg */
+.rank-me { color: #c2611c; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 16px; }
+/* briefje op het vliegplan: kruisje, en de vraag of hij weg mag */
+.plan-postit p { margin: 0; }
+.plan-postit .pb-confirm { display: none; }
+.plan-postit.asking .pb-ask { display: none; }
+.plan-postit.asking .pb-confirm { display: block; }
+.postit-x, .postit-x:hover:not(:disabled), .postit-x:active:not(:disabled) {
+  position: absolute; top: 0; right: 2px; width: 30px; height: 26px; padding: 0; font-size: 16px; line-height: 1;
+  background: transparent; color: #6a5a2a; border: 0; box-shadow: none; transform: none;
+}
+.postit-x:hover:not(:disabled) { color: #c22a1c; }
+.plan-postit.asking .postit-x { visibility: hidden; }
+.pb-btn, .pb-btn:hover:not(:disabled), .pb-btn:active:not(:disabled) {
+  display: block; width: 100%; margin-top: 8px; padding: 4px 8px; font: inherit; font-size: 0.85em; color: #1f1a15;
+  background: rgba(255,255,255,0.45); border: 2px solid #1f1a15; border-radius: 255px 10px 225px 10px / 10px 225px 10px 255px;
+  box-shadow: none; transform: none;
+}
+.pb-btn:hover:not(:disabled) { background: rgba(255,255,255,0.8); }

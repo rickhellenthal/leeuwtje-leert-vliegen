@@ -15,6 +15,9 @@
 
   <!-- Titelscherm -->
   <div id="title" class="overlay">
+    <!-- achtergrond: Leeuwtje op de rots, zoals in het beginfilmpje (js/intro.js) -->
+    <canvas id="title-bg" aria-hidden="true"></canvas>
+    <div class="title-wrap">
     <div class="title-panel paper">
       <h1 class="hand">Leeuwtje leert vliegen</h1>
       <p class="story">
@@ -24,6 +27,9 @@
       <h2 class="hand slots-title">Kies je spel</h2>
       <div class="save-slots" id="save-slots"></div>
       <p class="help"><b>← →</b> kantelen · <b>spatie</b> raket · <b>Shift</b> lading</p>
+    </div>
+    <!-- eigen papiertje dat rechts schuin onder het titelpapier uitsteekt -->
+    <button class="title-rank paper hidden" id="btn-ranking-title"><span>🏆</span> Ranglijst</button>
     </div>
   <div class="postit hand">Een spelletje speciaal voor Finn!</div>
   </div>
@@ -68,6 +74,7 @@
         <button id="btn-launch" class="menu-item launch">Klaar?</button>
         <button id="btn-milestones" class="menu-item"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 35 Q20 27 36 35"/><path d="M14 32V5"/><path d="M14 6 L31 11 L14 17"/></svg>Mijlpalen</button>
         <button id="btn-medals" class="menu-item"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 3 L17 16 M28 3 L23 16"/><circle cx="20" cy="26" r="10"/><path d="M20 20.5 l1.8 3.6 4 .6 -2.9 2.8 .7 4 -3.6 -1.9 -3.6 1.9 .7 -4 -2.9 -2.8 4 -.6z"/></svg>Medailles</button>
+        <button id="btn-ranking" class="menu-item hidden"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 35H36"/><path d="M15 35V14H25V35"/><path d="M5 35V22H15M25 35V26H35V35"/><path d="M20 4 l1.5 3 3.3.5 -2.4 2.3 .6 3.3 -3 -1.6 -3 1.6 .6 -3.3 -2.4 -2.3 3.3 -.5z"/></svg>Ranglijst</button>
         <button id="btn-market" class="menu-item market"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M24 4 A15 15 0 1 0 36 26 A12 12 0 1 1 24 4Z"/><path d="M31 6 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1z"/></svg>Zwarte markt</button>
         <button id="btn-menu" class="menu-item minor"><svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 19 L20 6 L35 19"/><path d="M9 16V34H31V16"/><path d="M17 34V25H23V34"/></svg>Naar het hoofdmenu</button>
       </nav>
@@ -118,6 +125,21 @@
       </div>
       <p class="medal-foot">Medailles leveren maanmunten op. Wat je daarmee kunt? Vraag het maar eens op de <b>Zwarte markt</b>…</p>
       <button class="board-close" id="medals-close" title="Terug (Esc)">Terug</button>
+    </div>
+  </div>
+
+  <!-- Ranglijst: de records van iedereen (js/leaderboard.js), ook op een klembord -->
+  <div id="ranking" class="overlay hidden">
+    <div class="clipboard rank-board">
+      <div class="clip"></div>
+      <div class="board-paper paper">
+        <h2 class="hand">Ranglijst</h2>
+        <div class="rank-tabs" id="rank-tabs"></div>
+        <table class="rank-table"><tbody id="rank-list"></tbody></table>
+        <p class="rank-status" id="rank-status"></p>
+        <div class="rank-join" id="rank-join"></div>
+      </div>
+      <button class="board-close" id="rank-close" title="Terug (Esc)">Terug</button>
     </div>
   </div>
 
@@ -201,6 +223,16 @@
     <!-- naast het briefje, zonder het opzij te schuiven -->
     <button class="plan-go hand" id="plan-go">Vliegen! <small>(spatie)</small></button>
     </div>
+    <!-- doet dit spel nog niet mee met de ranglijst? een plakbriefje (js/ui.js renderPlan) -->
+    <div class="postit plan-postit hidden" id="plan-board-note">
+      <button class="postit-x" id="plan-board-x" title="Weghalen" aria-label="Weghalen">✕</button>
+      <p class="pb-ask">Wil je meedoen met de ranglijsten? Stel het in in de werkplaats.</p>
+      <div class="pb-confirm">
+        <p>Wil je dit briefje niet meer zien?</p>
+        <button class="pb-btn" id="plan-board-yes">Ja, weg ermee</button>
+        <button class="pb-btn" id="plan-board-no">Nee, laat hangen</button>
+      </div>
+    </div>
   </div>
 
   <!-- Pauze (Esc tijdens het vliegen) -->
@@ -242,7 +274,7 @@
 
   <script>
     // in deze volgorde laden, elk met een nieuw versienummer (zie boven)
-    for (const f of ['config', 'lang-en-config', 'lang-en', 'lang-en-ui', 'lang', 'save', 'input', 'flight', 'lion', 'lion-sketch', 'gear-ink', 'moon-gear', 'lion-sketch2', 'gauge-themes', 'draw', 'extras', 'ui', 'intro', 'ending', 'moonfilm', 'music', 'sfx', 'touch', 'main']) {
+    for (const f of ['config', 'lang-en-config', 'lang-en', 'lang-en-ui', 'lang', 'save', 'input', 'flight', 'lion', 'lion-sketch', 'gear-ink', 'moon-gear', 'lion-sketch2', 'gauge-themes', 'draw', 'extras', 'ui', 'intro', 'ending', 'moonfilm', 'leaderboard', 'music', 'sfx', 'touch', 'main']) {
       document.write('<script src="js/' + f + '.js?v=' + KH_V + '"><\/script>');
     }
   </script>

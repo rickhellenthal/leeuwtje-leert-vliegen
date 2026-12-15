@@ -34,6 +34,8 @@ KH.newSave = function () {
     animals: {},         // soort dier → dag waarop het je voor het eerst hielp
     ending: null,        // dag waarop je het eindfilmpje zag (null = nog niet)
     films: {},           // welke filmpjes je al zag: ijspaleis / maan → dag
+    board: null,         // ranglijst (js/leaderboard.js): null = doet niet mee, anders { id, name, sent, queue }
+    boardNoteHidden: false, // briefje "wil je meedoen met de ranglijsten?" op het vliegplan weggeklikt
   };
 };
 

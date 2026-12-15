@@ -8,12 +8,15 @@
   let save = KH.newSave(); // tot je een spel kiest: alleen voor de schans op de achtergrond
   // Automatisch opslaan na elke aankoop en elke vlucht
   const autoSave = () => { if (slot) KH.storeSave(save, slot); };
+  // Ranglijst (js/leaderboard.js): na het versturen opslaan, maar alleen als dit spel nog open is
+  const boardPersist = (s) => () => { if (s === save && slot) autoSave(); };
 
   function openSlot(n) {
     const isNew = !KH.slotExists(n);
     slot = n;
     save = KH.loadSave(n);
     autoSave(); // nieuw spel: meteen een plekje reserveren
+    KH.board.sync(save, boardPersist(save)); // records die vorige keer niet verstuurd konden worden
     // Nieuw spel: eerst het filmpje van Leeuwtje op de rots (index.html?intro=0 slaat het over)
     if (isNew && new URLSearchParams(location.search).get('intro') !== '0') playIntro();
     else goShop();
@@ -72,6 +75,8 @@
   };
 
   KH.ui.setHandlers({
+    // het briefje "wil je meedoen met de ranglijsten?" op het vliegplan voorgoed weghalen (voor dit spel)
+    hideBoardNote() { save.boardNoteHidden = true; autoSave(); },
     // Meerdere stappen tegelijk: van het huidige niveau tot 'toLevel'.
     buyMeter(key, toLevel) {
       const m = KH.meters[key];
@@ -281,9 +286,12 @@
     }
     // net voor het eerst op de maan: vanaf nu staan de maanspullen in de catalogus
     if (newMedals.some((m) => m.id === 'maan')) newRecords.push(KH.t('🌙 Geheim ontdekt: in elke catalogus staan nu maanspullen!'));
+    // nieuwe records klaarzetten voor de ranglijst (als dit spel meedoet), met de gegevens van deze vlucht erbij
+    KH.board.note(save, KH.version, KH.board.flightData(flight, res));
     KH.ui.renderResults(res, save, newRecords, newMedals);
     save.day++;
     autoSave();
+    KH.board.sync(save, boardPersist(save));
     sfx('papierIn'); // het uitslagbriefje schuift in beeld
     KH.ui.show('results');
   }
@@ -304,6 +312,12 @@
     resultsNext();
   });
   document.getElementById('btn-menu').onclick = goMenu;
+  // Ranglijst: vanaf het titelscherm alleen kijken, in de werkplaats ook meedoen
+  if (KH.board.enabled) {
+    for (const id of ['btn-ranking', 'btn-ranking-title']) document.getElementById(id).classList.remove('hidden');
+    document.getElementById('btn-ranking').onclick = () => KH.board.open(save, boardPersist(save));
+    document.getElementById('btn-ranking-title').onclick = () => KH.board.open(null);
+  }
   window.addEventListener('keydown', (e) => {
     if (state === 'intro' || state === 'ending') return; // de intro en het eindfilmpje luisteren zelf naar toetsen
     if (state === 'flight' && e.code === 'Escape') { e.preventDefault(); pause(); return; }
@@ -319,11 +333,15 @@
       else if (e.code === 'Escape') backToShop();
       return;
     }
-    const popup = KH.ui.boardOpen || KH.ui.medalsOpen || KH.ui.marketOpen || KH.ui.catalogOpen;
+    const popup = KH.ui.boardOpen || KH.ui.medalsOpen || KH.ui.marketOpen || KH.ui.catalogOpen || KH.board.isOpen;
     // Spatie in de werkplaats = "Klaar?" (naar het vliegplan), maar niet als er nog iets open ligt
     if (state === 'shop' && e.code === 'Space') {
       e.preventDefault();
       if (!popup && !e.repeat && !keysLocked()) openPlan();
+      return;
+    }
+    if (KH.board.isOpen) {
+      if (e.code === 'Escape') KH.board.close();
       return;
     }
     if (KH.ui.boardOpen) {

@@ -4,6 +4,18 @@ Wat er per versie veranderd is. Het versienummer staat in `js/config.js` (`KH.ve
 op het titelscherm en in de werkplaats. Nieuwe dingen: 2.3 → 2.4. Alleen reparaties: 2.3.0 → 2.3.1.
 Oudere versies (1 t/m 2.1) staan uitgebreid in [VOORTGANG.md](VOORTGANG.md).
 
+## 2.7.0 — 2026-12-15
+- Ranglijst met de records van iedereen (verst, hoogst, snelst, langst in de lucht), met de versie waarmee elk
+  record gehaald is. Meedoen is vrijwillig: kies in de werkplaats een naam, dan gaan je records vanzelf mee.
+  Records van vóór het meedoen staan erop als "≤ versie". De gegevens staan in Supabase (zie supabase/ranglijst.sql)
+- Bij elk record gaan de gegevens van de vlucht mee. Kan het niet (verder of hoger dan topsnelheid × tijd, of het
+  record past niet bij de vlucht), dan staat er "mogelijk valsgespeeld" bij
+- Stoppen met meedoen kan ook: je records gaan dan echt van de ranglijst af. Op elk spelkaartje zie je of dat spel
+  meedoet, en op het vliegplan hangt een briefje zolang je nog niet meedoet (met een kruisje haal je het weg)
+- Titelscherm: Leeuwtje op de rots uit het beginfilmpje als achtergrond, en de ranglijst op een eigen papiertje
+  dat rechts onder het titelpapier uitsteekt
+- Tekst op de plakbriefjes is zwart
+
 ## 2.6.0 — 2026-12-15
 - Minder dieren op de ijszee, en voorbij het IJspaleis steeds minder: je kon daar van dier naar dier eeuwig
   blijven vliegen

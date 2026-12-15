@@ -380,6 +380,7 @@
       // versienummer rechtsonder: alleen op het titelscherm en in de werkplaats
       $('version').textContent = 'v' + KH.version;
       $('version').classList.toggle('hidden', name !== 'title' && name !== 'shop');
+      if (KH.board && KH.board.isOpen) KH.board.close();
       if (name !== 'shop') {
         this.closeCatalog();
         if (boardState.open) this.closeBoard();
@@ -570,8 +571,12 @@
             <span>🪙 ${fmt(sv.money)}</span>
             <span>🏆 ${KH.t('{afstand} m ver', { afstand: fmt(Math.floor(sv.records.distance)) })}</span>
             <span>🏅 ${done === 1 ? KH.t('{n} mijlpaal', { n: done }) : KH.t('{n} mijlpalen', { n: done })}</span>
+            ${KH.board && KH.board.enabled ? `<span class="slot-board${sv.board ? ' on' : ''}"></span>` : ''}
             <small>${when ? KH.t('opgeslagen {datum}', { datum: when }) : ''}</small>
             <button class="slot-delete" title="${KH.t('Dit spel wissen')}">${KH.t('wissen')}</button>`;
+          // ranglijst: doet dit spel mee, en onder welke naam (textContent: de naam is door de speler getypt)
+          const sb = card.querySelector('.slot-board');
+          if (sb) sb.textContent = sv.board ? KH.t('📋 ranglijst: {naam}', { naam: sv.board.name }) : KH.t('📋 niet op de ranglijst');
           card.querySelector('.slot-delete').onclick = (e) => {
             e.stopPropagation();
             if (!confirm(KH.t('Spel {n} (dag {dag}) helemaal wissen? Dit kan niet ongedaan worden.', { n, dag: sv.day }))) return;
@@ -1036,6 +1041,11 @@
       combo.hidden = !k;
       combo.innerHTML = k ? KH.t('✨ Combo: <b>{naam}</b>! {raket} en {vlieger} passen bij elkaar: {n}% extra duw en een eigen spoor.',
         { naam: k.name, raket: KH.item('rocket', k.rocket).name, vlieger: KH.item('wings', k.wings).name, n: Math.round(KH.comboBoost * 100) }) : '';
+      // ranglijst (js/leaderboard.js): plakbriefje als dit spel nog niet meedoet
+      // (met het kruisje kun je hem voorgoed weghalen: save.boardNoteHidden)
+      const note = $('plan-board-note');
+      note.classList.toggle('hidden', !(KH.board && KH.board.enabled) || !!save.board || !!save.boardNoteHidden);
+      note.classList.remove('asking');
     },
 
     // ---------- catalogus: één soort, vier items per opengeslagen boek ----------
@@ -1410,6 +1420,10 @@
     get resultsDone() { return this._resDone !== false; },
   };
 
+  // ranglijst-briefje op het vliegplan: kruisje → "niet meer zien?" → ja (voorgoed weg) of nee (blijft hangen)
+  $('plan-board-x').onclick = () => $('plan-board-note').classList.add('asking');
+  $('plan-board-no').onclick = () => $('plan-board-note').classList.remove('asking');
+  $('plan-board-yes').onclick = () => { $('plan-board-note').classList.add('hidden'); handlers.hideBoardNote(); };
   $('cat-close').onclick = () => KH.ui.closeCatalog();
   $('btn-milestones').onclick = () => KH.ui.openBoard();
   $('board-close').onclick = () => KH.ui.closeBoard();

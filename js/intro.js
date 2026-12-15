@@ -50,7 +50,8 @@
   function clouds(ctx, t) {
     ctx.fillStyle = 'rgba(255,250,235,0.75)';
     for (const [x0, y, s] of [[260, 150, 1], [900, 110, 1.3], [1420, 210, 0.9]]) {
-      const x = x0 + t * 6 * s;
+      // drijven langzaam naar rechts; op het titelscherm (dat lang open kan staan) komen ze links weer binnen
+      const x = ((x0 + t * 6 * s + 300) % (VW + 700)) - 300;
       for (const [dx, dy, r] of [[0, 0, 34], [38, -14, 40], [80, 2, 30], [40, 10, 34]]) {
         ctx.beginPath(); ctx.ellipse(x + dx * s, y + dy * s, r * s * 1.3, r * s * 0.7, 0, 0, Math.PI * 2); ctx.fill();
       }
@@ -213,8 +214,19 @@
     return c;
   }
 
-  function drawScene(ctx, W, H, t) {
-    const cam = camera(t);
+  // Titelscherm: Leeuwtje op de rotsrand met zijn vliegbril al op (still = true). De camera schuift zo dat hij
+  // links naast het titelpapier staat (midden in de vrije ruimte links), niet erachter.
+  const TITLE_H = 680;      // decor-pixels in de hoogte
+  const TITLE_PAPER = 780;  // breedte van het titelpapier op het scherm (± .title-panel)
+  function titleShot(W, H) {
+    const s = Math.max(H / TITLE_H, W / (TITLE_H * VW / VH));
+    const target = Math.max(150, (W - TITLE_PAPER) / 4);        // waar Leeuwtje op het scherm moet staan (x)
+    const cx = Math.min(1000, Math.max(560, LEDGE.x + 40 - (target - W / 2) / s)); // binnen het decor blijven
+    return { cx, cy: 432, h: TITLE_H };
+  }
+
+  function drawScene(ctx, W, H, t, still = false) {
+    const cam = still ? titleShot(W, H) : camera(t);
     // altijd het hele scherm vullen: past de breedte niet, dan bepaalt de breedte de schaal
     const s = Math.max(H / cam.h, W / (cam.h * VW / VH));
     ctx.save();
@@ -232,11 +244,11 @@
     acacia(ctx, t, 1530, HORIZON + 20, 0.7, 23);
     birds(ctx, t);
     rock(ctx, t);
-    lion(ctx, t, phase(t, T.goggles));
-    paper(ctx, t, (t - T.paper[0]) / (T.paper[1] - T.paper[0]));
+    lion(ctx, t, still ? 1 : phase(t, T.goggles));
+    if (!still) paper(ctx, t, (t - T.paper[0]) / (T.paper[1] - T.paper[0]));
     ctx.restore();
     // zwart → beeld aan het begin
-    if (t < T.fadeIn) { ctx.fillStyle = `rgba(0,0,0,${1 - ease(t / T.fadeIn)})`; ctx.fillRect(0, 0, W, H); }
+    if (!still && t < T.fadeIn) { ctx.fillStyle = `rgba(0,0,0,${1 - ease(t / T.fadeIn)})`; ctx.fillRect(0, 0, W, H); }
   }
 
   // ---------- afspelen ----------
@@ -310,6 +322,33 @@
     }
     requestAnimationFrame(frame);
   }
+
+  // Achtergrond van het titelscherm: hetzelfde decor, rustig bewegend (wolken, gras, ademhalen).
+  // Tekent alleen als het titelscherm open is, en hooguit 30 keer per seconde.
+  function titleBackdrop() {
+    const canvas = document.getElementById('title-bg');
+    const title = document.getElementById('title');
+    if (!canvas || !title) return;
+    const ctx = canvas.getContext('2d');
+    const t0 = performance.now();
+    let last = 0;
+    function frame(now) {
+      requestAnimationFrame(frame);
+      if (title.classList.contains('hidden') || now - last < 1000 / 30) return;
+      last = now;
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawScene(ctx, w, h, (now - t0) / 1000 + 5, true);
+    }
+    requestAnimationFrame(frame);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', titleBackdrop);
+  else titleBackdrop();
 
   // het decor deelt hij met het eindfilmpje (js/ending.js)
   const decor = { sky, clouds, farHills, plain, acacia, giraffe, birds, rock, VW, VH, HORIZON, LEDGE, LION_K, ease };
