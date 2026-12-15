@@ -47,6 +47,8 @@ KH.deleteSlot = (slot) => { try { localStorage.removeItem(KH.slotKey(slot)); } c
 
 // Spullen die uit de winkel zijn gehaald: wie ze had, krijgt zijn geld terug.
 KH.retiredItems = { payload: { kompas: 3500 } }; // Windkompas: te sterk (gratis afstand bij elke lange zweefvlucht)
+// Niveaus van de Zwarte Markt die er niet meer zijn (prijs in maanmunten van niveau 4, 5, …): wie ze had, krijgt ze terug.
+KH.retiredBonusLevels = { tank: [400, 600, 800] }; // Geheime tank ging per ongeluk tot niveau 6, nu weer tot 3
 
 // Oude id → nieuwe id (de geheime obstakels achter het IJspaleis en hun medailles kregen een ander uiterlijk)
 KH.renamedObstacles = { sneeuwpop: 'basalt', mammoet: 'trol', ijsvulkaan: 'vulkaan' };
@@ -103,6 +105,13 @@ KH.loadSave = function (slot = 1) {
         data.money = (data.money || 0) + refund;
         if (data.equipped && data.equipped[cat] === id) data.equipped[cat] = fresh.equipped[cat];
       }
+    }
+    for (const [id, prices] of Object.entries(KH.retiredBonusLevels)) {
+      const b = KH.bonusShop.find((x) => x.id === id);
+      const lvl = data.bonus && data.bonus[id];
+      if (!b || !lvl || lvl <= b.cost.length) continue;
+      data.moon = (data.moon || 0) + prices.slice(0, lvl - b.cost.length).reduce((a, c) => a + c, 0);
+      data.bonus[id] = b.cost.length;
     }
     return {
       ...fresh, ...data,

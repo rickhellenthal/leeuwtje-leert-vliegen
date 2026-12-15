@@ -3,6 +3,9 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.8.2 — 2026-12-15
+- **Fixed:** if you bought the Secret tank past level 3, you get those moon coins back
+
 ## 2.8.1 — 2026-12-15
 - **Fixed:** the Secret tank goes up to level 3 again (+15% fuel), not further
 
