@@ -145,7 +145,8 @@
   // volume per geluidje, zodat beloningen (muntjes, fanfare) net zo goed te horen zijn als klappen
   const GAIN = {
     klik: 0.65, munt: 1.1, vogels: 2.2, ballon: 1.4, medaille: 2.4, plek: 2.2, regel: 2, tel: 1.3, fanfare: 2, // muntjes (munt, tel): wat zachter
-    maan: 1.8, raketAan: 1.8, turbo: 1.6, lanceer: 1.5, go: 1.8, windstoot: 1.6, los: 1.5, aantrekken: 1.4, uittrekken: 1.4,
+    maan: 1.8, raketAan: 1.1, turbo: 1, // raket aan: was 1,8 en 1,6 (te luid)
+    lanceer: 1.5, go: 1.8, windstoot: 1.6, los: 1.5, aantrekken: 1.4, uittrekken: 1.4,
     papierIn: 1.3, papierUit: 1.2, blad: 1.3, nee: 2, hoek: 1.5, kaboem: 0.8, pang: 0.85,
   };
 
@@ -195,7 +196,7 @@
     loops({ raket = false, glij = 0 } = {}) {
       if (!ready()) return;
       if (!loopNodes) { if (!raket && !glij) return; makeLoops(); }
-      setLoop(loopNodes.raket, raket ? 0.45 : 0);
+      setLoop(loopNodes.raket, raket ? 0.2 : 0); // raket brandt: was 0,45 (te luid)
       setLoop(loopNodes.glij, 0.3 * glij, 300 + 900 * glij);
     },
     get muted() { return muted; },
