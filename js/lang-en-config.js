@@ -33,6 +33,8 @@ KH.en.config = {
         lanceer: { name: 'Launch sled', desc: 'A real launch pad under your tummy. Straight up into the sky!' },
         omegaglijder: { name: 'Omega hoverboard', desc: 'A hovering board on two jet cushions. It doesn\'t even touch the ramp: you shoot off like a comet.' },
         omegaspringer: { name: 'Omega catapult', desc: 'Two magnetic pistons full of stored energy. At the edge: KLANG, you get shot into the sky.' },
+        maanwagen: { name: 'Moon buggy', desc: 'A folding little cart with mesh wheels and a dish antenna, like the astronauts drove across the moon.' },
+        maanlander: { name: 'Moon lander', desc: 'The landing gear of a real moon lander: gold foil and four springy legs. At the edge: boing and away!' },
       },
     },
     wings: {
@@ -68,6 +70,8 @@ KH.en.config = {
         slechtvalk: { name: 'Jet fighter', desc: 'A real jet fighter with a cockpit. Nothing goes faster.' },
         omegazwever: { name: 'Omega solar sail', desc: 'A sail of glowing light between titanium ribs. Carries you as if the air were syrup.' },
         omegasnel: { name: 'Omega jet dart', desc: 'A needle of black titanium with neon edges. Breaks the sound barrier without even noticing.' },
+        maanparachute: { name: 'Landing parachutes', desc: 'Three red and white parachutes, just like a space capsule coming home. You float down very, very gently.' },
+        maancapsule: { name: 'Space capsule', desc: 'A cone-shaped capsule with a heat shield. Built to whoosh through the atmosphere.' },
       },
     },
     rocket: {
@@ -105,6 +109,9 @@ KH.en.config = {
         omegareactor: { name: 'Omega reactor', desc: 'A fusion reactor with a glowing core. Sprays a blue plasma jet as long as you press, and is super thrifty.' },
         omeganova: { name: 'Omega supernova', desc: 'A captured little star in a cage. One tap and it explodes out the back, until the star is used up.' },
         omegapuls: { name: 'Omega pulse cannon', desc: 'A rail cannon with six charged cells. Every tap: a shockwave that launches you forward.' },
+        landermotor: { name: 'Moon lander engine', desc: 'The engine you use to land softly on the moon. Wrapped in gold foil and nice and thrifty.' },
+        saturnus: { name: 'Saturn rocket', desc: 'A giant white rocket with black squares. Switch it on once and it roars until it\'s empty.' },
+        redtoren: { name: 'Escape tower', desc: 'The little tower on top of a moon rocket, with slanted nozzles. Every tap: WHOOSH, a push forward.' },
       },
     },
     payload: {
@@ -149,6 +156,10 @@ KH.en.config = {
         omegakristal: { name: 'Omega crystal', does: 'Everything at once: coins worth four times as much, more coins, birds and balloons, and you float better.', desc: 'A floating crystal that soaks up all the luck in the world.' },
         omegasprong: { name: 'Omega jump disc', does: 'Four gigantic jumps up, even from the ground.', desc: 'An anti-gravity disc. Press it and the earth pushes you away.' },
         omegabom: { name: 'Omega implosion bomb', does: 'Three implosion bombs: a devastating smack at every crash.', desc: 'First it sucks everything in… and then KABLAM.' },
+        maanstenen: { name: 'Moon rocks', does: 'Three heavy moon rocks: lots of coins and a hefty smack.', desc: 'Real rocks from the moon, full of little craters. Heavier than they look.' },
+        maanvlag: { name: 'Moon flag', does: 'Coins are worth four times as much, and you float better, as if there\'s less gravity.', desc: 'A little flag with a lion\'s paw on it. Leeuwtje was here!' },
+        maanlaarzen: { name: 'Moon boots', does: 'Three giant jumps up, even from the ground.', desc: 'Fat boots with ridged soles. Hop… hoooop… just like on the moon.' },
+        brandstoftank: { name: 'Fuel tanks', does: 'Two old rocket tanks: a gigantic smack at every crash.', desc: 'Dropped rocket stages, still with a bit of fuel left. Careful!' },
       },
     },
   },

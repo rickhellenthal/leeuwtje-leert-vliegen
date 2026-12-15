@@ -159,6 +159,7 @@ Object.assign(KH.en.strings, {
   // ---------- extras.js, ending.js
   'Stunts ({n}×)': 'Stunts ({n}×)',
   'Een geheim grotje!': 'A secret little cave!',
+  '🌙 Geheim ontdekt: in elke catalogus staan nu maanspullen!': '🌙 Secret found: every catalogue now has moon gear!',
   'Er staat een schatkistje vol maanmunten!': 'There\'s a treasure chest full of moon coins!',
   'Salto achterover!': 'Backflip!',
   'Salto voorover!': 'Frontflip!',

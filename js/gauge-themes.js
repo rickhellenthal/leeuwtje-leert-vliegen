@@ -182,6 +182,7 @@
     sword:     { panel: '#8d99a6', edge: '#4e5660', rim: '#f5c03b', face: '#f2f4f6', ink: '#2a3038', deco: 'brushed', label: '#1e2228', alt: 'odo', shape: 'chamfer' },
     boomerang: { panel: '#1a1a20', edge: '#ff7a1a', rim: '#ff7a1a', face: '#2a2a30', ink: '#ffd23f', needle: '#ff7a1a', red: 'rgba(255,60,20,0.7)', deco: 'flames', label: '#ffd23f', speedo: 'bar', alt: 'column', shape: 'chamfer', swap: true },
     jet:       { panel: '#4a5a78', edge: '#26304a', rim: '#26304a', face: '#121a24', ink: '#7dffa0', needle: '#f2efe6', red: 'rgba(255,80,60,0.7)', deco: 'hazard', label: '#f2efe6', speedo: 'digital', alt: 'odo', shape: 'chamfer' },
+    apollo:    { panel: '#dfe3e8', edge: '#5e6670', rim: '#e8b43a', face: '#1d2230', ink: '#f4f4f0', needle: '#e8781f', red: 'rgba(215,54,43,0.7)', deco: 'rivets', label: '#1d2230', speedo: 'digital', alt: 'odo', shape: 'chamfer' }, // maanspullen
     omega:     { panel: '#0d1020', edge: '#3a4366', rim: '#3a4366', face: '#060914', ink: '#6ef3ff', needle: '#ff3df0', red: 'rgba(255,61,240,0.55)', deco: 'neon', glow: true, label: '#6ef3ff', speedo: 'bar', alt: 'odo', shape: 'chamfer', swap: true },
   };
   KH.gaugeTheme = (wing) => {
@@ -214,6 +215,9 @@
     donder:    { body: ['#26508a', '#8ab8f0', '#3a7ad9', '#1a3a6a'], line: '#0a1a30', rivet: '#ffffff', cap: '#d7362b', cells: '#ff5a4a' },
     kogel:     { body: ['#1a1a1a', '#6a6a72', '#3a3a40', '#101010'], line: '#000000', rivet: '#c9a14a', cap: '#c9a14a', cells: '#8a8a92' },
     onweer:    { body: ['#2a2a50', '#8a8ad8', '#4a4a90', '#1a1a3a'], line: '#0a0a20', rivet: '#c0f0ff', cap: '#c9a14a', cells: '#7ae8ff', glow: true },
+    landermotor:  { body: ['#b07a14', '#ffe08a', '#e8b43a', '#8a5a08'], line: '#4a3000', rivet: '#ffffff', cap: '#3a3f48', liquid: '#ffc8b0', top: '#fff0e8', boost: '#ffe0d0' },
+    saturnus:     { body: ['#c9ced4', '#ffffff', '#f4f4f0', '#8d99a6'], line: '#1d1d22', rivet: '#1d1d22', cap: '#1d1d22', liquid: '#ff8a1f', top: '#ffd23f', boost: '#ffd23f' },
+    redtoren:     { body: ['#c9ced4', '#ffffff', '#f4f4f0', '#8d99a6'], line: '#1d1d22', rivet: '#e8781f', cap: '#e8781f', cells: '#ffb02e' },
     omegareactor: { body: ['#0d1020', '#3a4366', '#1a2038', '#060914'], line: '#6ef3ff', rivet: '#6ef3ff', cap: '#3a4366', liquid: '#3a8aff', top: '#b0f0ff', boost: '#6ef3ff', glow: true },
     omeganova:    { body: ['#0d1020', '#3a4366', '#1a2038', '#060914'], line: '#ff3df0', rivet: '#ff3df0', cap: '#3a4366', liquid: '#fff0a0', top: '#ffffff', boost: '#ffffff', glow: true },
     omegapuls:    { body: ['#0d1020', '#3a4366', '#1a2038', '#060914'], line: '#7dffa0', rivet: '#7dffa0', cap: '#3a4366', cells: '#7dffa0', glow: true },

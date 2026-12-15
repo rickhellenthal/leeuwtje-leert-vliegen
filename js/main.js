@@ -260,6 +260,8 @@
       save.moon += KH.medalTiers[m.tier].points;
       newMedals.push(m);
     }
+    // net voor het eerst op de maan: vanaf nu staan de maanspullen in de catalogus
+    if (newMedals.some((m) => m.id === 'maan')) newRecords.push(KH.t('🌙 Geheim ontdekt: in elke catalogus staan nu maanspullen!'));
     KH.ui.renderResults(res, save, newRecords, newMedals);
     save.day++;
     autoSave();

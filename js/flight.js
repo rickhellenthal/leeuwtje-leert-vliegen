@@ -37,6 +37,10 @@
     omegaHold: { speed: [16, 20], spread: 0.1, life: 0.4, size: [0.2, 0.4], g: 0, colors: ['#38f2ff', '#aefaff', '#ffffff'] },
     omegaOne: { n: 2, speed: [12, 18], spread: 0.35, life: 0.5, size: [0.2, 0.4], g: 0, colors: ['#ffd23f', '#fff6c0', '#ffffff'] },
     omegaShots: { n: 2, speed: [12, 18], spread: 0.35, life: 0.45, size: [0.2, 0.4], g: 0, colors: ['#38f2ff', '#ff3ad8', '#ffffff'] },
+    // maanspullen: een bijna doorzichtige lichtroze landerstraal, de brullende vuurzuil van de Saturnus, witte stootjes van de toren
+    moonEngine: { speed: [12, 16], spread: 0.18, life: 0.45, size: [0.2, 0.4], g: 0, grow: 1.2, colors: ['rgba(255,190,150,0.75)', 'rgba(255,230,210,0.7)', 'rgba(255,255,255,0.6)'] },
+    saturn: { n: 2, speed: [13, 19], spread: 0.2, life: 0.6, size: [0.3, 0.55], g: -1, grow: 1.3, colors: ['#ffd23f', '#ff8a1f', '#fff1c0', 'rgba(90,85,80,0.8)'] },
+    escapeTower: { n: 2, speed: [9, 14], spread: 0.55, life: 0.6, size: [0.25, 0.5], g: 0, grow: 1.5, colors: ['rgba(255,255,255,0.9)', 'rgba(230,232,236,0.9)', '#ffb02e'] },
   };
 
   // Schans als één grote savanneberg: het HOOGTE-deel gaat loodrecht langs de wand naar beneden,
@@ -168,9 +172,10 @@
     get speed() { return Math.hypot(this.vx, this.vy); }
     get height() { return Math.max(0, this.y - R); } // hoogte van de buik boven de grond
     // werkt dit gelukspakje-effect (gewone lading of het extra vakje)?
-    // (het Omega-kristal telt als elk gelukspakje tegelijk)
+    // (het Omega-kristal telt als elk gelukspakje tegelijk, de maanvlag als gouden buidel + gouden veer)
     hasCharm(fx) {
-      const has = (it) => !!it && (it.effect === fx || (it.kind === 'charm' && it.effect === 'omega'));
+      const has = (it) => !!it && (it.effect === fx || (it.kind === 'charm' && it.effect === 'omega')
+        || (it.effect === 'maan' && (fx === 'coins4' || fx === 'float'))); // maanvlag: muntjes ×4 en beter zweven
       return has(this.payload) || has(this.extraCharm);
     }
 
@@ -854,7 +859,7 @@
     }
     spawnSplat(d, n) {
       const col = { coconut: ['#7a4e2a', '#f4efe2'], melon: ['#e0482f', '#3f8a3a'], peanut: ['#d8b071', '#a07a40'],
-        pineapple: ['#f5c03b', '#4f8a2a'], egg: ['#fbf3dc', '#f5c03b'], pumpkin: ['#e8781f', '#f5c03b'], omega: ['#38f2ff', '#ff3ad8'] }[this.looks.payload.fruit] || ['#888', '#aaa'];
+        pineapple: ['#f5c03b', '#4f8a2a'], egg: ['#fbf3dc', '#f5c03b'], pumpkin: ['#e8781f', '#f5c03b'], omega: ['#38f2ff', '#ff3ad8'], moonrock: ['#9a9aa0', '#c9c9ce'] }[this.looks.payload.fruit] || ['#888', '#aaa'];
       for (let i = 0; i < n; i++) {
         const a = rand(0.2, Math.PI - 0.2), v = rand(3, 9);
         this.particles.push({ x: d.x, y: Math.max(0.3, d.y), vx: Math.cos(a) * v + d.vx * 0.2, vy: Math.sin(a) * v, life: rand(0.5, 1), maxLife: 1, size: rand(0.2, 0.45), color: col[i % 2], g: 12, ground: true, square: true });

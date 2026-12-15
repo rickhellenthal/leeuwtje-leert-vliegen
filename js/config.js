@@ -380,6 +380,44 @@ KH.omegaItems = {
       does: 'Drie implosiebommen: bij elke botsing een verwoestende klap.', desc: 'Zuigt eerst alles naar binnen… en dan KABLAM.', look: { type: 'omegaBoom', omega: true } },
   ],
 };
+// ---------- Maanspullen: geheim, in Apollo-stijl. Je ziet ze pas in de catalogus als je één keer op de maan bent geland ----------
+// (medaille 'maan'). Beter dan de gewone spullen, minder goed dan Omega. Draag je er één, dan heeft Leeuwtje een ruimtepak aan.
+// look.moon = getekend in js/moon-gear.js. Ze staan in de catalogus tussen de gewone spullen en de Omega-spullen.
+KH.moonItems = {
+  sled: [
+    { id: 'maanwagen', kind: 'glide', name: 'Maanwagentje', cost: 9000, boost: 2.65, hop: 0,
+      desc: 'Een opvouwbaar karretje met gaaswielen en een schotelantenne, zoals de astronauten over de maan reden.', look: { type: 'rover', moon: true } },
+    { id: 'maanlander', kind: 'hop', name: 'Maanlander', cost: 12000, boost: 1.3, hop: 36,
+      desc: 'Het onderstel van een echte maanlander: goudfolie en vier verende poten. Aan de rand: veren en wegwezen!', look: { type: 'lander', moon: true } },
+  ],
+  wings: [
+    { id: 'maanparachute', kind: 'glide', name: 'Landingsparachutes', cost: 25000, lift: 0.072, drag: 0.00055, top: 172,
+      desc: 'Drie rood-witte parachutes, net als bij een ruimtecapsule die terugkomt. Je zakt heel, heel rustig.', look: { type: 'glider', moon: true, shape: 'moonChutes', skin: 'apollo', len: 98, frame: '#8d99a6' } },
+    { id: 'maancapsule', kind: 'speed', name: 'Ruimtecapsule', cost: 30000, lift: 0.0175, drag: -0.0014, top: 395,
+      desc: 'Een kegelvormige capsule met een hitteschild. Gemaakt om door de dampkring te suizen.', look: { type: 'glider', moon: true, shape: 'moonCapsule', dart: true, skin: 'apollo', len: 74, frame: '#8d99a6', tail: true } },
+  ],
+  rocket: [
+    { id: 'landermotor', kind: 'hold', name: 'Maanlandermotor', cost: 14000, thrust: 46, burn: 0.66,
+      desc: 'De motor waarmee je zachtjes op de maan landt. In goudfolie gewikkeld en lekker zuinig.', look: { type: 'moonEngine', moon: true } },
+    { id: 'saturnus', kind: 'oneshot', name: 'Saturnusraket', cost: 22000, thrust: 82, burn: 0.63,
+      desc: 'Een witte reuzenraket met zwarte blokjes. Eén keer aan en hij brult tot hij leeg is.', look: { type: 'saturn', moon: true } },
+    { id: 'redtoren', kind: 'shots', name: 'Ontsnappingstoren', cost: 22000, thrust: 115, burn: 1.25, shots: 6,
+      desc: 'Het torentje bovenop een maanraket, met schuine straalpijpjes. Elke tik: WHOESJ, een stoot vooruit.', look: { type: 'escapeTower', moon: true } },
+  ],
+  payload: [
+    { id: 'maanstenen', kind: 'drop', name: 'Maanstenen', cost: 10000, power: 10, count: 3, pay: 2.4, dmg: 1200,
+      does: 'Drie zware maanstenen: veel munten en een flinke klap.', desc: 'Echte stenen van de maan, vol kratertjes. Zwaarder dan ze eruitzien.', look: { type: 'net', fruit: 'moonrock', moon: true } },
+    { id: 'maanvlag', kind: 'charm', name: 'Maanvlag', cost: 12000, power: 10, effect: 'maan',
+      does: 'Muntjes zijn vier keer zoveel waard, en je zweeft beter, alsof er minder zwaartekracht is.', desc: 'Een vlaggetje met een leeuwenpootje erop. Leeuwtje was hier!', look: { type: 'moonFlag', moon: true } },
+    { id: 'maanlaarzen', kind: 'trick', name: 'Maanlaarzen', cost: 12000, power: 10, count: 3, effect: 'jump', jump: 30,
+      does: 'Drie reuzensprongen omhoog, ook vanaf de grond.', desc: 'Dikke laarzen met ribbelzolen. Hop… hoooop… zoals op de maan.', look: { type: 'moonBoots', moon: true } },
+    { id: 'brandstoftank', kind: 'boom', name: 'Brandstoftanks', cost: 15000, power: 10, count: 2, blast: 3000,
+      does: 'Twee oude raket-tanks: bij elke botsing een gigantische klap.', desc: 'Afgeworpen rakettrappen, nog met een restje brandstof. Pas op!', look: { type: 'moonTank', moon: true } },
+  ],
+};
+for (const [cat, list] of Object.entries(KH.moonItems)) for (const it of list) KH.catalog[cat].items.push({ ...it, moon: true });
+// Maanspullen zie je pas als je één keer op de maan bent geland (ook in oude spellen: de medaille staat in je save)
+KH.moonUnlocked = (save) => !!(save && save.medals && save.medals.maan);
 for (const [cat, list] of Object.entries(KH.omegaItems)) for (const it of list) KH.catalog[cat].items.push({ ...it, omega: true });
 // Hoeveel van de duw je echt gebruikt (gemeten met gesimuleerde vluchten): boven de topsnelheid van je vlieger remt de
 // lucht je hard af. Een doorbrander kun je doseren; knallers bijna (wacht tussen de knallen); een eenmaler brandt
@@ -585,9 +623,9 @@ KH.medals = [
   { id: 'einde', tier: 'goud', secret: true, icon: '🎬', name: 'Leeuwen kunnen vliegen!', desc: 'Sloop het IJspaleis of land op de maan, en laat de grote leeuwen zien dat leeuwen wél kunnen vliegen.', check: (c) => !!c.save.ending },
 
 ];
-// Verzamelmedailles: koop alle spullen van één soort (zilver) of van een hele categorie (goud). Omega-spullen tellen niet mee.
+// Verzamelmedailles: koop alle spullen van één soort (zilver) of van een hele categorie (goud). Omega- en maanspullen tellen niet mee.
 // Elke verzamelmedaille heeft een eigen plek in het medaillekistje (geen stapel).
-KH.ownsAll = (save, cat, kind) => KH.catalog[cat].items.every((it) => it.omega || !it.kind || (kind && it.kind !== kind) || save.owned[cat].includes(it.id));
+KH.ownsAll = (save, cat, kind) => KH.catalog[cat].items.every((it) => it.omega || it.moon || !it.kind || (kind && it.kind !== kind) || save.owned[cat].includes(it.id));
 {
   const gold = {
     sled: { id: 'sleeverzamelaar', icon: '🏂', name: 'Sleeënverzamelaar', what: 'sleeën' },

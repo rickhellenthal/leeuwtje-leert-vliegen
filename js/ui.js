@@ -35,12 +35,12 @@
     const c = KH.catalog[cat];
     const own = (c.sections && KH.sectionOf(cat, it).own) || [];
     let html = '';
-    // Omega-spullen tellen niet mee bij het vergelijken: zij zitten er altijd bovenuit
-    const normal = c.items.filter((x) => !x.omega);
+    // Omega- en maanspullen tellen niet mee bij het vergelijken: zij zitten er altijd bovenuit
+    const normal = c.items.filter((x) => !x.omega && !x.moon);
     for (const st of c.stats) {
       let filled;
       if (own.includes(st.key)) {
-        filled = it.omega ? 10 : ownFill(normal.filter((x) => x.kind === it.kind), st.key, it[st.key]);
+        filled = it.omega || it.moon ? 10 : ownFill(normal.filter((x) => x.kind === it.kind), st.key, it[st.key]);
       } else {
         const vals = normal.map((x) => x[st.key]);
         const min = Math.min(...vals), max = Math.max(...vals);
@@ -52,6 +52,8 @@
       for (let b = 0; b < 10; b++) cells += `<i class="${b < filled ? 'on' : ''}"></i>`;
       // Omega: neonbalk die over de rand heen straalt, met een Ω erachter
       if (it.omega) html += `<div class="stat"><span>${st.label}</span><div class="stat-bar omega${filled >= 10 ? ' full' : ''}" style="--fill:${filled}">${cells}</div><b class="omega-tag">Ω</b></div>`;
+      // Maan: zilveren balk met een maantje erachter
+      else if (it.moon) html += `<div class="stat"><span>${st.label}</span><div class="stat-bar moon" style="--fill:${filled}">${cells}</div><b class="moon-tag">🌙</b></div>`;
       else html += `<div class="stat"><span>${st.label}</span><div class="stat-bar" style="--fill:${filled}">${cells}</div></div>`;
     }
     return html;
@@ -78,9 +80,10 @@
     const out = [];
     for (const sec of KH.sections(cat)) {
       // "geen …" staat bij soorten niet als kaart, maar als knopje bovenaan (zie renderCatalog)
-      // Omega-spullen staan er pas in als je de Omega-catalogus hebt
+      // Omega-spullen staan er pas in als je de Omega-catalogus hebt, maanspullen als je op de maan bent geweest
       const items = c.items.filter((it) => KH.sectionOf(cat, it).key === sec.key && !(c.sections && it.look.type === 'none')
-        && (!it.omega || (currentSave && KH.hasBonus(currentSave, 'omega'))));
+        && (!it.omega || (currentSave && KH.hasBonus(currentSave, 'omega')))
+        && (!it.moon || KH.moonUnlocked(currentSave)));
       // de uitleg neemt de hele linkerbladzijde (twee plekken); null = plek die de uitleg al vult
       const cells = c.sections ? ['desc', null, ...items] : items;
       const parts = Math.ceil(cells.length / 4);
@@ -1123,7 +1126,7 @@
       const save = currentSave;
       const c = KH.catalog[cat];
       const card = document.createElement('div');
-      card.className = 'item-card' + (it.omega ? ' omega' : '');
+      card.className = 'item-card' + (it.omega ? ' omega' : it.moon ? ' moon' : '');
       const owned = save.owned[cat].includes(it.id);
       // via het bonusbriefje geopend: je kiest hier alleen wat er in het extra vakje gaat
       const extraMode = cat === 'payload' && !!catalogState.only;
@@ -1138,6 +1141,15 @@
       canvas.dataset.cat = cat;
       canvas.dataset.id = it.id;
       card.appendChild(canvas);
+      // Geheime hint: past dit spul bij de vlieger of raket die je nu aanhebt (een raketcombo), dan glinstert het af en toe
+      const partner = cat === 'rocket' ? 'wings' : cat === 'wings' ? 'rocket' : null;
+      if (partner && !equipped && KH.combos.some((k) => k[cat] === it.id && k[partner] === save.equipped[partner])) {
+        card.classList.add('combo-hint');
+        const tw = document.createElement('span');
+        tw.className = 'combo-twinkle';
+        tw.innerHTML = '<i></i><i></i><i></i>';
+        card.appendChild(tw);
+      }
 
       const body = document.createElement('div');
       body.className = 'item-body';

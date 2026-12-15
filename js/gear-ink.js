@@ -59,6 +59,7 @@
   function drawSled(ctx, look) {
     if (!look || look.type === 'none') return;
     if (look.omega) return omegaSled(ctx, look);
+    if (look.moon) return KH.moonGear.sled(ctx, look);
     const S = pen(look.type.length * 7 + 3);
     if (look.spring) sledSpring(ctx, look, look.type === 'cushion' ? 7 : look.curl ? 7.5 : 4);
     if (look.type === 'shell') {
@@ -106,6 +107,7 @@
   function sledDepth(look) {
     if (!look || look.type === 'none') return 0;
     if (look.omega) return look.style === 'hop' ? 13.6 : 5; // de glijder zweeft, alleen zijn licht raakt de baan
+    if (look.moon) return KH.moonGear.sledDepth(look);
     if (look.spring) return (look.type === 'cushion' ? 7 : look.curl ? 7.5 : 4) + 9;
     if (look.type === 'shell') return 11;
     if (look.type === 'cushion') return 9.5;
@@ -605,6 +607,7 @@
 
   function rocketShape(ctx, look, boosting, t) {
     if (look.omega) return omegaRocket(ctx, look, boosting, t);
+    if (look.moon) return KH.moonGear.rocket(ctx, look, boosting, t);
     const S = pen(look.type.length * 17, t);
     switch (look.type) {
       case 'coconut': {
@@ -933,12 +936,14 @@
     egg: { r: 4.4, color: '#fbf3dc' },
     pumpkin: { r: 8, color: '#e8781f' },
     omega: { r: 4.6, color: '#141826' },
+    moonrock: { r: 4.8, color: '#9a9aa0' },
   };
-  const FRUIT_COUNT = { coconut: 3, melon: 2, peanut: 6, pineapple: 3, egg: 4, pumpkin: 1, omega: 3 };
+  const FRUIT_COUNT = { coconut: 3, melon: 2, peanut: 6, pineapple: 3, egg: 4, pumpkin: 1, omega: 3, moonrock: 3 };
   // één stuk afwerp-lading rond (0,0)
   function fruitShape(ctx, S, fruit, x = 0, y = 0) {
     const f = FRUIT[fruit] || FRUIT.coconut;
     if (fruit === 'omega') return omegaOrb(ctx, x, y, f.r);
+    if (fruit === 'moonrock') return KH.moonGear.rock(ctx, x, y, f.r);
     if (fruit === 'melon') {
       const m = ellipsePts(x, y, f.r * 1.15, f.r, 0, 16);
       shape(ctx, S, m, f.color);
@@ -973,6 +978,7 @@
   // het voorwerp zelf rond (0,0); n = hoeveel stuks er (nog) in het netje zitten
   function payloadShape(ctx, look, t, n) {
     if (look.omega && look.type !== 'net') return omegaPayload(ctx, look, t, n);
+    if (look.moon && look.type !== 'net') return KH.moonGear.payload(ctx, look, t, n);
     const S = pen((look.type + (look.fruit || '')).length * 13, t);
     switch (look.type) {
       case 'net': {
@@ -1413,7 +1419,7 @@
     ctx.save();
     ctx.translate(dx + sway, hy);
     ctx.scale(sc, sc);
-    payloadShape(ctx, look, t, look.type === 'net' || look.type === 'spring' || look.type === 'boom' || look.omega ? left : undefined);
+    payloadShape(ctx, look, t, look.type === 'net' || look.type === 'spring' || look.type === 'boom' || look.omega || look.moon ? left : undefined);
     ctx.restore();
   }
 
@@ -1468,5 +1474,7 @@
     const sc = n === 1 ? 0.75 : n === 2 ? 0.62 : 0.5;
     shown.forEach((p, i) => drawPayload(ctx, p.look, t, p.left, (i - (n - 1) / 2) * gap, sc));
   }
+  // tekenhulpjes voor js/moon-gear.js (de maanspullen)
+  P.ink = { pen, STYLE, shape, line, hatch, ellipsePts, sharp, quad, bez, rrect, inkStroke, shade, shine, flat, poly, curve, part, dot, strokes, inside, clipTo, glow, glowBall, wingPair, KITES };
   Object.assign(P, { drawPayloads, drawLooseNet, wingX, wingTop, wingTip, drawChuteOpen, drawSled, drawRidingSled, drawWings, drawRocket, rocketShape, drawPayload, payloadShape, fruitShape: (ctx, fruit) => fruitShape(ctx, pen(4), fruit) });
 })();

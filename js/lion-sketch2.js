@@ -10,6 +10,11 @@
     const t = o.t || 0;
     const S = { r: rng(d.seed * 131 + (Math.floor(t * 6) % 3)), style: d.style };
     const C = d.colors, pr = d.prop, lw = d.style.lw;
+    // Ruimtepak (Apollo-stijl) zodra Leeuwtje een maanspul draagt: wit pak met laarzen en handschoenen,
+    // een rugzak, een embleem en altijd de glazen helm op. Kop, manen en staart blijven gewoon Leeuwtje.
+    const suit = [o.sled, o.wings, o.rocket, o.payload].some((l) => l && l.moon) || (o.payloads || []).some((p) => p && p.look && p.look.moon);
+    const B = suit ? { ...C, fur: '#f4f4f0', furDark: '#d6d9de', cream: '#e6e8ec' } : C; // kleuren van lijf en poten
+    const GLOVE = '#8d99a6';
 
     // verhoudingen
     const bx = -2, bodyL = pr.bodyL, bodyH = pr.bodyH;
@@ -28,11 +33,15 @@
 
     // achterpoten, naar achteren gestrekt
     const backX = bx - bodyL * 0.72, legY = by + bodyH * 0.62;
-    shape(ctx, S, ellipsePts(backX - pr.leg * 0.4, legY - 1, pr.leg, pr.legW, 0.12, 12), C.furDark);
-    shape(ctx, S, ellipsePts(backX, legY + 0.6, pr.leg, pr.legW, 0.06, 12), C.fur);
+    shape(ctx, S, ellipsePts(backX - pr.leg * 0.4, legY - 1, pr.leg, pr.legW, 0.12, 12), B.furDark);
+    shape(ctx, S, ellipsePts(backX, legY + 0.6, pr.leg, pr.legW, 0.06, 12), B.fur);
+    if (suit) { // laarzen
+      shape(ctx, S, ellipsePts(backX - pr.leg * 1.15, legY - 1.6, pr.leg * 0.38, pr.legW * 0.95, 0.12, 10), GLOVE, { lw: lw * 0.8 });
+      shape(ctx, S, ellipsePts(backX - pr.leg * 0.75, legY + 0.4, pr.leg * 0.38, pr.legW * 0.95, 0.06, 10), GLOVE, { lw: lw * 0.8 });
+    }
 
     // sjaal als een cape achter het lijf
-    if (d.scarf) {
+    if (d.scarf && !suit) {
       const fl = Math.sin(t * 12) * 3.5;
       const nx = hx - hr * 0.6, ny = hy + hr * 0.55;
       shape(ctx, S, [[nx + 3, ny - 2], [nx - 10, ny - 4 + fl * 0.4], [nx - 24, ny - 5 + fl], [bx - bodyL - 6, ny - 9 + fl * 1.5],
@@ -41,9 +50,25 @@
 
     // lijf
     const body = ellipsePts(bx, by, bodyL, bodyH, -0.03, 24);
-    shape(ctx, S, body, C.fur);
-    if (C.cream) shape(ctx, S, ellipsePts(bx + 4, by + bodyH * 0.45, bodyL * 0.62, bodyH * 0.38, 0, 14), C.cream, { ink: null });
+    shape(ctx, S, body, B.fur);
+    if (B.cream) shape(ctx, S, ellipsePts(bx + 4, by + bodyH * 0.45, bodyL * 0.62, bodyH * 0.38, 0, 14), B.cream, { ink: null });
     hatch(ctx, S, body, by + bodyH * 0.25, { alpha: d.hatch });
+    if (suit) {
+      // naden en een blauwe streep over het pak, een embleem met een maantje op de schouder
+      line(ctx, S, [[bx - bodyL * 0.45, by - bodyH * 0.9], [bx - bodyL * 0.5, by + bodyH * 0.85]], lw * 0.5);
+      ctx.save(); ctx.beginPath(); body.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.clip();
+      ctx.fillStyle = '#2e4a8a'; ctx.fillRect(bx - bodyL, by + bodyH * 0.18, bodyL * 2, 1.6);
+      ctx.restore();
+      const px = bx + bodyL * 0.42, py = by - bodyH * 0.25;
+      shape(ctx, S, ellipsePts(px, py, 3.4, 3.4, 0, 12), '#2e4a8a', { lw: lw * 0.6 });
+      ctx.fillStyle = '#f4f4f0'; ctx.beginPath(); ctx.arc(px + 0.4, py, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2e4a8a'; ctx.beginPath(); ctx.arc(px + 1.3, py - 0.6, 1.8, 0, Math.PI * 2); ctx.fill();
+      // rugzak met zuurstof (onder de raket)
+      const pk = [[bx - bodyL * 0.75, by - bodyH * 0.55], [bx - bodyL * 0.72, by - bodyH - 5.5], [bx + bodyL * 0.05, by - bodyH - 6.5], [bx + bodyL * 0.08, by - bodyH * 0.75]];
+      shape(ctx, S, pk, '#e6e8ec', { lw: lw * 0.9 });
+      line(ctx, S, [[bx - bodyL * 0.55, by - bodyH - 3.5], [bx - bodyL * 0.15, by - bodyH - 4]], lw * 0.5);
+      ctx.fillStyle = '#d7362b'; ctx.beginPath(); ctx.arc(bx - bodyL * 0.6, by - bodyH - 1.2, 1, 0, Math.PI * 2); ctx.fill();
+    }
     // spierlijntje bij de schouder
     line(ctx, S, [[bx + bodyL * 0.35, by - bodyH * 0.3], [bx + bodyL * 0.48, by + bodyH * 0.1], [bx + bodyL * 0.45, by + bodyH * 0.5]], lw * 0.6);
 
@@ -51,9 +76,12 @@
 
     // voorpoten, vooruit gestoken
     const frontX = bx + bodyL * 0.85 + pr.leg * 0.35;
-    shape(ctx, S, ellipsePts(frontX - 2, legY - 2.2, pr.leg, pr.legW, -0.1, 12), C.furDark);
-    shape(ctx, S, ellipsePts(frontX + 1, legY + 0.4, pr.leg, pr.legW, -0.04, 12), C.fur);
-    line(ctx, S, [[frontX + pr.leg * 0.75, legY - 0.6], [frontX + pr.leg * 0.95, legY + 0.6]], lw * 0.5);
+    shape(ctx, S, ellipsePts(frontX - 2, legY - 2.2, pr.leg, pr.legW, -0.1, 12), B.furDark);
+    shape(ctx, S, ellipsePts(frontX + 1, legY + 0.4, pr.leg, pr.legW, -0.04, 12), B.fur);
+    if (suit) { // handschoenen
+      shape(ctx, S, ellipsePts(frontX - 2 + pr.leg * 0.75, legY - 2.4, pr.leg * 0.36, pr.legW * 0.95, -0.1, 10), GLOVE, { lw: lw * 0.8 });
+      shape(ctx, S, ellipsePts(frontX + 1 + pr.leg * 0.75, legY + 0.3, pr.leg * 0.36, pr.legW * 0.95, -0.04, 10), GLOVE, { lw: lw * 0.8 });
+    } else line(ctx, S, [[frontX + pr.leg * 0.75, legY - 0.6], [frontX + pr.leg * 0.95, legY + 0.6]], lw * 0.5);
 
     // slee over de voetjes heen, met de onderkant op de baan
     P.drawRidingSled(ctx, o.sled);
@@ -127,7 +155,7 @@
       line(ctx, S, [[hx - hr * 0.1, hy - hr * 1.02], [hx - hr * 0.2, hy - hr * 0.5]], lw * 0.5);
     }
     // vliegbril: normaal op het voorhoofd; o.goggles (0..1) schuift hem over de ogen (hard vliegen, tegen de wind)
-    if (d.goggles) {
+    if (d.goggles && !suit) {
       const g = Math.max(0, Math.min(1, o.goggles || 0));
       const mix = (a, b) => a + (b - a) * g;
       const gy = hy - hr * (d.cap ? 0.78 : 0.62);
@@ -148,8 +176,8 @@
     }
 
     // ruimtehelm: een glazen bol om de kop met een metalen kraag. o.helmet (0..1): hij zakt van boven over de kop
-    if (o.helmet > 0) {
-      const h = Math.max(0, Math.min(1, o.helmet));
+    if (o.helmet > 0 || suit) {
+      const h = suit ? 1 : Math.max(0, Math.min(1, o.helmet));
       const drop = -(1 - h) * hr * 2.6; // nog boven de kop, en zakt er dan op
       const cx = hx + hr * 0.2, cy = hy - hr * 0.05 + drop, r = hr * 1.62;
       // kraag om de nek
@@ -160,6 +188,14 @@
       ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = lw * 1.4; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(cx, cy, r * 0.78, Math.PI * 1.12, Math.PI * 1.42); ctx.stroke();
       ctx.beginPath(); ctx.arc(cx - r * 0.5, cy - r * 0.18, lw * 0.9, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill();
+      if (suit) { // opgeklapt goud zonnevizier bovenin de helm
+        ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, r - lw * 0.6, r * 0.94 - lw * 0.6, 0, 0, Math.PI * 2); ctx.clip();
+        const g = ctx.createLinearGradient(cx, cy - r, cx, cy - r * 0.45);
+        g.addColorStop(0, 'rgba(232,180,58,0.85)'); g.addColorStop(1, 'rgba(255,224,138,0.55)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx + r * 0.1, cy - r * 0.98, r * 1.05, r * 0.55, 0.08, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        line(ctx, S, [[cx - r * 0.78, cy - r * 0.5], [cx + r * 0.2, cy - r * 0.5], [cx + r * 0.86, cy - r * 0.32]], lw * 0.6);
+      }
     }
 
     P.drawWings(ctx, o.wings, t, false);
