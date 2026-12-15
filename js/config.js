@@ -620,7 +620,7 @@ KH.medals = [
   { id: 'salto3', chain: 'stunt', tier: 'goud', icon: '🌀', name: 'Driedubbele salto', desc: 'Maak drie salto\'s vlak achter elkaar.', check: (c) => (c.stats.maxSaltos || 0) >= 3 },
   { id: 'combo1', chain: 'combo', tier: 'brons', icon: '✨', name: 'Combomaker', desc: 'Vlieg met een raket en een vlieger die bij elkaar passen (een combo).', check: (c) => !!c.stats.combo },
   { id: 'combo2', chain: 'combo', tier: 'goud', icon: '🌈', name: 'Combokoning', desc: 'Vlieg met alle combo\'s (mag in verschillende vluchten).', check: (c) => KH.combos.every((k) => (c.save.combos || {})[k.id] || c.stats.combo === k.id) },
-  { id: 'einde', tier: 'goud', secret: true, icon: '🎬', name: 'Leeuwen kunnen vliegen!', desc: 'Sloop het IJspaleis of land op de maan, en laat de grote leeuwen zien dat leeuwen wél kunnen vliegen.', check: (c) => !!c.save.ending },
+  { id: 'einde', tier: 'goud', secret: true, icon: '🎬', name: 'Leeuwen kunnen vliegen!', desc: 'Sloop het IJspaleis en laat de grote leeuwen zien dat leeuwen wél kunnen vliegen.', check: (c) => !!c.save.ending },
 
 ];
 // Verzamelmedailles: koop alle spullen van één soort (zilver) of van een hele categorie (goud). Omega- en maanspullen tellen niet mee.

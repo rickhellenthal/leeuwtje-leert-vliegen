@@ -790,6 +790,9 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .medal-foot b { color: #c9a6ff; }
 /* alleen de inhoud scrollt; de Terug-knop hangt erbuiten (zoals bij het klembord) */
 .medal-scroll { overflow-y: auto; overflow-x: hidden; min-height: 0; padding: 0 26px; }
+.medal-case > .medal-case-head, .medal-case > .medal-foot { flex: none; padding: 0 26px; }
+.medal-case > .medal-foot { margin-top: 12px; }
+.medal-scroll { flex: 1 1 auto; padding-top: 6px; padding-bottom: 6px; }
 .medal-case .board-close { top: 30px; right: -22px; }
 
 /* uitslag: medaillebriefje onder de records */

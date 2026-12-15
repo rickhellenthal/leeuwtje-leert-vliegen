@@ -159,6 +159,11 @@ Object.assign(KH.en.strings, {
   // ---------- extras.js, ending.js
   'Stunts ({n}×)': 'Stunts ({n}×)',
   'Een geheim grotje!': 'A secret little cave!',
+  'Leeuwtje zet de landing in…': 'Leeuwtje starts the landing…',
+  'Geland. Op de MAAN!': 'Landed. On the MOON!',
+  'Hier ben je zo licht als een veertje: hop… hoooop…': 'Here you\'re as light as a feather: hop… hooooop…',
+  'Een vlag met een leeuwenpootje: Leeuwtje was hier!': 'A flag with a lion\'s paw: Leeuwtje was here!',
+  'En ver weg, op aarde, vallen de grote leeuwen bijna om…': 'And far away, on Earth, the big lions nearly fall over…',
   '🌙 Geheim ontdekt: in elke catalogus staan nu maanspullen!': '🌙 Secret found: every catalogue now has moon gear!',
   'Er staat een schatkistje vol maanmunten!': 'There\'s a treasure chest full of moon coins!',
   'Salto achterover!': 'Backflip!',

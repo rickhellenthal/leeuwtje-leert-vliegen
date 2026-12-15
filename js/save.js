@@ -33,6 +33,7 @@ KH.newSave = function () {
     combos: {},          // id van raketcombo → dag waarop je er voor het eerst mee vloog
     animals: {},         // soort dier → dag waarop het je voor het eerst hielp
     ending: null,        // dag waarop je het eindfilmpje zag (null = nog niet)
+    films: {},           // welke filmpjes je al zag: ijspaleis / maan → dag
   };
 };
 
@@ -88,6 +89,7 @@ KH.loadSave = function (slot = 1) {
       bonus: { ...data.bonus },
       combos: { ...data.combos },
       animals: { ...data.animals },
+      films: { ...data.films },
     };
   } catch (e) {
     console.warn('Opslag kon niet geladen worden', e);

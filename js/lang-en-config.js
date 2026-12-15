@@ -279,7 +279,7 @@ KH.en.config = {
     salto3: { name: 'Triple somersault', desc: 'Do three somersaults right after each other.' },
     combo1: { name: 'Combo maker', desc: 'Fly with a rocket and a kite that go together (a combo).' },
     combo2: { name: 'Combo king', desc: 'Fly with every combo (may be in different flights).' },
-    einde: { name: 'Lions can fly!', desc: 'Smash the Ice palace or land on the moon, and show the big lions that lions CAN fly.' },
+    einde: { name: 'Lions can fly!', desc: 'Smash the Ice palace and show the big lions that lions CAN fly.' },
   },
 
   // raketcombo's (op id)

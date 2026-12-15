@@ -1,4 +1,4 @@
-// Eindfilmpje: speelt één keer per spel, de eerste keer dat je het IJspaleis sloopt of op de maan landt.
+// Eindfilmpje: speelt één keer per spel, de eerste keer dat je het IJspaleis sloopt (op de maan is er een eigen filmpje: moonfilm.js).
 // Leeuwtje vliegt terug naar de Leeuwenrots. De grote leeuwen staan beneden met hun verrekijkers te kijken,
 // schrikken zich een hoedje en juichen dan voor hem: leeuwen kunnen wél vliegen!
 // Klik / spatie / Enter: naar de volgende zin. Esc slaat het over.
@@ -117,7 +117,8 @@
     if (t < 0.8) { ctx.fillStyle = `rgba(0,0,0,${1 - ease(t / 0.8)})`; ctx.fillRect(0, 0, W, H); }
   }
 
-  // ---------- afspelen ----------
+  // ---------- afspelen (ook gebruikt door het maanfilmpje, moonfilm.js) ----------
+  // film = { lines: [[t, tekst]], end, draw(ctx, W, H, t, looks), cues: [[t, fn]] }
   let run = null;
   function build() {
     let el = document.getElementById('ending');
@@ -132,7 +133,8 @@
     return el;
   }
 
-  function play(save, onDone) {
+  function playFilm(film, save, onDone) {
+    const { lines: LINES, end: END, draw, cues = [] } = film;
     const el = build();
     const canvas = document.getElementById('ending-canvas');
     const note = document.getElementById('ending-note');
@@ -143,7 +145,7 @@
     note.classList.remove('show');
     el.classList.remove('hidden', 'leaving');
     const start = performance.now();
-    run = { t: 0, offset: 0, line: -1, done: false, cheered: false };
+    run = { t: 0, offset: 0, line: -1, done: false, cued: new Set() };
 
     const size = () => {
       const dpr = window.devicePixelRatio || 1, w = window.innerWidth, h = window.innerHeight;
@@ -157,8 +159,10 @@
       window.removeEventListener('keydown', onKey, true);
       el.removeEventListener('click', next);
       el.classList.add('leaving');
+      const me = run;
       onDone && onDone();
-      setTimeout(() => el.classList.add('hidden'), 700);
+      // pas verbergen als er intussen geen volgend filmpje is begonnen (eindfilmpje + maanfilmpje na elkaar)
+      setTimeout(() => { if (run === me) el.classList.add('hidden'); }, 700);
     }
     // naar de volgende zin springen; na de laatste zin: klaar
     function next() {
@@ -179,9 +183,8 @@
       run.t = (now - start) / 1000 + run.offset;
       const t = run.t;
       const [w, h] = size();
-      drawScene(ctx, w, h, t, looks);
-      if (t >= SHOCK && !run.shocked) { run.shocked = true; KH.sfx && KH.sfx.play('huh'); }
-      if (t >= CHEER && !run.cheered) { run.cheered = true; KH.sfx && KH.sfx.play('juich'); }
+      draw(ctx, w, h, t, looks);
+      cues.forEach(([at, fn], i) => { if (t >= at && !run.cued.has(i)) { run.cued.add(i); fn(); } });
       let line = -1;
       LINES.forEach(([at], i) => { if (t >= at) line = i; });
       if (line !== run.line) {
@@ -198,5 +201,8 @@
     requestAnimationFrame(frame);
   }
 
-  KH.ending = { play, get playing() { return !!run && !run.done; } };
+  const sfx = (name) => () => KH.sfx && KH.sfx.play(name);
+  const ENDING = { lines: LINES, end: END, draw: drawScene, cues: [[SHOCK, sfx('huh')], [CHEER, sfx('juich')]] };
+  KH.playFilm = playFilm;
+  KH.ending = { play: (save, onDone) => playFilm(ENDING, save, onDone), get playing() { return !!run && !run.done; } };
 })();

@@ -106,14 +106,15 @@
   <!-- Medailles: een vitrinekistje met fluweel -->
   <div id="medals" class="overlay hidden">
     <div class="medal-case">
-      <div class="medal-scroll">
+      <!-- kop en voetregel blijven staan, alleen de medailles scrollen -->
       <div class="medal-case-head">
         <div class="medal-title"><h2 class="hand">Medailles</h2><span class="medal-sub" id="medal-sub"></span></div>
         <div class="medal-info" id="medal-info"></div>
       </div>
+      <div class="medal-scroll">
       <div id="medal-grid" class="medal-grid"></div>
-      <p class="medal-foot">Medailles leveren maanmunten op. Wat je daarmee kunt? Vraag het maar eens op de <b>Zwarte markt</b>…</p>
       </div>
+      <p class="medal-foot">Medailles leveren maanmunten op. Wat je daarmee kunt? Vraag het maar eens op de <b>Zwarte markt</b>…</p>
       <button class="board-close" id="medals-close" title="Terug (Esc)">Terug</button>
     </div>
   </div>
@@ -239,7 +240,7 @@
 
   <script>
     // in deze volgorde laden, elk met een nieuw versienummer (zie boven)
-    for (const f of ['config', 'lang-en-config', 'lang-en', 'lang-en-ui', 'lang', 'save', 'input', 'flight', 'lion', 'lion-sketch', 'gear-ink', 'moon-gear', 'lion-sketch2', 'gauge-themes', 'draw', 'extras', 'ui', 'intro', 'ending', 'music', 'sfx', 'touch', 'main']) {
+    for (const f of ['config', 'lang-en-config', 'lang-en', 'lang-en-ui', 'lang', 'save', 'input', 'flight', 'lion', 'lion-sketch', 'gear-ink', 'moon-gear', 'lion-sketch2', 'gauge-themes', 'draw', 'extras', 'ui', 'intro', 'ending', 'moonfilm', 'music', 'sfx', 'touch', 'main']) {
       document.write('<script src="js/' + f + '.js?v=' + KH_V + '"><\/script>');
     }
   </script>

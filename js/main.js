@@ -202,12 +202,23 @@
   document.getElementById('btn-quit-yes').onclick = quitFlight;
   document.getElementById('btn-quit-no').onclick = resume;
 
-  function playEnding() {
+  // Filmpjes na de vlucht, elk één keer per spel: het eindfilmpje (IJspaleis gesloopt) en het maanfilmpje (op de maan geland).
+  // save.films onthoudt welke je al zag; save.ending blijft de dag van het eindfilmpje (voor de medaille).
+  const FILMS = {
+    ijspaleis: { due: (f) => f.stats.broken.includes('ijspaleis'), play: (cb) => KH.ending.play(save, cb), seen: () => { if (!save.ending) save.ending = save.day; } },
+    maan: { due: (f) => f.stats.moon, play: (cb) => KH.moonFilm.play(save, cb), seen: () => {} },
+  };
+  const filmsDue = (f) => Object.keys(FILMS).filter((k) => !save.films[k] && FILMS[k].due(f));
+  function playEnding(list = ['ijspaleis']) {
     state = 'ending';
-    save.ending = save.day;
+    for (const k of list) { save.films[k] = save.day; FILMS[k].seen(); }
     autoSave();
     KH.input.keys.clear();
-    KH.ending.play(save, () => { KH.input.keys.clear(); finishFlight(); });
+    const next = (i) => {
+      if (i >= list.length) { KH.input.keys.clear(); finishFlight(); return; }
+      FILMS[list[i]].play(() => setTimeout(() => next(i + 1), i + 1 < list.length ? 700 : 0));
+    };
+    next(0);
   }
 
   function finishFlight() {
@@ -379,8 +390,9 @@
         acc -= C.physicsStep;
       }
       if (flight.phase === 'done') {
-        // De eerste keer het IJspaleis gesloopt of op de maan geland: eerst het eindfilmpje, dan de uitslag
-        if (!save.ending && (flight.stats.moon || flight.stats.broken.includes('ijspaleis'))) playEnding();
+        // De eerste keer het IJspaleis gesloopt of op de maan geland: eerst het filmpje, dan de uitslag
+        const due = filmsDue(flight);
+        if (due.length) playEnding(due);
         else finishFlight();
       }
     } else if (state !== 'paused') { // in de pauze staat alles stil
@@ -417,11 +429,13 @@
   // Handig om in de console mee te testen.
   KH.debug = { get save() { return save; }, get flight() { return flight; }, get slot() { return slot; }, get state() { return state; }, renderer, launch, playEnding, openPlan, goShop, openSlot, goMenu, playIntro };
   showTitle();
-  // index.html?einde=1: alleen het eindfilmpje bekijken (verandert niets aan een spel), daarna terug naar de titel
-  if (new URLSearchParams(location.search).get('einde') === '1') {
+  // index.html?einde=1 (eindfilmpje) of ?einde=maan (maanfilmpje): alleen het filmpje bekijken
+  // (verandert niets aan een spel), daarna terug naar de titel
+  const watch = new URLSearchParams(location.search).get('einde');
+  if (watch === '1' || watch === 'maan') {
     state = 'ending';
     KH.ui.hideAll();
-    KH.ending.play(save, () => { KH.input.keys.clear(); showTitle(); });
+    (watch === 'maan' ? KH.moonFilm : KH.ending).play(save, () => { KH.input.keys.clear(); showTitle(); });
   }
   // Net van taal gewisseld vanuit de werkplaats (js/lang.js)? Dan hetzelfde spel meteen weer openen.
   const reopen = Number(sessionStorage.getItem('kh-reopen'));

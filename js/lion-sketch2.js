@@ -12,7 +12,7 @@
     const C = d.colors, pr = d.prop, lw = d.style.lw;
     // Ruimtepak (Apollo-stijl) zodra Leeuwtje een maanspul draagt: wit pak met laarzen en handschoenen,
     // een rugzak, een embleem en altijd de glazen helm op. Kop, manen en staart blijven gewoon Leeuwtje.
-    const suit = [o.sled, o.wings, o.rocket, o.payload].some((l) => l && l.moon) || (o.payloads || []).some((p) => p && p.look && p.look.moon);
+    const suit = !!o.suit || [o.sled, o.wings, o.rocket, o.payload].some((l) => l && l.moon) || (o.payloads || []).some((p) => p && p.look && p.look.moon);
     const B = suit ? { ...C, fur: '#f4f4f0', furDark: '#d6d9de', cream: '#e6e8ec' } : C; // kleuren van lijf en poten
     const GLOVE = '#8d99a6';
 
@@ -126,14 +126,17 @@
       shape(ctx, S, ellipsePts(ex, ey, es * 1.2, es * 0.9 * open, 0, 10), '#fbf7ee', { lw: lw * 0.6 });
       ctx.fillStyle = d.style.ink || '#2b2118';
       ctx.beginPath(); ctx.arc(ex + es * 0.35, ey + es * 0.1, es * 0.55, 0, Math.PI * 2); ctx.fill();
-      // schuine wenkbrauw: omlaag richting de neus
-      line(ctx, S, [[ex - es * 1.5, ey - es * 1.6], [ex + es * 1.4, ey - es * 0.9]], lw * 1.1);
+      // schuine wenkbrauw: omlaag richting de neus (blij, o.happy: een opgetrokken boogje)
+      if (o.happy) line(ctx, S, [[ex - es * 1.3, ey - es * 1.5], [ex, ey - es * 2.1], [ex + es * 1.3, ey - es * 1.7]], lw * 1.0);
+      else line(ctx, S, [[ex - es * 1.5, ey - es * 1.6], [ex + es * 1.4, ey - es * 0.9]], lw * 1.1);
     }
 
     // neus en mond
     const nx = sx + pr.snout * 1.15, ny = sy - hr * 0.22;
     shape(ctx, S, [[nx - 2.2, ny - 1], [nx + 1.6, ny - 1], [nx - 0.2, ny + 1.8]], C.nose, { lw: lw * 0.6 });
-    if (o.boosting || o.crashed) {
+    if (o.happy && !o.crashed) { // grote lach
+      shape(ctx, S, [[nx - 0.2, ny + 2.8], [nx - pr.snout * 0.3, ny + 6.2], [nx - pr.snout * 0.75, ny + 6.6], [nx - pr.snout * 1.1, ny + 3.4]], '#6e2626', { lw: lw * 0.6 });
+    } else if (o.boosting || o.crashed) {
       shape(ctx, S, [[nx - 1, ny + 3.5], [nx - pr.snout * 0.9, ny + 3], [nx - pr.snout * 0.6, ny + 6.5], [nx - 1.5, ny + 6]], '#6e2626', { lw: lw * 0.6 });
     } else {
       line(ctx, S, [[nx - 0.2, ny + 1.8], [nx - 0.6, ny + 4], [nx - pr.snout * 0.7, ny + 4.6]], lw * 0.7);
