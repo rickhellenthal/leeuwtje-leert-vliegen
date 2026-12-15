@@ -3,7 +3,7 @@ window.KH = window.KH || {};
 
 // Versienummer, rechtsonder op het titelscherm en in de werkplaats. Ophogen bij elke update en in CHANGELOG.md zetten:
 // 2.3.0 → 2.4.0 bij nieuwe dingen, 2.3.0 → 2.3.1 bij alleen reparaties.
-KH.version = '2.8.2';
+KH.version = '2.8.3';
 
 KH.config = {
   gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
@@ -176,9 +176,9 @@ KH.catalog = {
       { id: 'geen', name: 'Geen vlieger', cost: 0, lift: 0.006, drag: 0, top: 60,
         desc: 'Leeuwtje spreidt zijn pootjes. Dat helpt… een heel klein beetje.', look: { type: 'none' } },
       // ---- zwevers: elke volgende is op alles minstens zo goed ----
-      { id: 'bladeren', kind: 'glide', name: 'Blad', cost: 50, lift: 0.016, drag: 0.001, top: 50,
+      { id: 'bladeren', kind: 'glide', name: 'Blad', cost: 50, lift: 0.018, drag: 0.001, top: 53,
         desc: 'Een groot blad strak over twee stokjes gespannen. Je eerste echte vlieger!', look: { type: 'glider', shape: 'leaf', skin: 'leaf', len: 52, color: '#69a03a', dark: '#3e6020' } },
-      { id: 'palmblad', kind: 'glide', name: 'Palmblad', cost: 100, lift: 0.018, drag: 0.001, top: 55,
+      { id: 'palmblad', kind: 'glide', name: 'Palmblad', cost: 100, lift: 0.020, drag: 0.00095, top: 57,
         desc: 'Lange palmbladeren over een frame. Meer lift dan een gewoon blad.', look: { type: 'glider', shape: 'palm', skin: 'palm', len: 58, color: '#5aa83f', dark: '#2f6420' } },
       { id: 'krant', kind: 'glide', name: 'Krantendoos', cost: 200, lift: 0.022, drag: 0.0009, top: 60,
         desc: 'Een doosvlieger van oude kranten, netjes gevouwen en geplakt. Je kunt er onderweg nog in lezen.', look: { type: 'glider', shape: 'box', skin: 'paper', len: 62, color: '#ece7d8', dark: '#8a8578' } },
