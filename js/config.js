@@ -3,7 +3,7 @@ window.KH = window.KH || {};
 
 // Versienummer, rechtsonder op het titelscherm en in de werkplaats. Ophogen bij elke update en in CHANGELOG.md zetten:
 // 2.3.0 → 2.4.0 bij nieuwe dingen, 2.3.0 → 2.3.1 bij alleen reparaties.
-KH.version = '2.8.0';
+KH.version = '2.8.1';
 
 KH.config = {
   gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
@@ -751,12 +751,12 @@ KH.ownsAll = (save, cat, kind) => KH.catalog[cat].items.every((it) => it.omega |
 // ---------- Zwarte Markt: permanente upgrades voor maanmunten ----------
 // cost[i] = prijs voor niveau i+1 (in maanmunten). Elke upgrade bouwt rustig op: niveau 1/2/3 = 5% / 10% / 15% (totaal).
 // what = waarop het effect werkt; sign = '+' of '−'. flight.js leest het effect met KH.bonusPct.
-KH.bonusSteps = [0, 5, 10, 15, 20, 25, 30]; // niveau 4–6 alleen bij upgrades met meer prijzen (Geheime tank)
+KH.bonusSteps = [0, 5, 10, 15];
 KH.bonusShop = [
   { id: 'geluk', icon: '🐾', name: 'Gouden pootje', desc: 'Een gelukspootje: elke vlucht levert meer munten op.', what: 'munten', sign: '+', cost: [150, 250, 400] },
   { id: 'vacht', icon: '🧴', name: 'Glimvet', desc: 'Smeer je vacht in en je zoeft harder van de schans.', what: 'schanssnelheid', sign: '+', cost: [100, 150, 250] },
   { id: 'stroomlijn', icon: '💨', name: 'Gekamde manen', desc: 'Manen strak naar achteren: minder luchtweerstand.', what: 'luchtweerstand', sign: '−', cost: [150, 250, 350] },
-  { id: 'tank', icon: '🛢️', name: 'Geheime tank', desc: 'Een extra tankje, verstopt onder je sjaal: meer brandstof.', what: 'brandstof', sign: '+', cost: [100, 200, 250, 400, 600, 800] },
+  { id: 'tank', icon: '🛢️', name: 'Geheime tank', desc: 'Een extra tankje, verstopt onder je sjaal: meer brandstof.', what: 'brandstof', sign: '+', cost: [100, 200, 250] },
   { id: 'magneet', icon: '🧲', name: 'Muntmagneet', desc: 'Muntjes, ballonnen en vogels pak je al van verder weg.', what: 'pakafstand', sign: '+', cost: [150, 200, 300] },
   { id: 'kop', icon: '⛑️', name: 'IJzeren helm', desc: 'Obstakels krijgen meer schade als je ertegenaan knalt.', what: 'schade', sign: '+', cost: [150, 250, 350] },
   { id: 'honing', icon: '🍯', name: 'Wilde honing', desc: 'Plakkerige honing op je vlieger: hij draagt je beter, dus je zweeft langer.', what: 'lift', sign: '+', cost: [200, 300, 450] },
@@ -806,7 +806,12 @@ KH.extraSlots = [{ kind: 'charm', bonus: 'extrageluk', label: 'Extra gelukspakje
 // Schanshoek met de Schansmachine: tussen deze grenzen (graden; negatief = de rand wijst omlaag).
 // Zonder machine geldt config.rampAngle.
 KH.rampAngleRange = [-25, 75];
-KH.bonusLevel = (save, id) => (save.bonus && save.bonus[id]) || 0;
+// Nooit hoger dan het aantal niveaus dat te koop is (oude saves kunnen de Geheime tank nog op niveau 4–6 hebben).
+KH.bonusLevel = (save, id) => {
+  const lvl = (save.bonus && save.bonus[id]) || 0;
+  const b = KH.bonusShop.find((x) => x.id === id);
+  return b ? Math.min(lvl, b.cost.length) : lvl;
+};
 // effect als fractie: 0, 0.05, 0.10 of 0.15
 KH.bonusPct = (save, id) => KH.bonusSteps[Math.min(KH.bonusSteps.length - 1, KH.bonusLevel(save, id))] / 100;
 KH.hasBonus = (save, id) => KH.bonusLevel(save, id) > 0;

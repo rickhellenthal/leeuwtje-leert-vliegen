@@ -3,6 +3,9 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.8.1 — 2026-12-15
+- **Fixed:** the Secret tank goes up to level 3 again (+15% fuel), not further
+
 ## 2.8.0 — 2026-12-15
 - **New:** a small "changelog" link next to the version number, so you can see what changed
 - **Changed:** the changelog is now in English and easier to read
