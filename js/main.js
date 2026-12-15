@@ -350,7 +350,7 @@
   let musicLevel = 0;
   function updateMusic() {
     const flying = state === 'flight' || state === 'paused';
-    let track = state === 'title' || state === 'intro' || state === 'ending' ? 'titel' : 'werkplaats';
+    let track = state === 'ending' && KH.moonFilm.playing ? 'maan' : state === 'title' || state === 'intro' || state === 'ending' ? 'titel' : 'werkplaats';
     if (flying) { track = KH.song(save).track; if (!KH.music.TRACKS[track]) track = 'vlucht'; } // gekozen liedje (Zwarte Markt)
     else if (state === 'shop' && KH.ui.marketOpen) {
       track = 'markt';

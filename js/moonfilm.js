@@ -223,5 +223,9 @@
     cues: [[DESCEND[0], sfx('raketAan')], [DESCEND[1], sfx('stuiter', 0.6)], [hopLand(0), sfx('plof')], [hopLand(1), sfx('plof')],
       [FLAG + 0.3, sfx('plof')], [FLAG + 0.6, sfx('maan')], [VIEW[0] + 0.3, sfx('huh')], [VIEW[1] + 0.2, sfx('juich')]],
   };
-  KH.moonFilm = { play: (save, onDone) => KH.playFilm(FILM, save, onDone) };
+  let playing = false; // main.js zet dan het maanmuziekje op
+  KH.moonFilm = {
+    play: (save, onDone) => { playing = true; KH.playFilm(FILM, save, () => { playing = false; onDone && onDone(); }); },
+    get playing() { return playing; },
+  };
 })();

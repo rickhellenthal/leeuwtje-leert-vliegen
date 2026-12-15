@@ -2,6 +2,7 @@
 //  - titel: het thema van Leeuwtje, warm en hoopvol (ook tijdens de intro)
 //  - werkplaats: vrolijk en knus, kalimba, marimba, bongo's en een fluitje
 //  - markt: geheimzinnig in de grot, pizzicato-bas, druppels en een sluipend melodietje
+//  - maan: bij het maanfilmpje; zwevend en ruimtelijk, met een theremin die het wijsje van Leeuwtje speelt
 //  - vlucht: één liedje met vier lagen die erbij komen naarmate Leeuwtje harder gaat
 //    (0 = zweven, 1 = vaart, 2 = snel, 3 = raketsnel), zoals in Learn to Fly
 //  - nog zes vliegliedjes in een ander genre, met dezelfde lagen per snelheid, maar elk met een eigen tempo,
@@ -246,6 +247,17 @@
       for (const [w, c] of [['square', -5], ['sawtooth', 5]]) {
         const o = osc(w, f, t, t + d + 0.2); o.detune.value = c; lg.connect(o.detune); o.connect(lp);
       }
+    },
+    theremin(t, f, d, v, out) { // ouderwets ruimtegeluid: zuivere toon die de noot in glijdt, met een brede triller
+      const g = amp(out); hold(g, t, 0.15 * v, 0.12, d * 0.95, 0.35);
+      const o = osc('sine', f * 0.94, t, t + d + 0.5);
+      o.frequency.exponentialRampToValueAtTime(f, t + 0.14);
+      const lfo = osc('sine', 6.2, t, t + d + 0.5), lg = ctx.createGain();
+      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.013, t + 0.3);
+      lfo.connect(lg); lg.connect(o.frequency);
+      o.connect(g);
+      const g2 = amp(out); hold(g2, t, 0.03 * v, 0.12, d * 0.95, 0.35);
+      const o2 = osc('triangle', f * 2, t, t + d + 0.5); lg.connect(o2.frequency); o2.connect(g2);
     },
     bell(t, f, d, v, out) {
       const g = amp(out); hit(g, t, 0.2 * v, 1.6);
@@ -731,6 +743,31 @@
         { inst: 'tom', vol: 0.5, pitch: 90, rev: 0.4, pat: 'x . . . . . . . . . . . . . . . | x . . . . . . . . . . . x . . .' },
       ],
     },
+
+    // Maanfilmpje: zwevend, in G-lydisch (die verhoogde vierde, de C#, klinkt als gewichtloos zweven).
+    // Een theremin speelt het wijsje van Leeuwtje (familie van het titelliedje), belletjes twinkelen als sterren.
+    maan: (() => {
+      const ch = [
+        ['B3', 'D4', 'F#4', 'G4'], ['A3', 'C#4', 'E4', 'G4'], ['B3', 'D4', 'E4', 'G4'], ['B3', 'C4', 'E4', 'G4'],
+        ['A3', 'C4', 'E4', 'G4'], ['A3', 'B3', 'D4', 'F#4'], ['B3', 'C4', 'E4', 'G4'], ['A3', 'D4', 'F#4', 'A4'],
+      ];
+      const roots = ['G1', 'G1', 'E1', 'C2', 'A1', 'B1', 'C2', 'D2'];
+      return {
+        bpm: 72, bars: 8, echoBeats: 0.75, gain: 1.2,
+        parts: [
+          { inst: 'pad', vol: 1.2, rev: 0.7, opt: { cutoff: 1100, attack: 1.2, wave: 'triangle' }, pat: ch.map((c) => c.slice(0, 3).join('+')).join(' | ') },
+          { inst: 'subBass', vol: 0.8, rev: 0.2, pat: roots.map((r) => `${r} - - - - - - - - - - - - - - -`).join(' | ') },
+          { inst: 'bell', vol: 0.4, rev: 0.6, echo: 0.45, tr: 12, pat: ch.map((c) => `${c[0]} . . ${c[2]} . . ${c[3]} . . . ${c[1]} . ${c[2]} . . .`).join(' | ') },
+          { inst: 'theremin', vol: 1.1, rev: 0.6, echo: 0.2, pat: [
+            'G5 - - - B5 - D6 - - - - - C6 - B5 -', 'A5 - - - - - - - F#5 - G5 - A5 - - -',
+            'B5 - - - E6 - - - D6 - B5 - G5 - - -', 'B5 - - - - - - - - - - - . . . .',
+            'G5 - - - B5 - D6 - - - - - G6 - F#6 -', 'E6 - - - D6 - - - A5 - - - D6 - - -',
+            'E6 - - - D6 - C6 - B5 - - - A5 - - -', 'A5 - - - - - - - - - - - . . . .'].join(' | ') },
+          { inst: 'drip', vol: 0.6, rev: 0.5, echo: 0.6, pat: '. . . . . . . . . . . . . . D6 . | _ | . . . . . . A6 . . . . . . . . . | _' },
+          { inst: 'kick', vol: 0.3, pat: '_ | _ | ' + rep('X . . . . . . . X . . . . . . .', 6) },
+        ],
+      };
+    })(),
 
     vlucht: (() => {
       const ch = [
