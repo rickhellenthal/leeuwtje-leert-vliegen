@@ -97,6 +97,7 @@ Object.assign(KH.en.strings, {
   'Vastgeplant in de grond!': 'Planted in the ground!',
   'Achteruit?!': 'Backwards?!',
   'KABOEM!': 'KABOOM!',
+  'KABOEM ×{n}!': 'KABOOM ×{n}!',
   '{naam} gesloopt! +{n}': '{naam} smashed! +{n}',
   'Boem! {de} {naam} heeft schade': 'Boom! The {naam} is damaged',
   'Plop! Omhoog!': 'Pop! Up you go!',

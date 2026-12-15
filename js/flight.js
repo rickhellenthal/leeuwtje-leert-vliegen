@@ -708,17 +708,23 @@
           const hitX = side === 'left' ? front : side === 'right' ? back : this.x;
           const hitY = side === 'top' ? ob.height : this.y;
           let dmg = Math.round(KH.impactDamage(this.speed) * (1 + this.bonus.kop));
-          // springlading: er gaat er één af en dat geeft een flinke extra klap
-          // (eerst de gewone lading, daarna die uit de Knalriem)
-          const boom = this.payload.kind === 'boom' && this.payloadLeft > 0 ? this.payload : this.extraBoomLeft > 0 ? this.extraBoom : null;
+          // springlading: er gaat er één af en dat geeft een flinke extra klap (eerst de gewone lading, daarna die
+          // uit de Knalriem). Is het obstakel dan nog niet stuk (je zou blijven hangen), dan gaan de andere er ook
+          // af, één voor één, tot het stuk is of je ladingen op zijn.
+          const left = this.obstacleHp(ob);
+          let boom = null, booms = 0;
+          do {
+            const b = this.payload.kind === 'boom' && this.payloadLeft > 0 ? this.payload : this.extraBoomLeft > 0 ? this.extraBoom : null;
+            if (!b) break;
+            if (b === this.payload) this.payloadLeft--; else this.extraBoomLeft--;
+            dmg += Math.round(b.blast * (1 + this.bonus.kop));
+            boom = b; booms++;
+          } while (dmg < left);
           if (boom) {
-            if (boom === this.payload) this.payloadLeft--; else this.extraBoomLeft--;
-            dmg += Math.round(boom.blast * (1 + this.bonus.kop));
-            this.spawnBlast(hitX, hitY);
-            this.messages.push({ text: KH.t('KABOEM!'), life: 1.4, big: true });
+            for (let i = 0; i < Math.min(booms, 4); i++) this.spawnBlast(hitX + rand(-1.5, 1.5) * i, hitY + rand(-1, 1.5) * i);
+            this.messages.push({ text: booms > 1 ? KH.t('KABOEM ×{n}!', { n: booms }) : KH.t('KABOEM!'), life: 1.4, big: true });
             sfx('kaboem');
           }
-          const left = this.obstacleHp(ob);
           this.lastHit = { id: ob.id, time: this.time, first: !this.stats.damage[ob.id] };
           this.stats.damage[ob.id] = (this.stats.damage[ob.id] || 0) + Math.min(dmg, left);
           this.shake = 1;
