@@ -236,8 +236,12 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
   content: ''; position: absolute; left: 0; top: 0; bottom: 0;
   width: calc(var(--fill) / var(--steps) * 100%);
   background: linear-gradient(90deg, #d9412b, #f08a2a 35%, #f2c53d 65%, #7cc443);
-  background-size: calc(100% * var(--steps) / var(--fill)) 100%;
+  background-size: calc(100% * var(--base, var(--steps)) / var(--fill)) 100%; /* bij de gewone laatste stap is het groen */
 }
+/* Bouwtekeningen: extra stappen achter het gewone maximum, paars-blauw */
+.seg.extra { background: rgba(122,92,255,0.12); }
+.seg.extra.on { background: linear-gradient(90deg, #7a5cff, #3fb8ff); box-shadow: inset 0 0 6px rgba(255,255,255,0.35); }
+.seg.extra-first { border-left: 3px solid #3e3328; }
 .seg, .seg.on { position: relative; height: auto; border-radius: 0; background: none; box-shadow: none; border-right: 1.5px solid rgba(62,51,40,0.55); }
 .seg:last-child { border-right: 0; }
 .seg.buyable:hover { outline: none; box-shadow: inset 0 0 0 2px #3e3328; }
@@ -1554,3 +1558,11 @@ body:not(.pad-payload) #touch-pad .tp-btn[data-code="KeyE"] { display: none; }
 /* raketcombo op het vliegplan */
 .plan-combo { margin: -4px 0 12px; padding: 6px 12px; border-radius: 8px; background: rgba(255, 214, 90, 0.35); color: #5a3a10; font-size: 17px; }
 .plan-combo[hidden] { display: none; }
+
+/* Versienummer rechtsonder (titelscherm en werkplaats), klein en onopvallend */
+#version {
+  position: fixed; right: 10px; bottom: 6px; z-index: 900; pointer-events: none;
+  font: 12px system-ui, sans-serif; color: rgba(255,255,255,0.8); text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+}
+#version.hidden { display: none; }
+body:has(#market:not(.hidden)) #version { display: none; } /* niet over de Zwarte Markt heen */

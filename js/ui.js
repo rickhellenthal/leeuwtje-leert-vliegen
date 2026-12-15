@@ -377,6 +377,9 @@
   KH.ui = {
     show(name) {
       for (const id of ['title', 'shop', 'plan', 'results']) $(id).classList.toggle('hidden', id !== name);
+      // versienummer rechtsonder: alleen op het titelscherm en in de werkplaats
+      $('version').textContent = 'v' + KH.version;
+      $('version').classList.toggle('hidden', name !== 'title' && name !== 'shop');
       if (name !== 'shop') {
         this.closeCatalog();
         if (boardState.open) this.closeBoard();
@@ -494,13 +497,17 @@
           : ' ' + KH.t('Wijs een vakje aan voor de prijs en klik om tot daar te kopen.'));
         row.innerHTML = `<span class="meter-name">${m.icon} ${m.label}</span><div class="segs"></div>`;
         const segsEl = row.querySelector('.segs');
-        // zelfde balkje als de attributen: de gekochte stappen lopen van rood naar groen
-        segsEl.style.setProperty('--fill', lvl);
-        segsEl.style.setProperty('--steps', m.steps);
+        // zelfde balkje als de attributen: de gekochte stappen lopen van rood naar groen.
+        // Met de Bouwtekeningen komen er achteraan extra stappen bij (paars, 'boven het maximum').
+        const steps = KH.meterSteps(save, key);
+        segsEl.style.setProperty('--fill', Math.min(lvl, m.steps));
+        segsEl.style.setProperty('--steps', steps);
+        segsEl.style.setProperty('--base', m.steps);
+        if (steps > m.steps) row.classList.add('extended');
         const segs = [];
-        for (let i = 0; i < m.steps; i++) {
+        for (let i = 0; i < steps; i++) {
           const seg = document.createElement('span');
-          seg.className = 'seg' + (i < lvl ? ' on' : '');
+          seg.className = 'seg' + (i < lvl ? ' on' : '') + (i >= m.steps ? ' extra' : '') + (i === m.steps ? ' extra-first' : '');
           segs.push(seg);
           segsEl.appendChild(seg);
           if (i < lvl) continue;
@@ -763,7 +770,7 @@
       const say = (html) => hyenaSay(html, 4000); // reactie op kopen: kort in beeld
       // elk spul heeft zijn eigen maat en ligt een beetje anders op de plank
       // [maat, scheefstand in graden, ruimte ervóór (deel van de vrije ruimte op de plank)]: zo staat niets netjes in een rijtje
-      const look = { geluk: [0.8, -12, 0.6], vacht: [1.05, 4, 2.2], stroomlijn: [0.6, -6, 0.5], tank: [1.25, 0, 1.6],
+      const look = { geluk: [0.8, -12, 0.6], vacht: [1.05, 4, 2.2], stroomlijn: [0.6, -6, 0.5], tank: [1.25, 0, 1.6], bouwtekening: [0.85, -6, 0.9],
         magneet: [0.95, 14, 1.3], kop: [1.05, -4, 0.4], honing: [0.95, 6, 0.8], peper: [0.75, -18, 1.4], staart: [0.85, 0, 0.7],
         schanshoek: [1.6, 0, 2.4], info: [0.8, 8, 0.9], lont: [0.85, -10, 0.8], omega: [1.6, -4, 0.5], extrageluk: [0.8, -8, 1], extraknal: [0.85, 10, 0.9] };
       const after = { kop: 0.4, lont: 1.1, extraknal: 0.6 }; // ruimte achter het laatste spul op de plank
@@ -808,8 +815,10 @@
         el.style.setProperty('--tilt', `${tilt}deg`);
         // elk niveau maakt het spul een stukje groter; aanwijzen laat zien hoe groot het na de volgende stap wordt
         if (!unlock) {
-          el.style.setProperty('--lvl-size', 1 + 0.1 * lvl);
-          el.style.setProperty('--lvl-next', 1 + 0.1 * Math.min(lvl + 1, max) + (lvl >= max ? 0.03 : 0));
+          // (samen hooguit 30% groter, ook als een spul meer dan drie niveaus heeft)
+          const grow = 0.3 / max;
+          el.style.setProperty('--lvl-size', 1 + grow * lvl);
+          el.style.setProperty('--lvl-next', 1 + grow * Math.min(lvl + 1, max) + (lvl >= max ? 0.03 : 0));
         }
 
         let pips = '';

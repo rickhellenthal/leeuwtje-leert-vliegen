@@ -76,7 +76,7 @@
     buyMeter(key, toLevel) {
       const m = KH.meters[key];
       const lvl = save.meters[key];
-      toLevel = Math.min(toLevel, m.steps);
+      toLevel = Math.min(toLevel, KH.meterSteps(save, key));
       let cost = 0;
       for (let i = lvl; i < toLevel; i++) cost += m.cost(i);
       if (toLevel <= lvl) return;

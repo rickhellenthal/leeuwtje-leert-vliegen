@@ -1,6 +1,10 @@
 // Alle instelbare getallen van het spel staan hier, zodat balans bijstellen makkelijk is.
 window.KH = window.KH || {};
 
+// Versienummer, rechtsonder op het titelscherm en in de werkplaats. Ophogen bij elke update en in CHANGELOG.md zetten:
+// 2.3.0 → 2.4.0 bij nieuwe dingen, 2.3.0 → 2.3.1 bij alleen reparaties.
+KH.version = '2.3.1';
+
 KH.config = {
   gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
   timeScale: 1.2,        // het spel loopt iets sneller dan de klok
@@ -80,26 +84,31 @@ KH.nicePrice = (x) => {
 KH.meterLastCost = 10000;
 KH.meterCurve = 2.3; // hoger = goedkoper begin, lager = vlakker
 KH.meterCost = (first, steps) => (i) => KH.nicePrice(first + (KH.meterLastCost - first) * Math.pow(i / (steps - 1), KH.meterCurve));
+// Bouwtekeningen (Zwarte Markt): daarna heeft elke meter 'extra' stappen meer, die verder gaan dan het gewone
+// maximum en flink duurder zijn (ongeveer 12.500 → 50.000 per stap).
+KH.meterExtraCost = (cost, steps) => (i) => (i < steps ? cost(i) : KH.nicePrice(KH.meterLastCost + 40000 * Math.pow((i - steps + 1) / 6, 1.5)));
 KH.meters = {
   length: {
-    label: 'Schanslengte', icon: '📏', steps: 12, unit: 'm',
+    label: 'Schanslengte', icon: '📏', steps: 12, extra: 6, unit: 'm',
     desc: 'Een langere schans geeft Leeuwtje meer aanloop, dus meer snelheid bij het opstijgen.',
-    value: (i) => 30 + 5 * i, // 12 stappen: 30 → 90 m
-    cost: KH.meterCost(15, 12), // 15 → 10.000
+    value: (i) => 30 + 5 * i, // 12 stappen: 30 → 90 m (met bouwtekeningen tot 120 m)
+    cost: KH.meterExtraCost(KH.meterCost(15, 12), 12), // 15 → 10.000
   },
   height: {
-    label: 'Schanshoogte', icon: '⛰️', steps: 12, unit: 'm',
+    label: 'Schanshoogte', icon: '⛰️', steps: 12, extra: 6, unit: 'm',
     desc: 'Hoe hoger de start, hoe harder Leeuwtje naar beneden suist.',
-    value: (i) => 15 + (100 / 12) * i, // 15 → 115 m
-    cost: KH.meterCost(18, 12),
+    value: (i) => 15 + (100 / 12) * i, // 15 → 115 m (met bouwtekeningen tot 165 m)
+    cost: KH.meterExtraCost(KH.meterCost(18, 12), 12),
   },
   fuel: {
-    label: 'Brandstof', icon: '⛽', steps: 12, unit: 's',
+    label: 'Brandstof', icon: '⛽', steps: 12, extra: 6, unit: 's',
     desc: 'Hoe lang je raket kan branden.',
-    value: (i) => 2 + (10 / 12) * i, // 2 → 12 s
-    cost: KH.meterCost(22, 12),
+    value: (i) => (i <= 12 ? 2 + (10 / 12) * i : 12 + 1.25 * (i - 12)), // 2 → 12 s (met bouwtekeningen tot 19,5 s)
+    cost: KH.meterExtraCost(KH.meterCost(22, 12), 12),
   },
 };
+// Hoeveel stappen een meter in dit spel heeft (met de Bouwtekeningen meer)
+KH.meterSteps = (save, key) => KH.meters[key].steps + (KH.hasBonus(save, 'bouwtekening') ? KH.meters[key].extra || 0 : 0);
 KH.meterOrder = ['length', 'height', 'fuel'];
 
 // ---------- Catalogus: losse spullen om te kopen en te kiezen ----------
@@ -647,12 +656,12 @@ KH.ownsAll = (save, cat, kind) => KH.catalog[cat].items.every((it) => it.omega |
 // ---------- Zwarte Markt: permanente upgrades voor maanmunten ----------
 // cost[i] = prijs voor niveau i+1 (in maanmunten). Elke upgrade bouwt rustig op: niveau 1/2/3 = 5% / 10% / 15% (totaal).
 // what = waarop het effect werkt; sign = '+' of '−'. flight.js leest het effect met KH.bonusPct.
-KH.bonusSteps = [0, 5, 10, 15];
+KH.bonusSteps = [0, 5, 10, 15, 20, 25, 30]; // niveau 4–6 alleen bij upgrades met meer prijzen (Geheime tank)
 KH.bonusShop = [
   { id: 'geluk', icon: '🐾', name: 'Gouden pootje', desc: 'Een gelukspootje: elke vlucht levert meer munten op.', what: 'munten', sign: '+', cost: [150, 250, 400] },
   { id: 'vacht', icon: '🧴', name: 'Glimvet', desc: 'Smeer je vacht in en je zoeft harder van de schans.', what: 'schanssnelheid', sign: '+', cost: [100, 150, 250] },
   { id: 'stroomlijn', icon: '💨', name: 'Gekamde manen', desc: 'Manen strak naar achteren: minder luchtweerstand.', what: 'luchtweerstand', sign: '−', cost: [150, 250, 350] },
-  { id: 'tank', icon: '🛢️', name: 'Geheime tank', desc: 'Een extra tankje, verstopt onder je sjaal: meer brandstof.', what: 'brandstof', sign: '+', cost: [100, 200, 250] },
+  { id: 'tank', icon: '🛢️', name: 'Geheime tank', desc: 'Een extra tankje, verstopt onder je sjaal: meer brandstof.', what: 'brandstof', sign: '+', cost: [100, 200, 250, 400, 600, 800] },
   { id: 'magneet', icon: '🧲', name: 'Muntmagneet', desc: 'Muntjes, ballonnen en vogels pak je al van verder weg.', what: 'pakafstand', sign: '+', cost: [150, 200, 300] },
   { id: 'kop', icon: '⛑️', name: 'IJzeren helm', desc: 'Obstakels krijgen meer schade als je ertegenaan knalt.', what: 'schade', sign: '+', cost: [150, 250, 350] },
   { id: 'honing', icon: '🍯', name: 'Wilde honing', desc: 'Plakkerige honing op je vlieger: hij draagt je beter, dus je zweeft langer.', what: 'lift', sign: '+', cost: [200, 300, 450] },
@@ -676,6 +685,9 @@ KH.bonusShop = [
   { id: 'extrageluk', kind: 'unlock', shelf: 'top', icon: '🍀', name: 'Geluksvakje', cost: [350],
     desc: 'Een geheim vakje in je rugzak: naast je gewone lading neem je voortaan ook altijd een gelukspakje mee.',
     owned: 'Kies je extra gelukspakje op het briefje onder je werkplaats.' },
+  { id: 'bouwtekening', kind: 'unlock', shelf: 'top', icon: '📜', name: 'Bouwtekeningen', cost: [1000],
+    desc: 'Opgerolde tekeningen van een ingenieur die het allemaal nét iets groter durfde: een reuzenschans en een monstertank. Daarmee kun je schanslengte, schanshoogte en brandstof nog 6 stappen verder kopen.',
+    owned: 'In je werkplaats kun je schans en brandstof nu 6 stappen verder kopen.' },
   { id: 'extraknal', kind: 'unlock', shelf: 'top', icon: '💣', name: 'Knalriem', cost: [300],
     desc: 'Een riem om je buik voor een springlading: naast je gewone lading neem je voortaan ook altijd een springlading mee.',
     owned: 'Kies je extra springlading op het briefje onder je werkplaats.' },
@@ -701,7 +713,7 @@ KH.extraSlots = [{ kind: 'charm', bonus: 'extrageluk', label: 'Extra gelukspakje
 KH.rampAngleRange = [-25, 75];
 KH.bonusLevel = (save, id) => (save.bonus && save.bonus[id]) || 0;
 // effect als fractie: 0, 0.05, 0.10 of 0.15
-KH.bonusPct = (save, id) => KH.bonusSteps[Math.min(3, KH.bonusLevel(save, id))] / 100;
+KH.bonusPct = (save, id) => KH.bonusSteps[Math.min(KH.bonusSteps.length - 1, KH.bonusLevel(save, id))] / 100;
 KH.hasBonus = (save, id) => KH.bonusLevel(save, id) > 0;
 // Hoek van de schansrand (graden): eigen keuze als je de Schansmachine hebt, anders de standaard.
 // (0° is ook een keuze: recht vooruit. Geen eigen keuze = null.)
