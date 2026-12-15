@@ -1,70 +1,71 @@
 # Changelog
 
-Wat er per versie veranderd is. Het versienummer staat in `js/config.js` (`KH.version`) en rechtsonder
-op het titelscherm en in de werkplaats. Nieuwe dingen: 2.3 → 2.4. Alleen reparaties: 2.3.0 → 2.3.1.
-Oudere versies (1 t/m 2.1) staan uitgebreid in [VOORTGANG.md](VOORTGANG.md).
+What's new in each version of the game. The newest version is at the top.
+You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
+
+## 2.8.0 — 2026-12-15
+- **New:** a small "changelog" link next to the version number, so you can see what changed
+- **Changed:** the changelog is now in English and easier to read
 
 ## 2.7.0 — 2026-12-15
-- Ranglijst met de records van iedereen (verst, hoogst, snelst, langst in de lucht), met de versie waarmee elk
-  record gehaald is. Meedoen is vrijwillig: kies in de werkplaats een naam, dan gaan je records vanzelf mee.
-  Records van vóór het meedoen staan erop als "≤ versie". De gegevens staan in Supabase (zie supabase/ranglijst.sql)
-- Bij elk record gaan de gegevens van de vlucht mee. Kan het niet (verder of hoger dan topsnelheid × tijd, of het
-  record past niet bij de vlucht), dan staat er "mogelijk valsgespeeld" bij
-- Stoppen met meedoen kan ook: je records gaan dan echt van de ranglijst af. Op elk spelkaartje zie je of dat spel
-  meedoet, en op het vliegplan hangt een briefje zolang je nog niet meedoet (met een kruisje haal je het weg)
-- Titelscherm: Leeuwtje op de rots uit het beginfilmpje als achtergrond, en de ranglijst op een eigen papiertje
-  dat rechts onder het titelpapier uitsteekt
-- Tekst op de plakbriefjes is zwart
+- **New:** a leaderboard with everyone's records: farthest, highest, fastest and longest in the air.
+  Joining is up to you: pick a name in the workshop and your records go up automatically.
+  Records from before you joined show "≤ version"
+- **New:** cheat check. If a record isn't possible (for example farther than your top speed allows),
+  it gets a "maybe cheated" note
+- **New:** you can stop joining at any time, and your records really disappear from the leaderboard.
+  Each game card shows whether that game is on the leaderboard
+- **Changed:** the title screen shows Leeuwtje on the rock from the opening movie, and the leaderboard
+  has its own piece of paper
+- **Changed:** text on the sticky notes is black
 
 ## 2.6.0 — 2026-12-15
-- Minder dieren op de ijszee, en voorbij het IJspaleis steeds minder: je kon daar van dier naar dier eeuwig
-  blijven vliegen
-- Platina medailles (13 stuks, 500 maanmunten): bovenop de stapels en één losse. Je ziet ze pas in het
-  medaillekistje als je ze hebt
-- Voorbij het IJspaleis weer land: eerst de geiservlakte (zwarte lavasteen met mos, spuitende geisers en warme
-  poeltjes), vanaf 16,6 km het lavaland met een rode lucht, lavaplassen, vonkjes en rookwolken
-- Drie geheime obstakels daar: het Basaltorgel en de Slapende trol op de geiservlakte, de Lavavulkaan in het
-  lavaland. Ze komen pas op het vliegplan als je alle gewone obstakels gesloopt hebt en ze zelf tegengekomen bent,
-  elk met een geheime medaille
-- Het versienummer staat nu ook tijdens het vliegen in beeld (klein, links naast de meters)
-- Reparatie: de Spiekbril-melding "nog … m tot je record" stond over de knoppen voor geluid en muziek; nu staat hij
-  er links naast
-- Reparatie: zijn je springladingen (of andere lading) op, dan staat er linksboven "op" in plaats van "0× (bij botsing)",
-  wat leek alsof je ze nog had
+- **New:** past the Ice palace there is land again: the geyser plains (with spouting geysers and warm pools),
+  and from 16.6 km on a lava land with a red sky, lava pools, sparks and smoke
+- **New:** three secret obstacles out there: the Basalt organ, the Sleeping troll and the Lava volcano.
+  They only show up on your flight plan once you've smashed all the normal obstacles and found them yourself.
+  Each one has a secret medal
+- **New:** platinum medals (13 of them, worth 500 moon coins). You only see them once you have them
+- **New:** the version number is also shown while flying (small, next to the meters)
+- **Changed:** fewer animals on the ice sea, and even fewer past the Ice palace, because you could
+  bounce from animal to animal forever
+- **Fixed:** the "… m to your record" message covered the sound and music buttons
+- **Fixed:** when your explosives (or other cargo) run out, it now says "empty" instead of "0×", which
+  looked like you still had some
 
 ## 2.5.0 — 2026-12-15
-- Muntjes, ballonnen en vogels vangen klopt met wat je ziet: hoog of snel (uitgezoomd) groeit je vangbereik mee
-  met Leeuwtje, die dan groter getekend wordt dan echt
-- Nieuwe dieren: neushoorn (duwt je vooruit) en aap (zwaait je omhoog en pikt stiekem lading, maar betaalt ervoor)
-  op de savanne; pinguïn (glijbaan) en zeehond (kopt je omhoog) op de ijszee. Dierentuin vraagt nu alle 9 dieren
-- Nieuwe stunts: Scheervlucht (4 tellen vlak boven zee), Walvisdouche ondersteboven en Rondje onder de maan
-  (met de geheime medaille Maanacrobaat)
-- IJsberg en IJspaleis zijn torenhoog: 300 m (was 100) en 400 m (was 110), en ook breder. Je botst alleen waar je
-  echt ijs ziet: langs de ijshelling, op de spitsen en tegen de torens, en je kunt tussen de torens door
-- [MEDAILLES.md](MEDAILLES.md): alle 76 medailles in tabellen, ook de geheime, met wat je ervoor moet doen
+- **New animals:** rhino (pushes you forward) and monkey (swings you up, steals some cargo but pays for it)
+  on the savanna; penguin (slide) and seal (bounces you up) on the ice sea. The zoo medal now needs all 9 animals
+- **New stunts:** Sea skimmer, Upside-down whale shower and Loop under the moon (with a secret medal)
+- **Changed:** catching coins, balloons and birds matches what you see: when you're high or fast and the
+  camera zooms out, Leeuwtje gets drawn bigger and can catch from farther away too
+- **Changed:** the Iceberg and Ice palace are giant now: 300 m and 400 m tall (were 100 and 110).
+  You only crash where you actually see ice, and you can fly between the towers
+- **New:** [MEDAILLES.md](MEDAILLES.md) lists all 76 medals (in Dutch), including the secret ones
 
 ## 2.4.0 — 2026-12-15
-- Bouwtekeningen in de Zwarte Markt: schans en brandstof kunnen 6 stappen verder, en de Geheime tank tot +30%
-- Versienummer rechtsonder op het titelscherm en in de werkplaats, en dit changelog
+- **New:** Blueprints in the Black Market: the ramp and fuel can go 6 steps further, and the Secret tank up to +30%
+- **New:** a version number in the bottom-right corner, and this changelog
 
 ## 2.3.1 — 2026-12-15
-- Wie al op de maan was geland maar de medaille Maanlander miste (pagina dicht tijdens het filmpje), krijgt die
-  alsnog bij het laden, met de maanmunten en de maanspullen in de catalogus
-- Filmpjes na de vlucht worden pas bij de uitslag opgeslagen, samen met de medailles
+- **Fixed:** if you landed on the moon but didn't get the Moon lander medal (because the page closed during
+  the movie), you now get it when you load your game
+- **Fixed:** movies after a flight are now saved together with your medals
 
 ## 2.3.0 — 2026-12-15
-- Geheime maanspullen in Apollo-stijl (11 stuks) na de eerste maanlanding; Leeuwtje draagt dan een ruimtepak
-- Eigen maanfilmpje bij de eerste maanlanding, met eigen muziek (theremin); het eindfilmpje alleen bij het IJspaleis
-- Glinster-hint in de catalogus voor raketcombo's
-- Springladingen: blijf je hangen, dan gaan de andere bommen ook af (KABOEM ×n)
+- **New:** secret moon gear (11 items) after your first moon landing; Leeuwtje wears a space suit
+- **New:** a special moon movie with its own music for your first moon landing
+- **New:** a sparkle hint in the catalogue for rocket combos
+- **New:** if you get stuck with explosives, the other ones go off too (KABOOM ×n)
 
 ## 2.2.0 — 2026-12-15
-- Geheim grotje met schatkist, dieren onderweg, raketcombo's, stunts en een eindfilmpje
-- Raketspoor per raket (bubbels, stoom, schuim, confetti, lava …)
-- Zwarte Markt: vliegliedjes als boekjes, Dubbele lont; de ijszee met IJsberg en IJspaleis
-- Engels erbij, met een taalknopje rechtsboven
-- Hoog scherm: werkplaats en Zwarte Markt in het midden; na de intro meteen de eerste vlucht
+- **New:** a secret cave with a treasure chest, animals along the way, rocket combos, stunts and an ending movie
+- **New:** each rocket leaves its own trail (bubbles, steam, foam, confetti, lava …)
+- **New:** the Black Market sells flying songs and the Double fuse; the ice sea with the Iceberg and Ice palace
+- **New:** the game is in English too, with a language button in the top right
+- **Changed:** on tall screens the workshop and Black Market are centered; after the intro you go straight
+  to your first flight
 
 ## 2.1.0 — 2026-12-14
-- Eerlijker na een balanstest, muziek en geluidjes, de Zwarte Markt in een grot, de maan en de ruimtehelm,
-  telefoon en tablet; alles staat in [VOORTGANG.md](VOORTGANG.md)
+- Fairer balance, music and sounds, the Black Market in a cave, the moon and the space helmet,
+  and it works on phones and tablets. More details (in Dutch) in [VOORTGANG.md](VOORTGANG.md)

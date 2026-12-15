@@ -378,7 +378,7 @@
     show(name) {
       for (const id of ['title', 'shop', 'plan', 'results']) $(id).classList.toggle('hidden', id !== name);
       // versienummer rechtsonder: alleen op het titelscherm en in de werkplaats
-      $('version').textContent = 'v' + KH.version;
+      $('version-nr').textContent = 'v' + KH.version;
       $('version').classList.toggle('hidden', name !== 'title' && name !== 'shop');
       if (KH.board && KH.board.isOpen) KH.board.close();
       if (name !== 'shop') {
