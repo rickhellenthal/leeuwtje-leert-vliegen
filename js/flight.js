@@ -85,7 +85,9 @@
       // extra vakjes van de Zwarte Markt: een gelukspakje dat vanzelf werkt en een springlading die vanzelf afgaat
       this.extraCharm = KH.extraPayload(save, 'charm');
       this.extraBoom = KH.extraPayload(save, 'boom');
-      this.extraBoomLeft = this.extraBoom ? this.extraBoom.count || 0 : 0;
+      // Dubbele lont (Zwarte Markt): elke springlading krijgt er één extra
+      const lont = KH.hasBonus(save, 'lont') ? 1 : 0;
+      this.extraBoomLeft = this.extraBoom ? (this.extraBoom.count || 0) + lont : 0;
       this.looks = KH.looks(save);
       // Zwarte-Markt-upgrades (permanent)
       const B = (id) => KH.bonusPct(save, id); // 0 / 0,05 / 0,10 / 0,15
@@ -99,7 +101,7 @@
       this.shotsLeft = this.rocket.shots || 0;
       this.shotFuel = 0;              // knallers: brandstof van de knal die nu brandt
       // Lading: hoeveel stuks er nog over zijn (afwerpen en trucjes)
-      this.payloadLeft = this.payload.count || 0;
+      this.payloadLeft = (this.payload.count || 0) + (this.payload.kind === 'boom' ? lont : 0);
       this.drops = [];                // vallende lading
       // Toetsen pas tellen als ze eerst losgelaten zijn (je start de vlucht ook met spatie)
       this.boostHeld = true;
@@ -121,7 +123,7 @@
       this.medalCheckT = 0;
       this.time = 0;
       this.groundTime = 0;
-      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0, maxImpact: 0, backX: 0, dug: false, maxDepth: 0, seabed: false };
+      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], blown: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0, maxImpact: 0, backX: 0, dug: false, maxDepth: 0, seabed: false };
       this.brokenAt = {}; // wanneer elk obstakel gesloopt werd (voor de levensbalk)
       this.pickups = [];
       this.generatedTo = 30;
@@ -338,7 +340,7 @@
       // Zee: je kunt erin duiken. Hoe harder je erin gaat, hoe dieper je komt.
       this.onGround = false;
       const wasInWater = this.inWater;
-      this.inWater = KH.zoneAt(this.x).key === 'zee' && this.y < R;
+      this.inWater = !!KH.zoneAt(this.x).sea && this.y < R;
       if (this.inWater) {
         this.stepWater(dt, wasInWater);
       } else if (this.y <= R) {
@@ -685,7 +687,8 @@
             this.brokenAt[ob.id] = this.time;
             this.vx *= 0.7; this.vy *= 0.7;
             this.spawnDebris(ob);
-            this.messages.push({ text: KH.t('{naam} gesloopt! +{n}', { naam: ob.name, n: ob.bonus }), life: 3, big: true });
+            if (boom) this.stats.blown.push(ob.id);
+            this.messages.push({ text: boom ? KH.t('Springlading! {naam} opgeblazen! +{n}', { naam: ob.name, n: ob.bonus }) : KH.t('{naam} gesloopt! +{n}', { naam: ob.name, n: ob.bonus }), life: 3, big: true });
             sfx('gesloopt');
           } else {
             // niet stuk: Leeuwtje knalt erin en blijft er met zijn kop in vastzitten
@@ -693,7 +696,7 @@
             this.vx = 0; this.vy = 0; this.pitchRate = 0;
             this.stuck = { id: ob.id, time: this.time, side };
             this.crashed = true;
-            this.messages.push({ text: KH.t('Boem! De {naam} heeft schade', { naam: ob.name }), life: 4, big: true });
+            this.messages.push({ text: KH.t('Boem! {de} {naam} heeft schade', { de: KH.lidwoord(ob), naam: ob.name }), life: 4, big: true });
             sfx('botsing');
             this.spawnDebris(ob, 12);
             this.spawnDust(20, hitX);
@@ -873,14 +876,14 @@
       const lines = [
         { label: KH.t('Afstand'), value: distance, unit: 'm', key: 'distance', amount: Math.floor(distance * P.distance) },
         { label: KH.t('Hoogte'), value: height, unit: 'm', key: 'height', amount: Math.floor(height * P.height) },
-        { label: KH.t('Vluchtduur'), value: Math.floor(s.airTime), unit: 's', key: 'duration', amount: 0 },
+        { label: KH.t('Vluchtduur'), value: Math.floor(s.airTime), unit: 's', key: 'duration', amount: Math.floor(Math.floor(s.airTime) * P.duration) },
         { label: KH.t('Topsnelheid'), value: kmh, unit: KH.t('km/u'), key: 'speed', amount: Math.floor(kmh * P.speed) },
         { label: KH.t('Muntjes'), value: s.coins, unit: '', key: 'coins', amount: s.coins * C.coinValue * (this.hasCharm('coins4') ? 4 : this.hasCharm('coins') ? 2 : 1) },
       ];
       if (s.payloadCoins > 0) lines.push({ label: KH.t('Afgeworpen lading'), amount: s.payloadCoins });
       for (const id of s.broken) {
         const ob = KH.obstacles.find((o) => o.id === id);
-        lines.push({ label: KH.t('{naam} gesloopt!', { naam: ob.name }), amount: ob.bonus });
+        lines.push({ label: s.blown.includes(id) ? KH.t('{naam} opgeblazen met je springlading!', { naam: ob.name }) : KH.t('{naam} gesloopt!', { naam: ob.name }), amount: ob.bonus });
       }
       if (this.bonus.geluk) {
         const base = lines.reduce((t, l) => t + l.amount, 0);

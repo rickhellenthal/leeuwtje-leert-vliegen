@@ -154,3 +154,15 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Telefoon, Zwarte Markt: een spul aantikken laat eerst de uitleg van de hyena en de prijs zien, met Koop en Annuleer in de prijsbalk (op de computer blijft wijzen + klikken)
 - [x] Telefoon: catalogus met grotere knoppen en vegen om te bladeren; het uitlegbriefje gaat na 4 seconden vanzelf weg; teksten over toetsen (spatie, Esc, klik) weg of vervangen door 'tik'
 - [x] Telefoon: de raketknop staat er alleen als je een raket hebt, de ladingknop alleen met lading die je zelf loslaat (en verdwijnt als die op is)
+- [x] Blad iets beter: lift 0,016 (was 0,014), zodat het ook zonder schans-upgrades duidelijk beter is dan geen vlieger
+- [x] Zwarte Markt: onderste plankje met vliegliedjes als boekjes (Basic, Rock, Surf, Funk, Techno, Hip-hop, Smooth); 10 maanmunten per stuk, klik op een liedje dat je hebt om het te kiezen. De planken staan dichter op elkaar
+- [x] Elk gebied een iets andere lucht (savanne warm geel, oase zalmroze, zee blauwgroen), zacht in elkaar overlopend
+- [x] Zwarte Markt: Dubbele lont (🧨, 400 maanmunten): elke springlading krijgt er één extra
+- [x] Sloop je een obstakel met een springlading, dan staat dat er ook ('Springlading! … opgeblazen!')
+- [x] Meer munten: afstand 0,45 (was 0,27), hoogte 0,6 (was 0,53), topsnelheid 0,6 (was 0,24) en nu ook 6 per seconde vluchtduur (was 0)
+- [x] 'Het Piratenschip' en 'Het IJspaleis' in plaats van 'de'
+- [x] Liedjesplank: aanwijzen werkt goed (het boekje schuift niet meer onder je muis vandaan) en laat een stukje van het liedje horen; boekjes kleiner, zodat de kast lager staat
+- [x] Nieuw gebied De ijszee (vanaf 8000 m): lichtblauwe lucht en heuvels, ijskoud water met ijsschotsen en sneeuw. IJsberg dichterbij (9000 m, was 10500) en het IJspaleis ook (11500 m, was 15000); laatste afstandsmijlpalen 9500 / 11500 / 13500
+- [x] Muziek wisselen: het oude liedje faadt uit, het nieuwe begint na een korte pauze en faadt zacht in; maten worden verspreid ingepland en de echo verspringt niet meer (minder haperen). Een boekje aanwijzen speelt het liedje meteen
+- [x] Muziek stabieler: stille lagen (lv = 0) worden niet meer ingepland (scheelt de helft rekenwerk bij rustig vliegen), een grotere geluidsbuffer (latencyHint 'playback') tegen haperen, een foute noot zet de muziek niet meer stil, en valt het geluid onverwacht uit dan gaat het vanzelf weer aan
+- [x] Vliegliedjes elk echt hun eigen stijl, al vanaf het rustigste niveau: Rock (140 bpm, gedempte powerchord-riff, rockdrums), Surf (165 bpm, galmende twanggitaar, tomtom-surfritme), Funk (104 bpm, slapbas met spooknootjes, wah-gitaar, blazers), Techno (130 bpm, 909-bassdrum, repeterende sequencer en acid), Hip-hop (88 bpm swing, stoffige pianoloop met vinylgekraak, boom-bap, scratches), Smooth (92 bpm swing, Rhodes-jazzakkoorden, brushes, contrabas, sax); elk met eigen drumgeluiden

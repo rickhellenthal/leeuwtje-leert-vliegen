@@ -917,7 +917,7 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 .mk-shelves { display: flex; flex-direction: column; }
 .mk-shelf {
   position: relative; display: flex; align-items: flex-end; justify-content: flex-start; gap: 0;
-  min-height: min(29vh, 230px); padding: 24px 8px 0;
+  min-height: min(21vh, 168px); padding: 12px 8px 0; /* planken dicht op elkaar: er past nog een boekenplankje onder */
   border-bottom: 14px solid #5e4a3e; box-shadow: 0 5px 0 #1a1214; /* stenen richel in de nis */
 }
 .mk-shelf::after { /* lichte rand voorop de plank */
@@ -1485,3 +1485,30 @@ body:not(.pad-payload) #touch-pad .tp-btn[data-code="KeyE"] { display: none; }
   /* Zwarte Markt: kast met plankje en prijskaart (~670px hoog) in het midden, de hyena blijft op de grond staan */
   .mk-cabinet { margin-bottom: max(6vh, calc(50vh - 335px)); }
 }
+
+/* Zwarte Markt, onderste plankje: vliegliedjes als boekjes met de naam van boven naar beneden op de rug */
+.mk-shelf.mk-books { min-height: 0; padding: 12px 14px 0; gap: 0; justify-content: center; }
+.mk-bookslot { display: flex; align-items: flex-end; padding: 0 2px; } /* vangt de muis, beweegt zelf niet */
+.mk-book:hover:not(:disabled), .mk-book:active:not(:disabled) { background: var(--book); box-shadow: inset -4px 0 0 rgba(0,0,0,0.18), inset 3px 0 0 rgba(255,255,255,0.25), 0 3px 4px rgba(0,0,0,0.5); }
+.mk-book {
+  position: relative; width: clamp(24px, 2.3vw, 32px); min-height: calc(clamp(62px, 9vh, 80px) * var(--h, 1)); padding: 5px 0 14px;
+  display: flex; align-items: flex-start; justify-content: center; overflow: hidden; cursor: pointer;
+  background: var(--book); border: 3px solid #141012; border-radius: 4px 4px 2px 2px;
+  box-shadow: inset -4px 0 0 rgba(0,0,0,0.18), inset 3px 0 0 rgba(255,255,255,0.25), 0 3px 4px rgba(0,0,0,0.5);
+  transform: rotate(var(--tilt, 0deg)); transform-origin: 50% 100%; transition: transform 0.2s cubic-bezier(.3,1.6,.5,1), filter 0.2s;
+  font: bold clamp(10px, 0.95vw, 13px)/0.88 "Comic Sans MS", "Chalkboard SE", "Marker Felt", sans-serif; color: #141012;
+  /* nog niet gekocht: donker, alsof het in de schaduw staat */
+  filter: brightness(0.32) saturate(0.6);
+}
+.mk-book span { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: -3px; white-space: nowrap; }
+.mk-book::before, .mk-book::after { /* twee bandjes over de rug */
+  content: ''; position: absolute; left: 0; right: 0; height: 2px; background: rgba(0,0,0,0.35);
+}
+.mk-book::before { bottom: 5px; } .mk-book::after { bottom: 9px; }
+.mk-book.owned { filter: none; }
+.mk-bookslot:hover .mk-book:not(:disabled), .mk-book:focus-visible { filter: none; transform: translateY(-8px) rotate(var(--tilt, 0deg)); outline: none; }
+.mk-bookslot:hover .mk-book.owned:not(.on):not(:disabled) { filter: brightness(1.08); }
+/* het liedje dat nu speelt: steekt een stukje uit de rij, met een gouden randje */
+.mk-book.on, .mk-book.on:hover:not(:disabled), .mk-book.on:active:not(:disabled) { transform: translateY(-10px) rotate(0deg); box-shadow: 0 0 0 2px #ffd65a, 0 0 12px rgba(255,214,90,0.6), 0 3px 4px rgba(0,0,0,0.5); }
+.mk-bookslot:hover .mk-book.on:not(:disabled) { transform: translateY(-14px) rotate(0deg); }
+.mk-book.just-bought { animation: mk-bought 1.1s ease-out; }

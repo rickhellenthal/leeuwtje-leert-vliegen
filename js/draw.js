@@ -169,6 +169,7 @@
       this.drawFarHills();
       this.drawClouds();
       this.drawSkyThings();
+      this.drawSnow();
       this.drawMoon(f);
       this.drawNearHills();
       this.drawGround();
@@ -201,8 +202,10 @@
       const sp = this.spaceAmount();
       const mix = (a, b) => Math.round(lerp(a, b, sp));
       const g = ctx.createLinearGradient(0, 0, 0, this.H);
-      g.addColorStop(0, `rgb(${mix(lerp(84, 30, alt), 4)},${mix(lerp(170, 60, alt), 6)},${mix(lerp(230, 140, alt), 22)})`);
-      g.addColorStop(1, `rgb(${mix(lerp(255, 120, alt), 22)},${mix(lerp(214, 170, alt), 30)},${mix(lerp(150, 230, alt), 70)})`);
+      // elk gebied heeft zijn eigen lucht (KH.skies); bij een grens loopt die zacht over
+      const [top, bot, topH, botH] = KH.skyAt(this.cam.x);
+      g.addColorStop(0, `rgb(${mix(lerp(top[0], topH[0], alt), 4)},${mix(lerp(top[1], topH[1], alt), 6)},${mix(lerp(top[2], topH[2], alt), 22)})`);
+      g.addColorStop(1, `rgb(${mix(lerp(bot[0], botH[0], alt), 22)},${mix(lerp(bot[1], botH[1], alt), 30)},${mix(lerp(bot[2], botH[2], alt), 70)})`);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, this.W, this.H);
       if (sp > 0) this.drawSpace(sp);
@@ -239,6 +242,34 @@
           ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - dx * len, y + dy * len); ctx.stroke();
         }
       }
+    }
+
+    // Sneeuw in de ijszee: vlokjes die vast in de wereld dwarrelen (zo zie je ze langs flitsen als je hard gaat)
+    drawSnow() {
+      const ice = this.iceAmount() * (1 - this.spaceAmount());
+      if (ice <= 0) return;
+      const ctx = this.ctx, s = this.cam.s, t = performance.now() / 1000;
+      const cell = 2 ** Math.round(Math.log2(60 / s)); // ± één vlokje per 60 px
+      const xMin = this.cam.x - this.W / 2 / s, xMax = this.cam.x + this.W / 2 / s;
+      const yMin = this.cam.y - this.H / 2 / s - cell, yMax = this.cam.y + this.H / 2 / s;
+      ctx.fillStyle = `rgba(255,255,255,${0.85 * ice})`;
+      for (let i = Math.floor(xMin / cell); i <= Math.ceil(xMax / cell); i++) {
+        for (let j = Math.floor(yMin / cell); j <= Math.ceil(yMax / cell); j++) {
+          const h = hash(i * 31.7 + j * 17.3);
+          if (h < 0.5) continue;
+          const fall = ((t * (0.6 + h) * 2 + hash(i + j * 9.1) * 10) % 10) / 10; // zakt rustig door zijn vakje
+          const wx = (i + hash(i * 2.3 + j)) * cell + Math.sin(t * (0.8 + h) + i) * cell * 0.15;
+          const wy = (j + 1 - fall) * cell;
+          if (wy < 0.3) continue;
+          ctx.beginPath(); ctx.arc(this.sx(wx), this.sy(wy), 1.2 + h * 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    // 0 = nog niet in de ijszee, 1 = er helemaal in (loopt zacht op, net als de lucht)
+    iceAmount() {
+      const z = KH.zones.find((zz) => zz.key === 'ijs');
+      return z ? clamp((this.cam.x - (z.from - KH.skyBlend)) / KH.skyBlend, 0, 1) : 0;
     }
 
     // 0 = gewone lucht, 1 = de ruimte. Begint op SPACE_FROM meter, helemaal zwart op SPACE_FULL.
@@ -467,7 +498,8 @@
     }
     drawFarHills() {
       const sp = this.spaceAmount(); // vanuit de ruimte zijn de bergen ver weg en donker
-      const col = `rgba(${Math.round(lerp(150, 55, sp))},${Math.round(lerp(120, 60, sp))},${Math.round(lerp(170, 105, sp))},0.55)`;
+      const ice = this.iceAmount(); // in de ijszee worden ze lichtblauwe ijsbergen in de verte
+      const col = `rgba(${Math.round(lerp(lerp(150, 200, ice), 55, sp))},${Math.round(lerp(lerp(120, 228, ice), 60, sp))},${Math.round(lerp(lerp(170, 246, ice), 105, sp))},0.55)`;
       this.drawHillLayer(0.6, this.hillBase(0.08, 0.34, 120), 0, 520, 190, col, 10, true);
     }
     // Heuvels vlakbij: savanne bruin, oase lichte duinen, op zee verdwijnen ze langzaam
@@ -627,7 +659,7 @@
     drawWaterTint() {
       const gy = this.sy(0);
       if (gy > this.H) return;
-      const s = this.cam.s, z = KH.zones.find((zz) => zz.key === 'zee');
+      const s = this.cam.s, z = KH.zones.find((zz) => zz.sea);
       const x0 = Math.max(0, this.sx(z.from));
       if (x0 >= this.W) return;
       this.ctx.fillStyle = 'rgba(30,110,170,0.28)';
@@ -646,18 +678,18 @@
         const a = Math.max(xL, zs[k].from), b = Math.min(xR, k + 1 < zs.length ? zs[k + 1].from : Infinity);
         if (a >= b) continue;
         const X0 = Math.floor(this.sx(a)), X1 = Math.ceil(this.sx(b));
-        const key = zs[k].key;
+        const key = zs[k].key, sea = !!zs[k].sea, ice = key === 'ijs';
         // de zee wordt dieper steeds donkerder (vast in de wereld, zodat je dat ziet als je duikt), met een zandbodem
         const bed = this.sy(-C.sea.depth);
-        const g = key === 'zee' ? ctx.createLinearGradient(0, gy, 0, bed) : ctx.createLinearGradient(0, gy, 0, this.H);
-        const col = key === 'zee' ? ['#7cc7e8', '#3f93c8', '#0c2c4e'] : key === 'oase' ? ['#f0d898', '#dcb96c', '#b08a45'] : ['#d4b65a', '#b8963f', '#8a6a2c'];
-        g.addColorStop(0, col[0]); g.addColorStop(key === 'zee' ? 0.01 : 0.05, col[1]); g.addColorStop(1, col[2]);
+        const g = sea ? ctx.createLinearGradient(0, gy, 0, bed) : ctx.createLinearGradient(0, gy, 0, this.H);
+        const col = ice ? ['#d6f2fc', '#8fd0ea', '#1d5478'] : sea ? ['#7cc7e8', '#3f93c8', '#0c2c4e'] : key === 'oase' ? ['#f0d898', '#dcb96c', '#b08a45'] : ['#d4b65a', '#b8963f', '#8a6a2c'];
+        g.addColorStop(0, col[0]); g.addColorStop(sea ? 0.01 : 0.05, col[1]); g.addColorStop(1, col[2]);
         ctx.fillStyle = g;
         ctx.fillRect(X0, gy, X1 - X0, this.H - gy);
-        if (key === 'zee' && bed < this.H) this.drawSeabed(X0, X1, a, b, bed);
-        ctx.fillStyle = key === 'zee' ? '#d8f1fb' : key === 'oase' ? '#f8e6b0' : '#e3c86e';
+        if (sea && bed < this.H) this.drawSeabed(X0, X1, a, b, bed);
+        ctx.fillStyle = ice ? '#ffffff' : sea ? '#d8f1fb' : key === 'oase' ? '#f8e6b0' : '#e3c86e';
         ctx.fillRect(X0, gy, X1 - X0, Math.max(2, 0.3 * s));
-        if (key === 'zee') {
+        if (sea) {
           // golfjes
           ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = Math.max(1.5, 0.25 * s);
           const step = 6;
@@ -715,6 +747,7 @@
         const zone = KH.zoneAt(wx).key;
         if (zone === 'oase') this.drawPalm(this.sx(wx), this.sy(0), h * 0.9 * s, hash(i) < 0.5 ? 1 : -1);
         else if (zone === 'zee') { if (hash(i * 23) < 0.6) this.drawBoat(this.sx(wx), this.sy(0), s, i); }
+        else if (zone === 'ijs') { if (hash(i * 23) < 0.75) this.drawFloe(this.sx(wx), this.sy(0), s, i); }
         else this.drawAcacia(this.sx(wx), this.sy(0), h * s);
       }
     }
@@ -740,6 +773,21 @@
         ctx.fill();
       }
       if (nuts) { ctx.fillStyle = '#6b4226'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(tx + d * h * 0.03, ty + h * 0.04, h * 0.03, 0, Math.PI * 2); ctx.fill(); } }
+    }
+
+    // IJsschots (ijszee): een plat wit stuk ijs dat op het water dobbert, soms met een klein bergje erop
+    drawFloe(x, y, s, i) {
+      const ctx = this.ctx;
+      const bob = Math.sin(performance.now() / 700 + i) * 0.25 * s;
+      const w = (5 + hash(i * 5) * 7) * s, h = (0.8 + hash(i * 7) * 0.6) * s, peak = hash(i * 11) < 0.45 ? (3 + hash(i * 13) * 5) * s : 0;
+      ctx.fillStyle = '#f4fbff'; ctx.strokeStyle = '#7fb8d6'; ctx.lineWidth = Math.max(1, 0.2 * s);
+      ctx.beginPath();
+      ctx.moveTo(x - w, y + bob); ctx.lineTo(x - w * 0.85, y - h + bob);
+      if (peak) { ctx.lineTo(x - w * 0.35, y - h + bob); ctx.lineTo(x - w * 0.05, y - h - peak + bob); ctx.lineTo(x + w * 0.35, y - h + bob); }
+      ctx.lineTo(x + w * 0.9, y - h + bob); ctx.lineTo(x + w, y + bob); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(160,210,236,0.55)'; // schaduwkant
+      ctx.fillRect(x - w * 0.85, y - h * 0.35 + bob, w * 1.75, h * 0.35);
     }
 
     // Zeilbootje op het water
@@ -2183,7 +2231,7 @@
       ctx.fillStyle = '#cfe9f7'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
       const gy = cy + r * 0.62, h = r * 1.3, s = h / ob.height;
       const zone = KH.zoneAt(ob.x).key;
-      ctx.fillStyle = zone === 'zee' ? '#3f93c8' : zone === 'oase' ? '#dcb96c' : '#b8963f';
+      ctx.fillStyle = zone === 'ijs' ? '#8fd0ea' : zone === 'zee' ? '#3f93c8' : zone === 'oase' ? '#dcb96c' : '#b8963f';
       ctx.fillRect(cx - r, gy, r * 2, r);
       if (ob.id === 'baobab') this.drawBaobab(cx, gy, h * 0.62, h, s, false);
       else if (ob.id === 'termiet') this.drawTermite(cx, gy, h * 0.62, h, s, false);

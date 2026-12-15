@@ -168,6 +168,7 @@ KH.en.config = {
     savanne: { name: 'The savanna' },
     oase: { name: 'The oasis' },
     zee: { name: 'The sea' },
+    ijs: { name: 'The icy sea' },
   },
 
   // Geen id/key: hele lijst, in dezelfde volgorde
@@ -286,6 +287,20 @@ KH.en.config = {
     extraknal: { name: 'Bang belt',
       desc: 'A belt around your tummy for an explosive: from now on you always take an explosive along, as well as your normal cargo.',
       owned: 'Pick your extra explosive on the note under your workshop.' },
+    lont: { name: 'Double fuse',
+      desc: 'An extra fuse on every explosive: you get one extra of every explosive you take along.',
+      owned: 'Every explosive now has one extra.' },
+  },
+
+  // vliegliedjes in de Zwarte Markt (op id)
+  songs: {
+    basic: { desc: 'The good old flying tune. You know this one.' },
+    rock: { desc: 'Guitars, loud drums. For lions with guts.' },
+    surf: { desc: 'Twangy guitar with lots of reverb. Like catching waves, but in the sky.' },
+    funk: { desc: 'A bass line that makes your paws wiggle. Groovy, friend.' },
+    techno: { desc: 'Boom boom boom. Straight from a secret cave disco.' },
+    hiphop: { name: 'Hip-hop', desc: 'A cool beat to nod along to while you glide.' },
+    smooth: { desc: 'Soft jazz. Véry relaxed flying.' },
   },
 
   // Geen id/key (kind is geen id): hele lijst, in dezelfde volgorde

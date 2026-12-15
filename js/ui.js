@@ -352,7 +352,7 @@
     hyena.idle = setTimeout(() => {
       if (!popState.market) return;
       // aan de tekentafel bezig, of je wijst nog steeds iets aan: even niet storen
-      if (KH.ui.angleDeskOpen || document.querySelector('#market .mk-thing:hover, #market .mk-item:focus-visible')) return hyenaWait();
+      if (KH.ui.angleDeskOpen || document.querySelector('#market .mk-thing:hover, #market .mk-item:focus-visible, #market .mk-bookslot:hover, #market .mk-book:focus-visible')) return hyenaWait();
       hyenaSay(null);
     }, MARKET_IDLE_MS);
   }
@@ -743,7 +743,16 @@
       const el = $('market');
       return popState.market && el.classList.contains('thrown') && !el.classList.contains('closing') && el.getAnimations().every((a) => a.playState !== 'running');
     },
-    closeMarket() { this.closeAngleDesk(); popState.market = false; clearTimeout(hyena.fade); clearTimeout(hyena.idle); throwOut('market', () => popState.market); },
+    // Voorproefje van een vliegliedje (aanwijzen op de boekenplank): main.js speelt dan dat liedje in plaats van de grotmuziek.
+    // Aanwijzen speelt meteen; pas even na het loslaten terug naar de grotmuziek, zodat je van boekje naar boekje
+    // meteen naar het volgende liedje gaat (zonder tussendoor de grotmuziek).
+    previewSong(id) {
+      clearTimeout(this._previewT);
+      if (!id && !popState.market) { this.songPreview = null; return; }
+      if (id) { this.songPreview = id; return; } // aanwijzen: meteen dat liedje
+      this._previewT = setTimeout(() => { this.songPreview = null; }, 500);
+    },
+    closeMarket() { clearTimeout(this._previewT); this.songPreview = null; this.closeAngleDesk(); popState.market = false; clearTimeout(hyena.fade); clearTimeout(hyena.idle); throwOut('market', () => popState.market); },
     renderMarket() {
       const save = currentSave;
       const grid = $('market-grid');
@@ -753,8 +762,8 @@
       // [maat, scheefstand in graden, ruimte ervóór (deel van de vrije ruimte op de plank)]: zo staat niets netjes in een rijtje
       const look = { geluk: [0.8, -12, 0.6], vacht: [1.05, 4, 2.2], stroomlijn: [0.6, -6, 0.5], tank: [1.25, 0, 1.6],
         magneet: [0.95, 14, 1.3], kop: [1.05, -4, 0.4], honing: [0.95, 6, 0.8], peper: [0.75, -18, 1.4], staart: [0.85, 0, 0.7],
-        schanshoek: [1.6, 0, 2.4], info: [0.8, 8, 0.9], omega: [1.6, -4, 0.5], extrageluk: [0.8, -8, 1], extraknal: [0.85, 10, 0.9] };
-      const after = { kop: 0.4, info: 1.1, extraknal: 0.6 }; // ruimte achter het laatste spul op de plank
+        schanshoek: [1.6, 0, 2.4], info: [0.8, 8, 0.9], lont: [0.85, -10, 0.8], omega: [1.6, -4, 0.5], extrageluk: [0.8, -8, 1], extraknal: [0.85, 10, 0.9] };
+      const after = { kop: 0.4, lont: 1.1, extraknal: 0.6 }; // ruimte achter het laatste spul op de plank
       // balk boven de kast: altijd je maanmunten; bij aanwijzen de rekensom  maanmunten − prijs = over
       const bar = $('mk-pricebar');
       const have = save.moon || 0;
@@ -777,6 +786,7 @@
       idle();
       // twee grote planken in de kast, en een smal plankje linksboven (shelf: 'top') voor de nieuwste spullen
       const inCabinet = KH.bonusShop.filter((b) => b.shelf !== 'top');
+      // (onder de twee planken met spullen komt nog een plankje met vliegliedjes, zie onderaan)
       const perShelf = Math.ceil(inCabinet.length / 2);
       const topShelf = $('mk-topshelf');
       topShelf.innerHTML = '';
@@ -866,6 +876,66 @@
         shelf.appendChild(space(gap));
         shelf.appendChild(el);
         if (after[b.id] != null) shelf.appendChild(space(after[b.id]));
+      });
+
+      // onderste plank: vliegliedjes, als boekjes naast elkaar. Klik = kopen, of (als hij van jou is) kiezen.
+      const books = document.createElement('div');
+      books.className = 'mk-shelf mk-books';
+      grid.appendChild(books);
+      const touch = document.body.classList.contains('touch');
+      KH.songs.forEach((song, i) => {
+        const mine = save.songs.includes(song.id), on = KH.song(save) === song;
+        // het vakje staat stil en vangt de muis; alleen het boekje erin komt omhoog (anders schuift het onder je muis vandaan)
+        const slot = document.createElement('div');
+        slot.className = 'mk-bookslot';
+        const bk = document.createElement('button');
+        slot.appendChild(bk);
+        bk.className = 'mk-book' + (mine ? ' owned' : '') + (on ? ' on' : '') + (this._justBought === 'song-' + song.id ? ' just-bought' : '');
+        bk.style.setProperty('--book', song.color);
+        bk.style.setProperty('--tilt', `${[0, -1.5, 1, 0, -1, 1.5, 0][i % 7]}deg`);
+        bk.style.setProperty('--h', [1, 0.96, 1.02, 0.98, 1, 0.95, 1.03][i % 7]);
+        bk.setAttribute('aria-label', song.name);
+        bk.innerHTML = `<span>${song.name.toUpperCase()}</span>`;
+        const now = on ? KH.t('Speelt nu tijdens het vliegen.') : mine ? (touch ? KH.t('Van jou · tik om te kiezen') : KH.t('Van jou · klik om te kiezen')) : KH.t('Nog niet gekocht');
+        const show = () => {
+          this.previewSong(song.id); // even een stukje laten horen
+          hyenaSay(`<b>${song.name}.</b> ${song.desc} <span class="market-now">${now}</span>`, 0);
+          if (mine) {
+            bar.className = 'mk-pricebar owned';
+            part('.pb-foot').innerHTML = `<span class="pb-done">${song.name}: ${on ? KH.t('speelt tijdens het vliegen') : KH.t('van jou')}</span>`;
+          } else {
+            const rest = have - song.cost;
+            part('.pb-what').textContent = song.name;
+            part('.pb-cost b').textContent = `− ${fmt(song.cost)}`;
+            part('.pb-rest b').textContent = `= ${fmt(rest)}`;
+            bar.className = 'mk-pricebar active' + (rest < 0 ? ' neg' : '');
+            part('.pb-foot').innerHTML = '';
+          }
+        };
+        const hide = () => { this.previewSong(null); idle(); hyenaQuiet(); hyenaWait(); };
+        if (!touch) { slot.onmouseenter = show; slot.onmouseleave = hide; bk.onfocus = show; bk.onblur = hide; }
+        bk.title = mine ? song.name : `${song.name} · 🌙 ${song.cost}`;
+        const buy = () => {
+          if (mine) {
+            if (!on) { handlers.pickSong(song.id); say(KH.t('{naam} dus. Goed voor de oren.', { naam: song.name })); }
+            return;
+          }
+          if ((save.moon || 0) < song.cost) return say(KH.t('Daar heb je niet genoeg maanmunten voor. Kost <b>🌙 {prijs}</b>. Kom terug met meer medailles.', { prijs: song.cost }));
+          this._justBought = 'song-' + song.id;
+          clearTimeout(this._boughtTimer);
+          this._boughtTimer = setTimeout(() => { this._justBought = null; }, 50);
+          if (!handlers.buySong(song.id)) return;
+          say(KH.t('Hehehe. Lekker deuntje, hè? Die hoor je voortaan tijdens het vliegen.'));
+        };
+        const pick = () => {
+          show();
+          if (mine) return buy();
+          part('.pb-foot').innerHTML = `<button class="pb-buy">${KH.t('Koop')}</button><button class="pb-cancel">${KH.t('Annuleer')}</button>`;
+          part('.pb-buy').onclick = (e) => { e.stopPropagation(); idle(); buy(); };
+          part('.pb-cancel').onclick = (e) => { e.stopPropagation(); hide(); };
+        };
+        bk.onclick = touch ? pick : buy;
+        books.appendChild(slot);
       });
     },
 

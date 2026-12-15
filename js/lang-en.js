@@ -71,7 +71,7 @@ Object.assign(KH.en.strings, {
   'afstand {n} m': 'distance {n} m',
   'hoogte {n} m': 'height {n} m',
   'snelheid {n} km/u': 'speed {n} km/h',
-  'De {naam} heeft schade — die blijft staan!': 'The {naam} is damaged — and it stays that way!',
+  '{de} {naam} heeft schade — die blijft staan!': 'The {naam} is damaged — and it stays that way!',
   'vluchtduur {n} s': 'flight time {n} s',
 
   // ---------- flight.js (berichtjes tijdens het vliegen)
@@ -98,7 +98,7 @@ Object.assign(KH.en.strings, {
   'Achteruit?!': 'Backwards?!',
   'KABOEM!': 'KABOOM!',
   '{naam} gesloopt! +{n}': '{naam} smashed! +{n}',
-  'Boem! De {naam} heeft schade': 'Boom! The {naam} is damaged',
+  'Boem! {de} {naam} heeft schade': 'Boom! The {naam} is damaged',
   'Plop! Omhoog!': 'Pop! Up you go!',
   'Vogelzetje!': 'Bird boost!',
   // uitslag (flight.results)
@@ -109,6 +109,8 @@ Object.assign(KH.en.strings, {
   'Muntjes': 'Coins',
   'Afgeworpen lading': 'Dropped cargo',
   '{naam} gesloopt!': '{naam} smashed!',
+  '{naam} opgeblazen met je springlading!': '{naam} blown up with your explosive!',
+  'Springlading! {naam} opgeblazen! +{n}': 'Explosive! {naam} blown up! +{n}',
   '🐾 Gouden pootje +{n}%': '🐾 Golden paw +{n}%',
 
   // ---------- draw.js (meters en teksten in beeld)

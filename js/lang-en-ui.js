@@ -113,4 +113,11 @@ Object.assign(KH.en.strings, {
   'Wat een vlucht!': 'What a flight!',
   'Leeuwtje is een echte vlieger!': 'Leeuwtje is a real flyer!',
   'De hele savanne kijkt omhoog!': 'The whole savanna is looking up!',
+  // vliegliedjes in de Zwarte Markt
+  'Speelt nu tijdens het vliegen.': 'Playing now while you fly.',
+  'Van jou · tik om te kiezen': 'Yours · tap to pick',
+  'Van jou · klik om te kiezen': 'Yours · click to pick',
+  'speelt tijdens het vliegen': 'plays while you fly',
+  '{naam} dus. Goed voor de oren.': '{naam} it is. Good for the ears.',
+  'Hehehe. Lekker deuntje, hè? Die hoor je voortaan tijdens het vliegen.': 'Hehehe. Nice tune, huh? You\'ll hear it whenever you fly now.',
 });

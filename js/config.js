@@ -57,7 +57,7 @@ KH.config = {
   pileDrag: 9,           // remming van de zandhoop: hoogte × dit (m/s²)
   sea: { buoyancy: 3, drag: 2.6, depth: 150 }, // zee: opwaartse kracht (× zwaartekracht als hij helemaal onder is), waterweerstand (per seconde), diepte tot de bodem (m)
   stopSpeed: 0.6,        // onder deze snelheid op de grond is de vlucht klaar
-  pay: { distance: 0.27, height: 0.53, speed: 0.24 }, // munten per meter / meter / km/u (getoonde km/u); eerste sprong ± 30 munten
+  pay: { distance: 0.45, height: 0.6, speed: 0.6, duration: 6 }, // munten per meter / meter / km/u (getoonde km/u) / seconde in de lucht; eerste sprong ± 50 munten
   speedShown: 0.45,      // getoonde km/u = echte snelheid × 3,6 × dit: het spel voelt vlot, maar de getallen blijven klein
   coinValue: 2,
   saveKey: 'leeuwtje-leert-vliegen-v3',
@@ -167,7 +167,7 @@ KH.catalog = {
       { id: 'geen', name: 'Geen vlieger', cost: 0, lift: 0.006, drag: 0, top: 60,
         desc: 'Leeuwtje spreidt zijn pootjes. Dat helpt… een heel klein beetje.', look: { type: 'none' } },
       // ---- zwevers: elke volgende is op alles minstens zo goed ----
-      { id: 'bladeren', kind: 'glide', name: 'Blad', cost: 50, lift: 0.014, drag: 0.001, top: 50,
+      { id: 'bladeren', kind: 'glide', name: 'Blad', cost: 50, lift: 0.016, drag: 0.001, top: 50,
         desc: 'Een groot blad strak over twee stokjes gespannen. Je eerste echte vlieger!', look: { type: 'glider', shape: 'leaf', skin: 'leaf', len: 52, color: '#69a03a', dark: '#3e6020' } },
       { id: 'palmblad', kind: 'glide', name: 'Palmblad', cost: 100, lift: 0.018, drag: 0.001, top: 55,
         desc: 'Lange palmbladeren over een frame. Meer lift dan een gewoon blad.', look: { type: 'glider', shape: 'palm', skin: 'palm', len: 58, color: '#5aa83f', dark: '#2f6420' } },
@@ -409,19 +409,41 @@ KH.obstacles = [
   { id: 'palm', name: 'Reuzenpalm', x: 3600, height: 80, width: 14, hp: 4000, bonus: 2000 },
   { id: 'vuurtoren', name: 'Vuurtoren', x: 5500, height: 160, width: 26, hp: 8000, bonus: 4000 },
   // voorbij de vuurtoren, op zee: alleen met de beste spullen (en schade die over de dagen blijft staan)
-  { id: 'piratenschip', name: 'Piratenschip', x: 7500, height: 75, width: 46, hp: 12000, bonus: 6000 },
-  { id: 'ijsberg', name: 'IJsberg', x: 10500, height: 100, width: 80, hp: 18000, bonus: 9000 },
-  { id: 'ijspaleis', name: 'IJspaleis', x: 15000, height: 110, width: 80, hp: 26000, bonus: 13000 },
+  { id: 'piratenschip', name: 'Piratenschip', het: true, x: 7500, height: 75, width: 46, hp: 12000, bonus: 6000 },
+  { id: 'ijsberg', name: 'IJsberg', x: 9000, height: 100, width: 80, hp: 18000, bonus: 9000 },
+  { id: 'ijspaleis', name: 'IJspaleis', het: true, x: 11500, height: 110, width: 80, hp: 26000, bonus: 13000 },
 ];
 // Wijzer naar het volgende obstakel en zijn levensbalk verschijnen pas binnen zoveel meter.
 KH.obstacleNear = 400;
+// Lidwoord voor in een zin: 'De' of 'Het' (Piratenschip en IJspaleis zijn het-woorden)
+KH.lidwoord = (ob) => (ob.het ? 'Het' : 'De');
 
 // Omgevingen: hoe verder je vliegt, hoe anders het landschap (vanaf x meter).
 KH.zones = [
   { key: 'savanne', from: -Infinity, name: 'De savanne' },
   { key: 'oase', from: 2700, name: 'De oase' },
-  { key: 'zee', from: 4600, name: 'De zee' },
+  { key: 'zee', from: 4600, name: 'De zee', sea: true },
+  // voorbij het Piratenschip: ijskoud water met ijsschotsen, hier staan de IJsberg en het IJspaleis
+  { key: 'ijs', from: 8000, name: 'De ijszee', sea: true },
 ];
+// Luchtkleur per gebied: elk stuk wereld een iets andere lucht. top/bottom = kleur boven en bij de horizon (laag vliegen),
+// topHigh/bottomHigh = hoog in de lucht. Bij een grens lopen ze over SKY_BLEND meter zacht in elkaar over.
+KH.skies = [
+  { from: -Infinity, top: [84, 170, 230], bottom: [255, 214, 150], topHigh: [30, 60, 140], bottomHigh: [120, 170, 230] }, // savanne: warm geel
+  { from: 2700, top: [72, 158, 214], bottom: [255, 186, 160], topHigh: [40, 52, 128], bottomHigh: [160, 150, 220] },     // oase: zalmroze horizon
+  { from: 4600, top: [56, 174, 226], bottom: [196, 236, 238], topHigh: [22, 70, 150], bottomHigh: [104, 186, 236] },     // zee: fris en blauwgroen
+  { from: 8000, top: [150, 208, 242], bottom: [236, 249, 255], topHigh: [62, 104, 172], bottomHigh: [186, 222, 248] },    // ijszee: heel lichtblauw en ijzig
+];
+KH.skyBlend = 500;
+// lucht op plek x: [top, bottom, topHigh, bottomHigh], elk [r, g, b]
+KH.skyAt = (x) => {
+  const B = KH.skyBlend;
+  let i = 0; // het gebied waar je in zit, of waar je al naartoe aan het overlopen bent
+  while (i + 1 < KH.skies.length && x >= KH.skies[i + 1].from - B) i++;
+  const cur = KH.skies[i], prev = KH.skies[i - 1];
+  const t = prev && x < cur.from ? (x - (cur.from - B)) / B : 1;
+  return ['top', 'bottom', 'topHigh', 'bottomHigh'].map((k) => cur[k].map((v, j) => (prev ? prev[k][j] + (v - prev[k][j]) * t : v)));
+};
 KH.zoneAt = (x) => { let z = KH.zones[0]; for (const zz of KH.zones) if (x >= zz.from) z = zz; return z; };
 // Aardbevingen: hoe hard (getoonde km/u, recht naar beneden) je de grond raakt. Elke klap levert een medaille op.
 KH.dives = [25, 70, 140]; // dieptes (m) voor de duikmedailles: ± 145 / 355 km/u recht omlaag, goud alleen met de beste Omega-spullen (raket blijft onder water duwen)
@@ -450,7 +472,7 @@ KH.kmh = (v) => v * 3.6 * KH.config.speedShown;
 // Haal je in één vlucht het doel, dan krijg je de beloning (eenmalig).
 KH.milestones = [
   // de laatste drie per rij zijn voor de echte doorzetters (op zee, hoog in de dunne lucht, met de beste spullen)
-  { key: 'distance', label: 'Afstand', unit: 'm', verb: 'ver', goals: [400, 800, 1500, 2500, 4000, 6000, 8000, 10500, 13000, 15000] },
+  { key: 'distance', label: 'Afstand', unit: 'm', verb: 'ver', goals: [400, 800, 1500, 2500, 4000, 6000, 8000, 9500, 11500, 13500] },
   { key: 'height', label: 'Hoogte', unit: 'm', verb: 'hoog', goals: [40, 80, 150, 250, 400, 600, 800, 1000, 1250, 1500] },
   { key: 'speed', label: 'Snelheid', unit: 'km/u', verb: 'snel', goals: [80, 110, 140, 170, 200, 240, 280, 320, 360, 400] },
   { key: 'duration', label: 'Vluchtduur', unit: 's', verb: 'lang in de lucht', goals: [15, 25, 40, 60, 80, 100, 130, 160, 200, 240] },
@@ -554,6 +576,9 @@ KH.bonusShop = [
   { id: 'honing', icon: '🍯', name: 'Wilde honing', desc: 'Plakkerige honing op je vlieger: hij draagt je beter, dus je zweeft langer.', what: 'lift', sign: '+', cost: [200, 300, 450] },
   { id: 'peper', icon: '🌶️', name: 'Vuurpeper', desc: 'Eén hapje en je raket spuwt vuur: hij duwt harder.', what: 'raketkracht', sign: '+', cost: [200, 300, 450] },
   { id: 'staart', icon: '🌀', name: 'Kronkelstaart', desc: 'Een getrainde staart: je kantelt sneller in de lucht.', what: 'draaisnelheid', sign: '+', cost: [100, 150, 200] },
+  { id: 'lont', kind: 'unlock', icon: '🧨', name: 'Dubbele lont', cost: [400],
+    desc: 'Een extra lont aan elke springlading: van elke springlading die je meeneemt krijg je er één extra.',
+    owned: 'Elke springlading heeft er nu één extra.' },
   // Eenmalige spullen (kind: 'unlock'): één keer kopen, daarna van jou.
   { id: 'schanshoek', kind: 'unlock', icon: '📐', name: 'Schansmachine', cost: [250],
     desc: 'Een machine met een slinger onder het laatste stukje van je schans: zelf kiezen hoe schuin je eraf schiet. Omhoog, recht vooruit, of zelfs omlaag.',
@@ -573,6 +598,20 @@ KH.bonusShop = [
     desc: 'Een riem om je buik voor een springlading: naast je gewone lading neem je voortaan ook altijd een springlading mee.',
     owned: 'Kies je extra springlading op het briefje onder je werkplaats.' },
 ];
+// Vliegmuziek: boekjes op de onderste plank van de Zwarte Markt. Basic heb je al; de rest kost elk een paar maanmunten.
+// track = liedje in js/music.js (TRACKS); kies je er een, dan speelt dat tijdens het vliegen.
+KH.songCost = 10;
+KH.songs = [
+  { id: 'basic', name: 'Basic', color: '#f7e02a', track: 'vlucht', cost: 0, desc: 'Het oude vertrouwde vliegdeuntje. Dat ken je wel.' },
+  { id: 'rock', name: 'Rock', color: '#5f6166', track: 'vlucht-rock', desc: 'Gitaren, harde drums. Voor leeuwen met lef.' },
+  { id: 'surf', name: 'Surf', color: '#2ad3f0', track: 'vlucht-surf', desc: 'Twangende gitaar met veel galm. Voelt als golven pakken, maar dan in de lucht.' },
+  { id: 'funk', name: 'Funk', color: '#e23ee6', track: 'vlucht-funk', desc: 'Een bas die je pootjes laat wiebelen. Groovy, vriend.' },
+  { id: 'techno', name: 'Techno', color: '#35e04a', track: 'vlucht-techno', desc: 'Boem boem boem. Uit een geheime grotdisco.' },
+  { id: 'hiphop', name: 'Hip-hop', color: '#ff9a1f', track: 'vlucht-hiphop', desc: 'Een stoere beat om rustig op te knikken terwijl je zweeft.' },
+  { id: 'smooth', name: 'Smooth', color: '#3f6fe8', track: 'vlucht-smooth', desc: 'Zachte jazz. Héél ontspannen vliegen.' },
+];
+for (const s of KH.songs) if (s.cost == null) s.cost = KH.songCost;
+KH.song = (save) => KH.songs.find((s) => s.id === save.song) || KH.songs[0];
 // Welk Zwarte-Markt-spul geeft welk extra ladingvakje (soort lading → id van het spul)
 KH.extraSlots = [{ kind: 'charm', bonus: 'extrageluk', label: 'Extra gelukspakje' }, { kind: 'boom', bonus: 'extraknal', label: 'Extra springlading' }];
 // Schanshoek met de Schansmachine: tussen deze grenzen (graden; negatief = de rand wijst omlaag).

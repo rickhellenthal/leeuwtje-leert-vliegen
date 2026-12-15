@@ -110,6 +110,23 @@
       refresh();
       return true;
     },
+    // Zwarte Markt: een vliegliedje kopen (maanmunten) of kiezen
+    buySong(id) {
+      const song = KH.songs.find((x) => x.id === id);
+      if (!song || save.songs.includes(id)) return false;
+      if (save.moon < song.cost) { sfx('nee'); return false; }
+      sfx('maankopen');
+      save.moon -= song.cost;
+      save.songs.push(id);
+      save.song = id;
+      refresh();
+      return true;
+    },
+    pickSong(id) {
+      if (!save.songs.includes(id)) return;
+      save.song = id;
+      refresh();
+    },
     // Schansmachine: eigen hoek van de schansrand
     setRampAngle(deg) {
       if (!KH.hasBonus(save, 'schanshoek')) return;
@@ -206,7 +223,7 @@
         save.timesBroken[ob.id] = (save.timesBroken[ob.id] || 0) + 1;
       } else if (flight.stats.damage[ob.id]) {
         save.damage[ob.id] = (save.damage[ob.id] || 0) + flight.stats.damage[ob.id];
-        newRecords.push(KH.t('De {naam} heeft schade — die blijft staan!', { naam: ob.name }));
+        newRecords.push(KH.t('{de} {naam} heeft schade — die blijft staan!', { de: KH.lidwoord(ob), naam: ob.name }));
       }
     }
     check('duration', res.duration, KH.t('vluchtduur {n} s', { n: res.duration }));
@@ -310,14 +327,19 @@
   function updateMusic() {
     const flying = state === 'flight' || state === 'paused';
     let track = state === 'title' || state === 'intro' ? 'titel' : 'werkplaats';
-    if (flying) track = 'vlucht';
-    else if (state === 'shop' && KH.ui.marketOpen) track = 'markt';
+    if (flying) { track = KH.song(save).track; if (!KH.music.TRACKS[track]) track = 'vlucht'; } // gekozen liedje (Zwarte Markt)
+    else if (state === 'shop' && KH.ui.marketOpen) {
+      track = 'markt';
+      // boekje op de liedjesplank aangewezen: voorproefje van dat vliegliedje (op 'snel', zodat je alle lagen hoort)
+      const song = KH.ui.songPreview && KH.songs.find((x) => x.id === KH.ui.songPreview);
+      if (song && KH.music.TRACKS[song.track]) track = song.track;
+    }
     if (flying && flight.phase !== 'idle') { // ook al op de schans: de muziek bouwt op
       const kmh = KH.kmh(flight.speed);
       while (musicLevel < 3 && kmh >= MUSIC_KMH[musicLevel]) musicLevel++;
       while (musicLevel > 0 && kmh < MUSIC_KMH[musicLevel - 1] * 0.8) musicLevel--;
-    } else musicLevel = 0;
-    KH.music.update({ track, level: musicLevel, paused: state === 'paused' });
+    } else musicLevel = KH.ui.songPreview && state === 'shop' ? 2 : 0;
+    KH.music.update({ track, level: musicLevel, paused: state === 'paused', quick: !!KH.ui.songPreview && state === 'shop' }); // voorproefje: meteen beginnen
     // doorlopende geluidjes: raket, en glijden over de schans of de grond
     if (state === 'flight' && KH.sfx) {
       const kmh = KH.kmh(flight.speed);

@@ -27,6 +27,8 @@ KH.newSave = function () {
     bonus: {},           // id van Zwarte-Markt-upgrade → niveau
     rampAngle: null,     // eigen schanshoek (graden) met de Schansmachine; null = standaard (0° = recht vooruit)
     rampAngleV: 2,       // vroeger betekende rampAngle 0 'standaard'; oude spellen worden bij het laden omgezet
+    songs: ['basic'],    // vliegliedjes (Zwarte Markt) die je hebt
+    song: 'basic',       // welk liedje speelt tijdens het vliegen
     totalCoins: 0,
   };
 };
