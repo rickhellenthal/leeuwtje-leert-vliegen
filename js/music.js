@@ -474,7 +474,7 @@
   function applyMute() {
     if (master) master.gain.setTargetAtTime(muted ? 0 : VOLUME, ctx.currentTime, 0.08);
     const b = document.getElementById('btn-music');
-    if (b) { b.textContent = muted ? '🔇' : '🎵'; b.title = muted ? 'Muziek aan (M)' : 'Muziek uit (M)'; b.classList.toggle('off', muted); }
+    if (b) { b.textContent = muted ? '🔇' : '🎵'; b.title = muted ? KH.t('Muziek aan (M)') : KH.t('Muziek uit (M)'); b.classList.toggle('off', muted); }
   }
 
   // Browsers laten pas geluid toe na een klik of toets

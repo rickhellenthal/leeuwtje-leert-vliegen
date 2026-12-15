@@ -7,7 +7,7 @@
   const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const sfx = (name, arg) => KH.sfx && KH.sfx.play(name, arg); // geluidseffecten (js/sfx.js)
   // Meldingen als je voor het eerst in een vlucht zo hoog komt (hoort bij de hoogtebanden in draw.js)
-  const ALTITUDE_MSGS = [[2000, 'Hoger dan de vliegtuigen!'], [2600, 'Je bent in de ruimte!']];
+  const ALTITUDE_MSGS = [[2000, KH.t('Hoger dan de vliegtuigen!')], [2600, KH.t('Je bent in de ruimte!')]];
 
   // Schans als één grote savanneberg: het HOOGTE-deel gaat loodrecht langs de wand naar beneden,
   // dan een korte scherpe bocht, dan het LENGTE-deel als kom die aan het eind omhoog krult
@@ -194,7 +194,7 @@
         const hop = this.sled.hop || 0;
         const a = this.ramp.angle;
         sfx(hop > 0 ? 'boing' : 'lanceer');
-        if (hop > 0) { this.messages.push({ text: 'Boing!', life: 0.9, big: hop >= 20 }); this.spawnSparkle(this.x, this.y - R, '#ffffff', 8 + Math.round(hop / 2)); }
+        if (hop > 0) { this.messages.push({ text: KH.t('Boing!'), life: 0.9, big: hop >= 20 }); this.spawnSparkle(this.x, this.y - R, '#ffffff', 8 + Math.round(hop / 2)); }
         this.vx = v * Math.cos(a); this.vy = v * Math.sin(a) + hop;
         this.angle = Math.atan2(this.vy, this.vx); // neus mee met je nieuwe vliegrichting
         this.phase = 'air';
@@ -223,7 +223,7 @@
       if (this.moonX == null && this.y > 2000 && this.vy > 0) this.moonX = this.x + this.vx * (this.vy / C.gravity);
       if (this.moonX != null) {
         const gap = KH.moonBottom(this.moonX, this.x) - (this.y + R);
-        if (gap < 700 && !this.moonSaid) { this.moonSaid = true; this.messages.push({ text: 'Daar is de maan!', life: 2.5, big: true }); }
+        if (gap < 700 && !this.moonSaid) { this.moonSaid = true; this.messages.push({ text: KH.t('Daar is de maan!'), life: 2.5, big: true }); }
         // Vlak bij de maan trekt de maan je naar zich toe (in de laatste meters sterker dan de aarde):
         // wie hem bijna haalt, komt er dus altijd. Te veel vaart wordt afgeremd, maar nooit tot stilstand.
         if (gap < 250) {
@@ -241,7 +241,7 @@
         this.stats.moon = true;
         sfx('maan');
         this.shake = Math.max(this.shake, 0.2); // zachte landing: maar een klein schokje
-        this.messages.push({ text: 'Geland op de maan!', life: 3.5, big: true });
+        this.messages.push({ text: KH.t('Geland op de maan!'), life: 3.5, big: true });
         return;
       }
       if (this.height > 0.3) this.stats.airTime += dt; // vluchtduur: alleen echt in de lucht
@@ -370,7 +370,7 @@
               this.crashed = true;
               this.stats.dug = true;
               this.spawnDust(30);
-              this.messages.push({ text: 'Ingegraven!', life: 3, big: true });
+              this.messages.push({ text: KH.t('Ingegraven!'), life: 3, big: true });
               sfx('ingegraven');
               return;
             }
@@ -429,14 +429,14 @@
         case 'toggle':
           if (press && this.fuel > 0) {
             this.rocketOn = !this.rocketOn;
-            this.messages.push({ text: this.rocketOn ? 'Aan!' : 'Uit', life: 0.7 });
+            this.messages.push({ text: this.rocketOn ? KH.t('Aan!') : KH.t('Uit'), life: 0.7 });
           }
           this.boosting = this.rocketOn && this.fuel > 0;
           break;
         case 'oneshot':
           if (press && !this.rocketOn && this.fuel > 0) {
             this.rocketOn = true;
-            this.messages.push({ text: 'Daar gaat-ie!', life: 1 });
+            this.messages.push({ text: KH.t('Daar gaat-ie!'), life: 1 });
           }
           this.boosting = this.rocketOn && this.fuel > 0;
           break;
@@ -447,7 +447,7 @@
             this.stats.shotsUsed++;
             this.shotFuel = per;
             this.shake = Math.max(this.shake, 0.45);
-            this.messages.push({ text: 'PANG!', life: 0.6, big: true });
+            this.messages.push({ text: KH.t('PANG!'), life: 0.6, big: true });
             sfx('pang');
           }
           this.boosting = this.shotFuel > 0;
@@ -481,22 +481,22 @@
           this.onGround = false;
           this.y = Math.max(this.y, R + 0.05);
           this.spawnDust(10);
-          this.messages.push({ text: 'Boing!', life: 1.2, big: true });
+          this.messages.push({ text: KH.t('Boing!'), life: 1.2, big: true });
           sfx('boing');
         } else if (p.effect === 'gust') {
           const sp = this.speed || 1;
           const dirX = this.speed > 1 ? this.vx / sp : 1, dirY = this.speed > 1 ? this.vy / sp : 0;
           this.vx += dirX * 22; this.vy += dirY * 22 + 4;
           for (let i = 0; i < 18; i++) this.particles.push({ x: this.x - 3 + rand(-1, 1), y: this.y + rand(-2, 2), vx: this.vx + rand(4, 14), vy: rand(-2, 2), life: rand(0.3, 0.7), maxLife: 0.7, size: rand(0.15, 0.3), color: '#ffffff', g: 0 });
-          this.messages.push({ text: 'Wiiiieeesj!', life: 1.2, big: true });
+          this.messages.push({ text: KH.t('Wiiiieeesj!'), life: 1.2, big: true });
           sfx('windstoot');
         } else if (p.effect === 'chute') {
           this.chuteT = 4; // een paar tellen langzaam vallen
-          this.messages.push({ text: 'Parachute open!', life: 1.2, big: true });
+          this.messages.push({ text: KH.t('Parachute open!'), life: 1.2, big: true });
           sfx('parachute');
         } else if (p.effect === 'turbo') {
           this.turboT = 2.5; // een paar tellen extra duw
-          this.messages.push({ text: 'Turbo!', life: 1.2, big: true });
+          this.messages.push({ text: KH.t('Turbo!'), life: 1.2, big: true });
           sfx('turbo');
         }
       }
@@ -528,10 +528,10 @@
               this.stats.broken.push(ob.id);
               this.brokenAt[ob.id] = this.time;
               this.spawnDebris(ob);
-              this.messages.push({ text: `Voltreffer! ${ob.name} gesloopt! +${ob.bonus}`, life: 3, big: true });
+              this.messages.push({ text: KH.t('Voltreffer! {naam} gesloopt! +{n}', { naam: ob.name, n: ob.bonus }), life: 3, big: true });
               sfx('gesloopt');
             } else {
-              this.messages.push({ text: `Voltreffer! −${dmg}`, life: 1.6, big: true });
+              this.messages.push({ text: KH.t('Voltreffer! −{n}', { n: dmg }), life: 1.6, big: true });
               sfx('botsing');
             }
           }
@@ -542,7 +542,7 @@
           this.stats.payloadCoins += coins;
           this.spawnSplat(d, 10);
           sfx('plof');
-          if (coins > 0) this.messages.push({ text: `Plof! +${coins}`, life: 1.2 });
+          if (coins > 0) this.messages.push({ text: KH.t('Plof! +{n}', { n: coins }), life: 1.2 });
         }
       }
       this.drops = this.drops.filter((d) => !d.done);
@@ -559,7 +559,7 @@
         if (hit > 4) {
           sfx('plons');
           this.shake = Math.max(this.shake, Math.min(0.8, hit / 60));
-          if (!this.splashed) { this.splashed = true; this.messages.push({ text: 'Plons!', life: 1.2, big: true }); }
+          if (!this.splashed) { this.splashed = true; this.messages.push({ text: KH.t('Plons!'), life: 1.2, big: true }); }
         }
       }
       const sub = Math.min(1, Math.max(0, (R - this.y) / (2 * R))); // hoe ver hij onder water zit (0 = buik raakt het water)
@@ -573,12 +573,12 @@
       if (this.y < -W.depth + R) {
         this.y = -W.depth + R;
         if (this.vy < 0) { this.vy = -this.vy * 0.2; this.vx *= 0.8; this.spawnSparkle(this.x, this.y - R, '#e8d6a0', 12); }
-        if (!this.stats.seabed) { this.stats.seabed = true; sfx('zeebodem'); this.messages.push({ text: 'De zeebodem!', life: 2, big: true }); }
+        if (!this.stats.seabed) { this.stats.seabed = true; sfx('zeebodem'); this.messages.push({ text: KH.t('De zeebodem!'), life: 2, big: true }); }
       }
       // diepte bijhouden en bij het keerpunt laten zien hoe diep je kwam
       const depth = -this.y;
       if (depth > this.stats.maxDepth) this.stats.maxDepth = depth;
-      if (this.diveDown && this.vy >= 0 && depth > 3) this.messages.push({ text: `${Math.round(depth)} m diep!`, life: 2, big: true });
+      if (this.diveDown && this.vy >= 0 && depth > 3) this.messages.push({ text: KH.t('{n} m diep!', { n: Math.round(depth) }), life: 2, big: true });
       this.diveDown = this.vy < 0;
       if (sub > 0.6 && Math.random() < 0.25 + Math.min(0.6, this.speed / 30)) this.spawnBubble();
     }
@@ -603,7 +603,7 @@
         this.vx = 0; this.vy = 0; this.pitchRate = 0;
         this.stuck = { side: 'ground', time: this.time };
         this.crashed = true;
-        this.messages.push({ text: 'Vastgeplant in de grond!', life: 3, big: true });
+        this.messages.push({ text: KH.t('Vastgeplant in de grond!'), life: 3, big: true });
         sfx('vast');
         return;
       }
@@ -621,7 +621,7 @@
       s.maxX = Math.max(s.maxX, this.x);
       // achteruit vliegen: hoe ver je achter de rand van de schans (x = 0) komt
       if (-this.x > s.backX) {
-        if (s.backX < 15 && -this.x >= 15) this.messages.push({ text: 'Achteruit?!', life: 1.4, big: true });
+        if (s.backX < 15 && -this.x >= 15) this.messages.push({ text: KH.t('Achteruit?!'), life: 1.4, big: true });
         s.backX = -this.x;
       }
       // hoogterecords onderweg even melden (één keer per vlucht)
@@ -673,7 +673,7 @@
             if (boom === this.payload) this.payloadLeft--; else this.extraBoomLeft--;
             dmg += Math.round(boom.blast * (1 + this.bonus.kop));
             this.spawnBlast(hitX, hitY);
-            this.messages.push({ text: 'KABOEM!', life: 1.4, big: true });
+            this.messages.push({ text: KH.t('KABOEM!'), life: 1.4, big: true });
             sfx('kaboem');
           }
           const left = this.obstacleHp(ob);
@@ -685,7 +685,7 @@
             this.brokenAt[ob.id] = this.time;
             this.vx *= 0.7; this.vy *= 0.7;
             this.spawnDebris(ob);
-            this.messages.push({ text: `${ob.name} gesloopt! +${ob.bonus}`, life: 3, big: true });
+            this.messages.push({ text: KH.t('{naam} gesloopt! +{n}', { naam: ob.name, n: ob.bonus }), life: 3, big: true });
             sfx('gesloopt');
           } else {
             // niet stuk: Leeuwtje knalt erin en blijft er met zijn kop in vastzitten
@@ -693,7 +693,7 @@
             this.vx = 0; this.vy = 0; this.pitchRate = 0;
             this.stuck = { id: ob.id, time: this.time, side };
             this.crashed = true;
-            this.messages.push({ text: `Boem! De ${ob.name} heeft schade`, life: 4, big: true });
+            this.messages.push({ text: KH.t('Boem! De {naam} heeft schade', { naam: ob.name }), life: 4, big: true });
             sfx('botsing');
             this.spawnDebris(ob, 12);
             this.spawnDust(20, hitX);
@@ -742,7 +742,7 @@
           sfx('ballon');
           this.vy = Math.max(this.vy, 0) + (this.hasCharm('balloons') ? 26 : 16);
           this.spawnSparkle(p.x, p.y, `hsl(${p.hue},80%,60%)`, 12);
-          this.messages.push({ text: 'Plop! Omhoog!', life: 1.2 });
+          this.messages.push({ text: KH.t('Plop! Omhoog!'), life: 1.2 });
         } else if (p.type === 'birds') {
           this.stats.birds++;
           sfx('vogels');
@@ -750,7 +750,7 @@
           this.vx += (this.vx / sp) * 12;
           this.vy += (this.vy / sp) * 12 + 3;
           this.spawnSparkle(p.x, p.y, '#ffffff', 10);
-          this.messages.push({ text: 'Vogelzetje!', life: 1.2 });
+          this.messages.push({ text: KH.t('Vogelzetje!'), life: 1.2 });
         }
       }
     }
@@ -871,21 +871,21 @@
       const height = Math.floor(s.maxY);
       const kmh = Math.floor(KH.kmh(s.maxSpeed));
       const lines = [
-        { label: 'Afstand', value: distance, unit: 'm', key: 'distance', amount: Math.floor(distance * P.distance) },
-        { label: 'Hoogte', value: height, unit: 'm', key: 'height', amount: Math.floor(height * P.height) },
-        { label: 'Vluchtduur', value: Math.floor(s.airTime), unit: 's', key: 'duration', amount: 0 },
-        { label: 'Topsnelheid', value: kmh, unit: 'km/u', key: 'speed', amount: Math.floor(kmh * P.speed) },
-        { label: 'Muntjes', value: s.coins, unit: '', key: 'coins', amount: s.coins * C.coinValue * (this.hasCharm('coins4') ? 4 : this.hasCharm('coins') ? 2 : 1) },
+        { label: KH.t('Afstand'), value: distance, unit: 'm', key: 'distance', amount: Math.floor(distance * P.distance) },
+        { label: KH.t('Hoogte'), value: height, unit: 'm', key: 'height', amount: Math.floor(height * P.height) },
+        { label: KH.t('Vluchtduur'), value: Math.floor(s.airTime), unit: 's', key: 'duration', amount: 0 },
+        { label: KH.t('Topsnelheid'), value: kmh, unit: KH.t('km/u'), key: 'speed', amount: Math.floor(kmh * P.speed) },
+        { label: KH.t('Muntjes'), value: s.coins, unit: '', key: 'coins', amount: s.coins * C.coinValue * (this.hasCharm('coins4') ? 4 : this.hasCharm('coins') ? 2 : 1) },
       ];
-      if (s.payloadCoins > 0) lines.push({ label: 'Afgeworpen lading', amount: s.payloadCoins });
+      if (s.payloadCoins > 0) lines.push({ label: KH.t('Afgeworpen lading'), amount: s.payloadCoins });
       for (const id of s.broken) {
         const ob = KH.obstacles.find((o) => o.id === id);
-        lines.push({ label: `${ob.name} gesloopt!`, amount: ob.bonus });
+        lines.push({ label: KH.t('{naam} gesloopt!', { naam: ob.name }), amount: ob.bonus });
       }
       if (this.bonus.geluk) {
         const base = lines.reduce((t, l) => t + l.amount, 0);
         const pct = Math.round(this.bonus.geluk * 100);
-        lines.push({ label: `🐾 Gouden pootje +${pct}%`, amount: Math.floor((base * pct) / 100) });
+        lines.push({ label: KH.t('🐾 Gouden pootje +{n}%', { n: pct }), amount: Math.floor((base * pct) / 100) });
       }
       const total = lines.reduce((t, l) => t + l.amount, 0);
       const duration = Math.floor(s.airTime);

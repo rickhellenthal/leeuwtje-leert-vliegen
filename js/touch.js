@@ -49,7 +49,7 @@
     // staand: draai je telefoon
     const rot = document.createElement('div');
     rot.id = 'rotate-note';
-    rot.innerHTML = '<div class="paper"><div class="rot-phone" aria-hidden="true">📱</div><h2 class="hand">Draai je telefoon</h2><p>Leeuwtje vliegt het best als je je telefoon <b>horizontaal</b> houdt.</p></div>';
+    rot.innerHTML = `<div class="paper"><div class="rot-phone" aria-hidden="true">📱</div><h2 class="hand">${KH.t('Draai je telefoon')}</h2><p>${KH.t('Leeuwtje vliegt het best als je je telefoon <b>horizontaal</b> houdt.')}</p></div>`;
     document.body.appendChild(rot);
 
     // knoppen om te vliegen
@@ -57,12 +57,12 @@
     pad.id = 'touch-pad';
     pad.innerHTML = `
       <div class="tp-left">
-        <button class="tp-btn" data-code="ArrowLeft" aria-label="Neus omhoog">⟲</button>
-        <button class="tp-btn" data-code="ArrowRight" aria-label="Neus omlaag">⟳</button>
+        <button class="tp-btn" data-code="ArrowLeft" aria-label="${KH.t('Neus omhoog')}">⟲</button>
+        <button class="tp-btn" data-code="ArrowRight" aria-label="${KH.t('Neus omlaag')}">⟳</button>
       </div>
       <div class="tp-right">
-        <button class="tp-btn tp-small" data-code="KeyE" aria-label="Lading">📦</button>
-        <button class="tp-btn tp-big" data-code="Space" aria-label="Raket">🚀</button>
+        <button class="tp-btn tp-small" data-code="KeyE" aria-label="${KH.t('Lading')}">📦</button>
+        <button class="tp-btn tp-big" data-code="Space" aria-label="${KH.t('Raket')}">🚀</button>
       </div>
       <button class="tp-pause" aria-label="Pauze">⏸</button>`;
     document.body.appendChild(pad);

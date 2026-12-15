@@ -1387,6 +1387,24 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 }
 #btn-music { right: 10px; }
 #btn-sfx { right: 60px; }
+#btn-lang { right: 110px; width: 58px; border-radius: 21px; font: bold 14px system-ui, sans-serif; letter-spacing: 0.5px; } /* taal (js/lang.js) */
+body.no-lang #btn-lang, body.no-lang #lang-menu { display: none; } /* niet tijdens het filmpje of de vlucht */
+/* lijstje met talen onder het taalknopje */
+#lang-menu {
+  position: fixed; top: 58px; right: 70px; z-index: 1001; min-width: 160px; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+  background: #fbf7ec; /* effen papier, zonder lijntjes */
+}
+#lang-menu.hidden { display: none; }
+#lang-menu .lang-item, #lang-menu .lang-item:active:not(:disabled) {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; margin: 0;
+  border: 0; border-radius: 5px; box-shadow: none; transform: none; background: transparent;
+  font: 16px system-ui, sans-serif; text-align: left; color: #3d2814;
+}
+#lang-menu .lang-item:hover:not(:disabled) { background: rgba(140,200,225,0.35); }
+#lang-menu .lang-item b { width: 26px; font-size: 13px; opacity: 0.7; }
+#lang-menu .lang-item.on { font-weight: bold; }
+#lang-menu .lang-check { margin-left: auto; color: #2d6a1a; }
 .sound-btn.off { background: #ddd1b8; opacity: 0.7; }
 
 /* ---------- telefoon en tablet (js/touch.js) ---------- */

@@ -4,7 +4,7 @@
 // Klik / spatie / Enter: naar het briefje springen, nog eens = verder. Esc slaat alles over.
 (function () {
   const { rng, shape, line, hatch, ellipsePts } = KH.sketchKit;
-  const TEXT = 'Een spelletje speciaal voor Finn...';
+  const TEXT = KH.t('Een spelletje speciaal voor Finn...');
 
   // Het decor in "decor-pixels" (1600 × 900); het canvas toont daar een uitsnede van (de camera).
   const VW = 1600, VH = 900;

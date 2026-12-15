@@ -179,7 +179,7 @@
   function applyMute() {
     if (bus) bus.gain.setTargetAtTime(muted ? 0 : VOLUME, A.ctx.currentTime, 0.05);
     const b = document.getElementById('btn-sfx');
-    if (b) { b.textContent = muted ? '🔈' : '🔊'; b.title = muted ? 'Geluidjes aan' : 'Geluidjes uit'; b.classList.toggle('off', muted); }
+    if (b) { b.textContent = muted ? '🔈' : '🔊'; b.title = muted ? KH.t('Geluidjes aan') : KH.t('Geluidjes uit'); b.classList.toggle('off', muted); }
   }
 
   KH.sfx = {

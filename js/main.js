@@ -64,11 +64,11 @@
   // Testhulp, typ in de console van de browser (F12): KH.geef(10000, 5) = 10.000 munten en 5 maanmunten erbij.
   // Werkt alleen in de werkplaats van een geopend spel; het wordt meteen opgeslagen.
   KH.geef = (munten = 0, maan = 0) => {
-    if (state !== 'shop') return 'Open eerst een spel (in de werkplaats).';
+    if (state !== 'shop') return KH.t('Open eerst een spel (in de werkplaats).');
     save.money += munten;
     save.moon = (save.moon || 0) + maan;
     refresh();
-    return `🪙 ${save.money.toLocaleString('nl-NL')} · 🌙 ${save.moon}`;
+    return `🪙 ${save.money.toLocaleString(KH.locale)} · 🌙 ${save.moon}`;
   };
 
   KH.ui.setHandlers({
@@ -192,12 +192,12 @@
     const r = save.records;
     // Een record melden we pas als er al een vorig record was (dag 1 is altijd een record).
     const check = (key, value, text) => {
-      if (value > r[key] + 0.5 && r[key] > 0) newRecords.push('Nieuw record: ' + text);
+      if (value > r[key] + 0.5 && r[key] > 0) newRecords.push(KH.t('Nieuw record: {wat}', { wat: text }));
       r[key] = Math.max(r[key], value);
     };
-    check('distance', res.distance, `afstand ${res.distance} m`);
-    check('height', flight.stats.maxY, `hoogte ${res.height} m`);
-    check('speed', flight.stats.maxSpeed, `snelheid ${res.kmh} km/u`);
+    check('distance', res.distance, KH.t('afstand {n} m', { n: res.distance }));
+    check('height', flight.stats.maxY, KH.t('hoogte {n} m', { n: res.height }));
+    check('speed', flight.stats.maxSpeed, KH.t('snelheid {n} km/u', { n: res.kmh }));
     // Schade blijft staan over de dagen heen. Gesloopt? Dan staat er morgen een nieuwe (heel).
     for (const ob of KH.obstacles) {
       if (KH.obstacleReached(ob, flight.stats.maxX || 0)) save.seen[ob.id] = 1; // tegengekomen: voortaan op het vliegplan
@@ -206,10 +206,10 @@
         save.timesBroken[ob.id] = (save.timesBroken[ob.id] || 0) + 1;
       } else if (flight.stats.damage[ob.id]) {
         save.damage[ob.id] = (save.damage[ob.id] || 0) + flight.stats.damage[ob.id];
-        newRecords.push(`De ${ob.name} heeft schade — die blijft staan!`);
+        newRecords.push(KH.t('De {naam} heeft schade — die blijft staan!', { naam: ob.name }));
       }
     }
-    check('duration', res.duration, `vluchtduur ${res.duration} s`);
+    check('duration', res.duration, KH.t('vluchtduur {n} s', { n: res.duration }));
     // Mijlpalen: elk gehaald doel levert eenmalig munten op
     const value = { distance: res.distance, height: res.height, speed: res.kmh, duration: res.duration };
     for (const m of KH.milestones) {
@@ -365,6 +365,8 @@
     flight.x = real.x; flight.y = real.y; flight.angle = real.angle;
     if (state === 'shop') KH.ui.animate(now / 1000);
     document.body.classList.toggle('flying', state === 'flight'); // aanraakknoppen alleen tijdens het vliegen (js/touch.js)
+    // taalknopje (js/lang.js) weg tijdens het filmpje en de vlucht: wisselen laadt opnieuw en zou die afbreken
+    document.body.classList.toggle('no-lang', state === 'intro' || state === 'flight' || state === 'paused');
     // raketknop alleen met een raket; ladingknop alleen met lading die je zelf loslaat, zolang er nog iets in zit
     document.body.classList.toggle('pad-rocket', flight.rocket.thrust > 0);
     document.body.classList.toggle('pad-payload', (flight.payload.kind === 'drop' || flight.payload.kind === 'trick') && flight.payloadLeft > 0);
@@ -374,6 +376,10 @@
   requestAnimationFrame(frame);
 
   // Handig om in de console mee te testen.
-  KH.debug = { get save() { return save; }, get flight() { return flight; }, get slot() { return slot; }, renderer, launch, openPlan, goShop, openSlot, goMenu, playIntro };
+  KH.debug = { get save() { return save; }, get flight() { return flight; }, get slot() { return slot; }, get state() { return state; }, renderer, launch, openPlan, goShop, openSlot, goMenu, playIntro };
   showTitle();
+  // Net van taal gewisseld vanuit de werkplaats (js/lang.js)? Dan hetzelfde spel meteen weer openen.
+  const reopen = Number(sessionStorage.getItem('kh-reopen'));
+  sessionStorage.removeItem('kh-reopen');
+  if (reopen && KH.slotExists(reopen)) openSlot(reopen);
 })();

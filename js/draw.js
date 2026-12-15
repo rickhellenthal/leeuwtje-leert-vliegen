@@ -886,7 +886,7 @@
         ctx.fillStyle = '#4a2612';
         ctx.font = `bold ${clamp(s * 0.8, 10, 34)}px 'Segoe Print', 'Comic Sans MS', cursive`;
         ctx.textAlign = 'center';
-        ctx.fillText('Leeuwenrots', this.sx(wx - tw * 0.5), this.sy(Math.min(top * 0.45, 8)));
+        ctx.fillText(KH.t('Leeuwenrots'), this.sx(wx - tw * 0.5), this.sy(Math.min(top * 0.45, 8)));
       }
     }
 
@@ -1858,7 +1858,7 @@
       }
       this.speedScale(cx, cy, r, a0, a1, sp, th);
       ctx.font = `bold ${Math.round(r * 0.13)}px system-ui, sans-serif`;
-      ctx.fillText('km/u', cx, cy + r * 0.3);
+      ctx.fillText(KH.t('km/u'), cx, cy + r * 0.3);
       ctx.font = `bold ${Math.round(r * 0.2)}px system-ui, sans-serif`;
       ctx.fillText(String(Math.round(sp.kmh)), cx, cy + r * 0.56);
       this.speedNeedle(cx, cy, r, a0, a1, sp, th);
@@ -1890,7 +1890,7 @@
       const nw = ctx.measureText(num).width;
       ctx.fillText(num, tx, by + bh / 2 + 1);
       ctx.font = `bold ${fs * 0.6}px system-ui, sans-serif`;
-      ctx.fillText('km/u', tx + nw + 3, by + bh / 2 + fs * 0.12);
+      ctx.fillText(KH.t('km/u'), tx + nw + 3, by + bh / 2 + fs * 0.12);
     }
 
     // Ring van lampjes die oplichten, met een groot getal in het midden.
@@ -1918,7 +1918,7 @@
       ctx.shadowBlur = 0;
       ctx.fillStyle = th.ink;
       ctx.font = `bold ${Math.round(r * 0.14)}px system-ui, sans-serif`;
-      ctx.fillText('km/u', cx, cy + r * 0.34);
+      ctx.fillText(KH.t('km/u'), cx, cy + r * 0.34);
       ctx.fillText(String(sp.max), cx + r * 0.5, cy + r * 0.66);
       ctx.fillText('0', cx - r * 0.5, cy + r * 0.66);
     }
@@ -1940,8 +1940,8 @@
       ctx.shadowBlur = 0;
       ctx.font = `bold ${Math.round(size * 0.09)}px system-ui, sans-serif`;
       ctx.fillStyle = th.ink; ctx.textAlign = 'left';
-      ctx.fillText('SNELHEID', x + 14, y + size * 0.18);
-      ctx.textAlign = 'right'; ctx.fillText('km/u', x + size - 14, y + size * 0.63);
+      ctx.fillText(KH.t('SNELHEID'), x + 14, y + size * 0.18);
+      ctx.textAlign = 'right'; ctx.fillText(KH.t('km/u'), x + size - 14, y + size * 0.63);
       // balk met rode zone
       const bx = x + 14, bw = size - 28, by = y + size * 0.72, bh = size * 0.12;
       ctx.strokeStyle = th.ink; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
@@ -1953,7 +1953,7 @@
       }
       if (sp.kmh > sp.max && Math.sin(performance.now() / 80) > 0) { // te hard: knipperen
         ctx.fillStyle = th.needle; ctx.font = `bold ${Math.round(size * 0.09)}px system-ui, sans-serif`; ctx.textAlign = 'center';
-        ctx.fillText('MAX!', x + size / 2, y + size - 6);
+        ctx.fillText(KH.t('MAX!'), x + size / 2, y + size - 6);
       }
     }
 
@@ -1995,7 +1995,7 @@
       ctx.fillStyle = th.face; ctx.beginPath(); ctx.roundRect(ax, ay, altW, ah, 7); ctx.fill();
       ctx.fillStyle = th.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = `bold ${Math.round(ah * 0.09)}px system-ui, sans-serif`;
-      ctx.fillText('HOOGTE', ax + altW / 2, ay + ah * 0.12);
+      ctx.fillText(KH.t('HOOGTE'), ax + altW / 2, ay + ah * 0.12);
       // rollende cijfers
       const n = 4, dw = (altW - 10) / n, dh = ah * 0.26, dx = ax + 5, dy = ay + ah * 0.5 - dh / 2;
       const v = Math.min(9999, Math.abs(h));
@@ -2017,7 +2017,7 @@
       ctx.strokeStyle = th.ink; ctx.lineWidth = 1.5; ctx.strokeRect(dx, dy, dw * n, dh);
       ctx.font = `bold ${Math.round(ah * 0.1)}px system-ui, sans-serif`;
       ctx.fillStyle = h < 0 ? '#3a8ad0' : th.ink;
-      ctx.fillText(h < 0 ? 'm diep' : 'meter', ax + altW / 2, dy + dh + ah * 0.1);
+      ctx.fillText(h < 0 ? KH.t('m diep') : KH.t('meter'), ax + altW / 2, dy + dh + ah * 0.1);
       // pijltje: stijgen (omhoog) of dalen (omlaag), groter als het harder gaat
       const vy = clamp(f.vy / 15, -1, 1), cx = ax + altW / 2, cy = ay + ah * 0.86, s = 4 + Math.abs(vy) * 7;
       ctx.fillStyle = vy > 0.05 ? th.ink : vy < -0.05 ? th.needle : th.ink;
@@ -2147,9 +2147,9 @@
       // glans op het glas
       ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(gx + 2, gy + 6, 2, gh - 12);
       // status onderaan
-      const state = f.rocketKind === 'toggle' ? (f.rocketOn && f.fuel > 0 ? 'AAN' : 'uit')
-        : f.rocketKind === 'oneshot' ? (f.rocketOn ? (f.fuel > 0 ? 'brandt' : 'op') : 'klaar')
-        : f.fuel <= 0 ? 'op' : ''; // knallers: zie je aan de vakjes in het glas; anders zie je het aan de vulling
+      const state = f.rocketKind === 'toggle' ? (f.rocketOn && f.fuel > 0 ? KH.t('AAN') : KH.t('uit'))
+        : f.rocketKind === 'oneshot' ? (f.rocketOn ? (f.fuel > 0 ? KH.t('brandt') : KH.t('op')) : KH.t('klaar'))
+        : f.fuel <= 0 ? KH.t('op') : ''; // knallers: zie je aan de vakjes in het glas; anders zie je het aan de vulling
       ctx.font = `bold ${Math.round(Math.max(10, w * 0.28))}px system-ui, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = labelColor || '#fff6e0';
@@ -2260,7 +2260,7 @@
       // Spiekbril: hoe vaak je dit obstakel al gesloopt hebt
       if (KH.hasBonus(f.save, 'info')) {
         const n = this.timesBroken(f, ob);
-        const t2 = n ? `al ${n}× gesloopt!` : 'nog nooit gesloopt';
+        const t2 = n ? KH.t('al {n}× gesloopt!', { n }) : KH.t('nog nooit gesloopt');
         const ty3 = below ? ty2 + 17 : ty2 - 17;
         ctx.font = 'bold 13px system-ui, sans-serif';
         ctx.strokeText(t2, cx, ty3);
@@ -2301,7 +2301,7 @@
         // tekst
         ctx.textAlign = 'left';
         ctx.font = 'bold 12px system-ui, sans-serif'; ctx.fillStyle = c2;
-        ctx.fillText(`MEDAILLE · ${KH.medalTiers[t.medal.tier].label.toUpperCase()}`, x + 66, y + 20);
+        ctx.fillText(KH.t('MEDAILLE · {soort}', { soort: KH.medalTiers[t.medal.tier].label.toUpperCase() }), x + 66, y + 20);
         ctx.font = 'bold 17px system-ui, sans-serif'; ctx.fillStyle = '#fff6e0';
         ctx.fillText(t.medal.name, x + 66, y + 42, w - 76);
         ctx.restore();
@@ -2337,13 +2337,13 @@
         const n = this.timesBroken(f, ob);
         const nameW = ctx.measureText(ob.name).width;
         ctx.font = 'bold 13px system-ui, sans-serif'; ctx.fillStyle = '#ffd35a';
-        ctx.fillText(n ? `· al ${n}× gesloopt` : '· nog nooit gesloopt', bx + nameW + 8, py + 26);
+        ctx.fillText(n ? KH.t('· al {n}× gesloopt', { n }) : KH.t('· nog nooit gesloopt'), bx + nameW + 8, py + 26);
         ctx.font = 'bold 17px system-ui, sans-serif';
       }
       ctx.textAlign = 'right'; ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.fillStyle = broken ? '#7cc443' : '#ffe6b0';
       // levenspunten alleen met de Spiekbril (Zwarte Markt)
-      const txt = broken ? `Gesloopt! +${ob.bonus}` : KH.hasBonus(f.save, 'info') ? `${Math.ceil(hp)} / ${ob.hp}` : '';
+      const txt = broken ? KH.t('Gesloopt! +{n}', { n: ob.bonus }) : KH.hasBonus(f.save, 'info') ? `${Math.ceil(hp)} / ${ob.hp}` : '';
       if (txt) ctx.fillText(txt, bx + bw, py + 26);
       // balk
       const by = py + 36, bh = 26;
@@ -2373,7 +2373,7 @@
       // één regeltje per lading: je gewone lading, en wat er in de extra vakjes van de Zwarte Markt zit
       const rows = [];
       const pl = f.payload;
-      const label = (it, left) => `${KH.sectionOf('payload', it).icon} ${it.name}: ${it.kind === 'charm' ? 'werkt vanzelf' : `${left}× ${it.kind === 'boom' ? '(bij botsing)' : '(Shift)'}`}`;
+      const label = (it, left) => `${KH.sectionOf('payload', it).icon} ${it.name}: ${it.kind === 'charm' ? KH.t('werkt vanzelf') : `${left}× ${it.kind === 'boom' ? KH.t('(bij botsing)') : '(Shift)'}`}`;
       if (pl.kind === 'drop' || pl.kind === 'trick' || pl.kind === 'boom') rows.push({ text: label(pl, f.payloadLeft), on: f.payloadLeft > 0 });
       if (f.extraCharm) rows.push({ text: label(f.extraCharm), on: true });
       if (f.extraBoom) rows.push({ text: label(f.extraBoom, f.extraBoomLeft), on: f.extraBoomLeft > 0 });
@@ -2394,7 +2394,7 @@
       const rec = f.save.records.distance;
       if (KH.hasBonus(f.save, 'info') && rec > 0 && f.stats.maxX > 0) {
         const left = Math.ceil(rec - f.stats.maxX);
-        const t = left > 0 ? `🏆 nog ${left} m tot je record` : `🏆 Nieuw record! +${Math.floor(-left)} m`;
+        const t = left > 0 ? KH.t('🏆 nog {n} m tot je record', { n: left }) : KH.t('🏆 Nieuw record! +{n} m', { n: Math.floor(-left) });
         ctx.font = 'bold 14px system-ui, sans-serif';
         const w = ctx.measureText(t).width + 26;
         ctx.fillStyle = left > 0 ? 'rgba(40,25,10,0.55)' : 'rgba(150,100,0,0.75)';
@@ -2437,9 +2437,9 @@
         ctx.fillStyle = '#fff';
         ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.4)';
         const vinger = document.body.classList.contains('touch'); // telefoon: de knoppen op het scherm (js/touch.js)
-        let tip = vinger ? '⟲ ⟳ kantelen' : '← → kantelen';
-        if (f.rocket.thrust > 0) tip += vinger ? '   ·   🚀 raket' : '   ·   spatie = raket';
-        if (f.payload.kind === 'drop' || f.payload.kind === 'trick') tip += vinger ? '   ·   📦 lading' : '   ·   Shift = lading';
+        let tip = vinger ? KH.t('⟲ ⟳ kantelen') : KH.t('← → kantelen');
+        if (f.rocket.thrust > 0) tip += vinger ? KH.t('   ·   🚀 raket') : KH.t('   ·   spatie = raket');
+        if (f.payload.kind === 'drop' || f.payload.kind === 'trick') tip += vinger ? KH.t('   ·   📦 lading') : KH.t('   ·   Shift = lading');
         ctx.strokeText(tip, this.W / 2, this.H - 30);
         ctx.fillText(tip, this.W / 2, this.H - 30);
         ctx.globalAlpha = 1;

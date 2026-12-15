@@ -2,7 +2,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const sfx = (name, arg) => KH.sfx && KH.sfx.play(name, arg); // geluidseffecten (js/sfx.js)
-  const fmt = (n) => Math.round(n).toLocaleString('nl-NL');
+  const fmt = (n) => Math.round(n).toLocaleString(KH.locale);
 
   const catalogState = { open: false, cat: 'sled', page: 0 };
   let handlers = {}; // { buyMeter, buyItem, equip } uit main.js
@@ -362,7 +362,7 @@
       let i = Math.floor(Math.random() * MARKET_QUOTES.length);
       if (i === hyena.last) i = (i + 1) % MARKET_QUOTES.length;
       hyena.last = i;
-      html = MARKET_QUOTES[i];
+      html = KH.t(MARKET_QUOTES[i]);
     }
     clearTimeout(hyena.fade); clearTimeout(hyena.idle);
     $('market-quote').innerHTML = html;
@@ -392,7 +392,7 @@
       $('shop-day').textContent = save.day;
       $('rec-distance').textContent = fmt(save.records.distance) + ' m';
       $('rec-height').textContent = fmt(save.records.height) + ' m';
-      $('rec-speed').textContent = fmt(KH.kmh(save.records.speed)) + ' km/u';
+      $('rec-speed').textContent = fmt(KH.kmh(save.records.speed)) + ' ' + KH.t('km/u');
       if (popState.market) this.renderMarket();
       this.clearSum();
       this.renderMeters(save);
@@ -407,7 +407,7 @@
         const it = KH.gear(save, cat);
         const sec = KH.sectionOf(cat, it);
         box.dataset.hintTitle = c.label;
-        box.dataset.hint = `${CAT_HINT[cat]} ${isTouch() ? 'Tik' : 'Klik'} om de catalogus te openen.`;
+        box.dataset.hint = `${KH.t(CAT_HINT[cat])} ${isTouch() ? KH.t('Tik om de catalogus te openen.') : KH.t('Klik om de catalogus te openen.')}`;
         box.dataset.hintItemName = it.name + (c.sections && it.look.type !== 'none' ? ` · ${sec.label}` : '');
         box.dataset.hintItem = it.desc + (sec.how && it.look.type !== 'none' ? ` (${sec.how}.)` : '')
           + (cat === 'payload' && it.look.type !== 'none' ? ` ${it.does}` : '');
@@ -427,15 +427,15 @@
       el.classList.toggle('hidden', !slots.length);
       $('shop').classList.toggle('no-bonus', !slots.length); // zonder briefje eronder: het grote papier in het midden
       if (!slots.length) return;
-      el.innerHTML = '<b class="bonus-title hand">🎒 Bonusuitrusting</b>';
+      el.innerHTML = `<b class="bonus-title hand">🎒 ${KH.t('Bonusuitrusting')}</b>`;
       for (const s of slots) {
         const it = KH.extraPayload(save, s.kind);
         const sec = KH.catalog.payload.sections.find((x) => x.key === s.kind);
         const row = document.createElement('button');
         row.className = 'bonus-slot' + (it ? '' : ' empty');
         row.innerHTML = (it ? `<canvas class="item-pic slot-pic bonus-pic" data-cat="payload" data-id="${it.id}"></canvas>` : `<span class="bonus-pic bonus-none">${sec.icon}</span>`)
-          + `<span><small>${s.label}</small><b>${it ? it.name : 'Nog niks gekozen'}</b></span>`;
-        row.title = 'Klik om in de catalogus te kiezen';
+          + `<span><small>${s.label}</small><b>${it ? it.name : KH.t('Nog niks gekozen')}</b></span>`;
+        row.title = KH.t('Klik om in de catalogus te kiezen');
         row.onclick = () => this.openCatalog('payload', s.kind);
         el.appendChild(row);
       }
@@ -487,8 +487,8 @@
         row.className = 'meter';
         row.dataset.hintTitle = m.label;
         row.dataset.hint = m.desc + (document.body.classList.contains('touch')
-          ? ' Tik een vakje aan voor de prijs, en dan op Koop.'
-          : ' Wijs een vakje aan voor de prijs en klik om tot daar te kopen.');
+          ? ' ' + KH.t('Tik een vakje aan voor de prijs, en dan op Koop.')
+          : ' ' + KH.t('Wijs een vakje aan voor de prijs en klik om tot daar te kopen.'));
         row.innerHTML = `<span class="meter-name">${m.icon} ${m.label}</span><div class="segs"></div>`;
         const segsEl = row.querySelector('.segs');
         // zelfde balkje als de attributen: de gekochte stappen lopen van rood naar groen
@@ -522,7 +522,7 @@
               const cost = meterCost(key, lvl, i + 1);
               const bar = document.createElement('div');
               bar.className = 'meter-buy';
-              bar.innerHTML = `<button class="mb-buy"${save.money >= cost ? '' : ' disabled'}>Koop</button><button class="mb-cancel">Annuleer</button>`;
+              bar.innerHTML = `<button class="mb-buy"${save.money >= cost ? '' : ' disabled'}>${KH.t('Koop')}</button><button class="mb-cancel">${KH.t('Annuleer')}</button>`;
               bar.querySelector('.mb-buy').onclick = (e) => { e.stopPropagation(); this.cancelMeterPick(); if (save.money >= cost) handlers.buyMeter(key, i + 1, cost); };
               bar.querySelector('.mb-cancel').onclick = (e) => { e.stopPropagation(); this.cancelMeterPick(); };
               row.appendChild(bar);
@@ -553,23 +553,23 @@
         card.style.setProperty('--tilt', `${(n - 2) * 0.8}deg`);
         if (exists) {
           const sv = KH.loadSave(n);
-          const when = sv.savedAt ? new Date(sv.savedAt).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : '';
+          const when = sv.savedAt ? new Date(sv.savedAt).toLocaleDateString(KH.locale, { day: 'numeric', month: 'short' }) : '';
           const done = Object.keys(sv.milestones || {}).length;
-          card.innerHTML = `<b>Spel ${n}</b>
-            <span class="slot-day">dag ${sv.day}</span>
+          card.innerHTML = `<b>${KH.t('Spel {n}', { n })}</b>
+            <span class="slot-day">${KH.t('dag {dag}', { dag: sv.day })}</span>
             <span>🪙 ${fmt(sv.money)}</span>
-            <span>🏆 ${fmt(Math.floor(sv.records.distance))} m ver</span>
-            <span>🏅 ${done} ${done === 1 ? "mijlpaal" : "mijlpalen"}</span>
-            <small>${when ? 'opgeslagen ' + when : ''}</small>
-            <button class="slot-delete" title="Dit spel wissen">wissen</button>`;
+            <span>🏆 ${KH.t('{afstand} m ver', { afstand: fmt(Math.floor(sv.records.distance)) })}</span>
+            <span>🏅 ${done === 1 ? KH.t('{n} mijlpaal', { n: done }) : KH.t('{n} mijlpalen', { n: done })}</span>
+            <small>${when ? KH.t('opgeslagen {datum}', { datum: when }) : ''}</small>
+            <button class="slot-delete" title="${KH.t('Dit spel wissen')}">${KH.t('wissen')}</button>`;
           card.querySelector('.slot-delete').onclick = (e) => {
             e.stopPropagation();
-            if (!confirm(`Spel ${n} (dag ${sv.day}) helemaal wissen? Dit kan niet ongedaan worden.`)) return;
+            if (!confirm(KH.t('Spel {n} (dag {dag}) helemaal wissen? Dit kan niet ongedaan worden.', { n, dag: sv.day }))) return;
             KH.deleteSlot(n);
             this.renderSlots(onPick);
           };
         } else {
-          card.innerHTML = `<b>Spel ${n}</b><span class="slot-new">+</span><span>Nieuw spel</span>`;
+          card.innerHTML = `<b>${KH.t('Spel {n}', { n })}</b><span class="slot-new">+</span><span>${KH.t('Nieuw spel')}</span>`;
         }
         card.onclick = () => onPick(n);
         box.appendChild(card);
@@ -620,13 +620,13 @@
           tile.className = 'ms-tile' + (got ? ' done' : '');
           tile.style.setProperty('--tilt', `${((i * 7 + m.goals.length) % 5 - 2) * 0.6}deg`);
           tile.title = got
-            ? `Gehaald op dag ${got}: ${goal} ${m.unit} ${m.verb}`
-            : `Vlieg in één vlucht ${goal} ${m.unit} ${m.verb} voor 🪙 ${fmt(KH.milestoneReward(i))}`;
-          tile.innerHTML = `${msIcon(m.key)}<b>${fmt(goal)} ${m.unit}</b><small>${got ? 'dag ' + got : '🪙 ' + fmt(KH.milestoneReward(i))}</small>${got ? '<i class="ms-check">✔</i>' : ''}`;
+            ? KH.t('Gehaald op dag {dag}: {doel} {unit} {verb}', { dag: got, doel: goal, unit: m.unit, verb: m.verb })
+            : KH.t('Vlieg in één vlucht {doel} {unit} {verb} voor 🪙 {beloning}', { doel: goal, unit: m.unit, verb: m.verb, beloning: fmt(KH.milestoneReward(i)) });
+          tile.innerHTML = `${msIcon(m.key)}<b>${fmt(goal)} ${m.unit}</b><small>${got ? KH.t('dag {dag}', { dag: got }) : '🪙 ' + fmt(KH.milestoneReward(i))}</small>${got ? '<i class="ms-check">✔</i>' : ''}`;
           grid.appendChild(tile);
         });
       }
-      $('board-sub').textContent = `${done} van de ${total} gehaald`;
+      $('board-sub').textContent = KH.t('{gehaald} van de {totaal} gehaald', { gehaald: done, totaal: total });
     },
 
     // ---------- medailles: vitrinekistje ----------
@@ -647,19 +647,19 @@
       const list = [...KH.medals].sort((a, b) => order[a.tier] - order[b.tier]);
       const got = list.filter((m) => save.medals[m.id]).length;
       const fillInfo = (m) => {
-        if (!m) { info.innerHTML = '<p class="medal-info-hint">Wijs een medaille aan om te zien wat je ervoor moet doen.</p>'; info.className = 'medal-info fading'; return; }
+        if (!m) { info.innerHTML = `<p class="medal-info-hint">${KH.t('Wijs een medaille aan om te zien wat je ervoor moet doen.')}</p>`; info.className = 'medal-info fading'; return; }
         const day = save.medals[m.id];
         info.className = `medal-info fading ${m.tier}` + (day ? ' got' : '');
         // geheime medaille: pas na het halen zie je wat het is
         if (m.secret && !day) {
           info.innerHTML = `<div class="medal-face">❓</div>
-            <div><b>Geheime medaille</b><small class="medal-tier">${KH.medalTiers[m.tier].label}</small>
-            <p>Dit is een geheim. Probeer eens iets geks…</p><em>Nog niet behaald</em></div>`;
+            <div><b>${KH.t('Geheime medaille')}</b><small class="medal-tier">${KH.medalTiers[m.tier].label}</small>
+            <p>${KH.t('Dit is een geheim. Probeer eens iets geks…')}</p><em>${KH.t('Nog niet behaald')}</em></div>`;
           return;
         }
         info.innerHTML = `<div class="medal-face">${m.icon}</div>
           <div><b>${m.name}</b><small class="medal-tier">${KH.medalTiers[m.tier].label}</small>
-          <p>${m.desc}</p><em>${day ? `Behaald op dag ${day}` : 'Nog niet behaald'}</em></div>`;
+          <p>${m.desc}</p><em>${day ? KH.t('Behaald op dag {dag}', { dag: day }) : KH.t('Nog niet behaald')}</em></div>`;
       };
       // Uitleg wisselen met een korte vertraging (snel langs medailles schuiven flitst niet) en een zachte
       // fade: oude tekst vervaagt, nieuwe komt op. Weggaan wacht iets langer, zodat je naar de volgende kunt.
@@ -711,7 +711,7 @@
         el.type = 'button';
         el.className = `medal ${m.tier}` + (day ? ' got' : '');
         const hidden = m.secret && !day;
-        el.setAttribute('aria-label', hidden ? 'Geheime medaille' : m.name);
+        el.setAttribute('aria-label', hidden ? KH.t('Geheime medaille') : m.name);
         el.innerHTML = `<span class="medal-ribbon"></span><span class="medal-face"><span>${hidden ? '❓' : m.icon}</span></span>`;
         el.onmouseenter = el.onfocus = () => showInfo(m);
         el.onmouseleave = () => showInfo(null);
@@ -726,7 +726,7 @@
         });
       }
       showInfo(null, true);
-      $('medal-sub').textContent = `${got} van de ${list.length}`;
+      $('medal-sub').textContent = KH.t('{gehaald} van de {totaal}', { gehaald: got, totaal: list.length });
     },
 
     // ---------- Zwarte Markt ----------
@@ -771,7 +771,7 @@
       part('.pb-have b').textContent = fmt(have);
       const idle = () => {
         bar.className = 'mk-pricebar';
-        part('.pb-name').textContent = 'Jouw maanmunten';
+        part('.pb-name').textContent = KH.t('Jouw maanmunten');
         part('.pb-foot').innerHTML = '';
       };
       idle();
@@ -801,8 +801,9 @@
 
         let pips = '';
         if (!unlock) for (let k = 0; k < max; k++) pips += `<i class="${k < lvl ? 'on' : ''}"></i>`;
-        const now = unlock ? (lvl ? b.owned : 'Nog niet gekocht')
-          : (lvl ? `Nu ${b.sign}${KH.bonusSteps[lvl]}% ${b.what}` : 'Nog niet gekocht') + (lvl < max ? ` · volgende: ${b.sign}${KH.bonusSteps[lvl + 1]}%` : ' · meer heb ik niet');
+        const now = unlock ? (lvl ? b.owned : KH.t('Nog niet gekocht'))
+          : (lvl ? KH.t('Nu {teken}{procent}% {wat}', { teken: b.sign, procent: KH.bonusSteps[lvl], wat: b.what }) : KH.t('Nog niet gekocht'))
+            + (lvl < max ? ' · ' + KH.t('volgende: {teken}{procent}%', { teken: b.sign, procent: KH.bonusSteps[lvl + 1] }) : ' · ' + KH.t('meer heb ik niet'));
         // het voorwerp zelf: klik = kopen (of bij de Schansmachine: de tekentafel openen)
         const thing = document.createElement('button');
         thing.className = 'mk-item';
@@ -814,7 +815,7 @@
         if (lvl > 0 && lvl < max) {
           const up = document.createElement('span');
           up.className = 'mk-up';
-          up.textContent = `▲ niveau ${lvl + 1}`;
+          up.textContent = '▲ ' + KH.t('niveau {n}', { n: lvl + 1 });
           el.appendChild(up);
         }
 
@@ -825,7 +826,7 @@
           let foot = '';
           if (lvl >= max) {
             bar.className = 'mk-pricebar owned';
-            foot = `<span class="pb-done">${b.name}: ${b.id === 'schanshoek' ? `van jou · ${isTouch() ? 'tik' : 'klik'} om aan te passen` : 'van jou'}</span>`;
+            foot = `<span class="pb-done">${b.name}: ${b.id === 'schanshoek' ? (isTouch() ? KH.t('van jou · tik om aan te passen') : KH.t('van jou · klik om aan te passen')) : KH.t('van jou')}</span>`;
           } else {
             const rest = have - cost;
             part('.pb-what').textContent = b.name;
@@ -842,13 +843,13 @@
         thing.title = lvl >= max ? b.name : `${b.name} · 🌙 ${cost}`;
         const buy = () => {
           if (b.id === 'schanshoek' && lvl > 0) return this.openAngleDesk();
-          if (lvl >= max) return say('Dat heb je al, vriend. Meer heb ik er niet van.');
-          if ((save.moon || 0) < cost) return say(`Daar heb je niet genoeg maanmunten voor. Kost <b>🌙 ${cost}</b>. Kom terug met meer medailles.`);
+          if (lvl >= max) return say(KH.t('Dat heb je al, vriend. Meer heb ik er niet van.'));
+          if ((save.moon || 0) < cost) return say(KH.t('Daar heb je niet genoeg maanmunten voor. Kost <b>🌙 {prijs}</b>. Kom terug met meer medailles.', { prijs: cost }));
           this._justBought = b.id; // de kast wordt opnieuw opgebouwd: dan dit spul even laten oplichten
           clearTimeout(this._boughtTimer);
           this._boughtTimer = setTimeout(() => { this._justBought = null; }, 50);
           if (!handlers.buyBonus(b.id)) return;
-          say(['Hehehe. Goede keus.', 'Niks tegen niemand zeggen, hè?', 'Pak aan. En je hebt mij nooit gezien.'][(i + lvl) % 3]);
+          say(KH.t(['Hehehe. Goede keus.', 'Niks tegen niemand zeggen, hè?', 'Pak aan. En je hebt mij nooit gezien.'][(i + lvl) % 3]));
           if (b.id === 'schanshoek') this.openAngleDesk();
         };
         // telefoon: aantikken = bekijken (de hyena vertelt erover, de prijsbalk rekent), daarna Koop of Annuleer
@@ -856,7 +857,7 @@
           if (lvl >= max && b.id === 'schanshoek') return this.openAngleDesk();
           show();
           if (lvl >= max) return;
-          part('.pb-foot').innerHTML = '<button class="pb-buy">Koop</button><button class="pb-cancel">Annuleer</button>';
+          part('.pb-foot').innerHTML = `<button class="pb-buy">${KH.t('Koop')}</button><button class="pb-cancel">${KH.t('Annuleer')}</button>`;
           part('.pb-buy').onclick = (e) => { e.stopPropagation(); idle(); buy(); };
           part('.pb-cancel').onclick = (e) => { e.stopPropagation(); hide(); };
         };
@@ -941,7 +942,7 @@
         li.className = times ? 'done' : seen ? '' : 'unknown';
         li.appendChild(KH.obstacleIcon(ob, 46));
         li.insertAdjacentHTML('beforeend', `<b class="plan-ob hand">${seen ? ob.name : '???'}</b>
-          <span class="plan-note">${times ? `al ${times}× gesloopt` : ''}</span>`);
+          <span class="plan-note">${times ? KH.t('al {n}× gesloopt', { n: times }) : ''}</span>`);
         list.appendChild(li);
       }
     },
@@ -1027,7 +1028,7 @@
         const head = document.createElement('div');
         head.className = 'page-head';
         const title = side === 0 ? c.label : '';
-        head.innerHTML = `<span>${title}</span><small>blz. ${page * 2 + side + 1}</small>`; // titel alleen links
+        head.innerHTML = `<span>${title}</span><small>${KH.t('blz. {n}', { n: page * 2 + side + 1 })}</small>`; // titel alleen links
         el.appendChild(head);
         for (const cell of pair) {
           if (cell === null) continue;
@@ -1066,7 +1067,7 @@
       body.innerHTML = `<h3>${it.name}</h3>${kindBadge(cat, it)}`;
       // lading: in gewone woorden wat hij doet (in plaats van balkjes)
       body.innerHTML += cat === 'payload' ? payloadInfo(it) : statBars(cat, it);
-      if (cat === 'wings' && it.look.type !== 'none') body.innerHTML += `<p class="pl-info">💨 Topsnelheid: <b>${it.top} km/u</b></p>`;
+      if (cat === 'wings' && it.look.type !== 'none') body.innerHTML += `<p class="pl-info">💨 ${KH.t('Topsnelheid: <b>{snelheid} km/u</b>', { snelheid: it.top })}</p>`;
       const foot = document.createElement('div');
       foot.className = 'item-foot';
       const btn = document.createElement('button');
@@ -1075,38 +1076,38 @@
         // extra vakje: zelfde knoppen, maar dan voor het vakje
         const put = (id) => handlers.equipExtra(it.kind, id);
         if (equipped) {
-          foot.innerHTML = '<span class="cat-status">✔ In je extra vakje</span>';
-          btn.textContent = 'Eruit halen';
+          foot.innerHTML = `<span class="cat-status">✔ ${KH.t('In je extra vakje')}</span>`;
+          btn.textContent = KH.t('Eruit halen');
           btn.onclick = () => put(null);
         } else if (owned) {
-          foot.innerHTML = `<span class="cat-status">${save.equipped[cat] === it.id ? 'Nu je gewone lading' : 'In bezit'}</span>`;
-          btn.textContent = 'Als extra';
+          foot.innerHTML = `<span class="cat-status">${save.equipped[cat] === it.id ? KH.t('Nu je gewone lading') : KH.t('In bezit')}</span>`;
+          btn.textContent = KH.t('Als extra');
           btn.onclick = () => put(it.id);
         } else {
           foot.innerHTML = `<span class="cat-price">🪙 ${fmt(it.cost)}</span>`;
-          btn.textContent = save.money >= it.cost ? 'Kopen' : 'Te duur';
+          btn.textContent = save.money >= it.cost ? KH.t('Kopen') : KH.t('Te duur');
           btn.disabled = save.money < it.cost;
           btn.onclick = () => handlers.buyItem(cat, it.id, true);
         }
         foot.appendChild(btn);
       } else if (inExtra) {
-        foot.innerHTML = '<span class="cat-status">🎒 In je extra vakje</span>';
+        foot.innerHTML = `<span class="cat-status">🎒 ${KH.t('In je extra vakje')}</span>`;
         card.classList.add('in-extra');
       } else if (equipped) {
-        foot.innerHTML = '<span class="cat-status">✔ Uitgerust</span>';
+        foot.innerHTML = `<span class="cat-status">✔ ${KH.t('Uitgerust')}</span>`;
         if (it.id !== base) {
-          btn.textContent = 'Afdoen';
+          btn.textContent = KH.t('Afdoen');
           btn.onclick = () => handlers.equip(cat, base);
           foot.appendChild(btn);
         }
       } else if (owned) {
-        foot.innerHTML = '<span class="cat-status">In bezit</span>';
-        btn.textContent = 'Uitrusten';
+        foot.innerHTML = `<span class="cat-status">${KH.t('In bezit')}</span>`;
+        btn.textContent = KH.t('Uitrusten');
         btn.onclick = () => handlers.equip(cat, it.id);
         foot.appendChild(btn);
       } else {
         foot.innerHTML = `<span class="cat-price">🪙 ${fmt(it.cost)}</span>`;
-        btn.textContent = save.money >= it.cost ? 'Kopen' : 'Te duur';
+        btn.textContent = save.money >= it.cost ? KH.t('Kopen') : KH.t('Te duur');
         btn.disabled = save.money < it.cost;
         btn.onclick = () => handlers.buyItem(cat, it.id);
         foot.appendChild(btn);
@@ -1116,11 +1117,11 @@
         // schuin rood stempel over de hele kaart
         const stamp = document.createElement('span');
         stamp.className = 'too-much-stamp';
-        stamp.textContent = 'Te duur';
+        stamp.textContent = KH.t('Te duur');
         card.appendChild(stamp);
       }
-      card.title = it.desc + (inExtra ? ' (zit in je extra vakje; kies het daar)' : '') + (owned && !inExtra && it.id !== base ? (extraMode ? (equipped ? ' (klik om uit je extra vakje te halen)' : ' (klik om in je extra vakje te stoppen)')
-        : (equipped ? ' (klik om af te doen)' : ' (klik om uit te rusten)')) : '');
+      card.title = it.desc + (inExtra ? ' ' + KH.t('(zit in je extra vakje; kies het daar)') : '') + (owned && !inExtra && it.id !== base ? ' ' + (extraMode ? (equipped ? KH.t('(klik om uit je extra vakje te halen)') : KH.t('(klik om in je extra vakje te stoppen)'))
+        : (equipped ? KH.t('(klik om af te doen)') : KH.t('(klik om uit te rusten)'))) : '');
       // Klik op de kaart zelf: uitrusten, of nog eens klikken om weer af te doen
       if (owned && !inExtra) {
         card.classList.add('clickable');
@@ -1148,7 +1149,7 @@
     // Uitslag: rij voor rij optellen (waarde + balkje, dan de munten), daarna pas het totaal.
     renderResults(res, save, newRecords, newMedals = []) {
       $('res-day').textContent = save.day;
-      $('res-title').textContent = res.stuckIn === 'moon' ? 'Leeuwtje is op de maan geland!' : res.stuckIn === 'dig' ? 'Leeuwtje heeft zich ingegraven!' : res.stuckIn === 'ground' ? 'Au! Leeuwtje zit vast in de grond…' : res.crashed ? 'Au! Leeuwtje botste…' : pickCheer(res.distance);
+      $('res-title').textContent = res.stuckIn === 'moon' ? KH.t('Leeuwtje is op de maan geland!') : res.stuckIn === 'dig' ? KH.t('Leeuwtje heeft zich ingegraven!') : res.stuckIn === 'ground' ? KH.t('Au! Leeuwtje zit vast in de grond…') : res.crashed ? KH.t('Au! Leeuwtje botste…') : pickCheer(res.distance);
       const lines = $('res-lines');
       lines.innerHTML = '';
       $('res-ms-lines').innerHTML = '';
@@ -1172,8 +1173,11 @@
       $('res-total').textContent = '🪙 0';
       $('res-total-row').classList.remove('shown');
       // nieuwe records op een eigen papiertje rechts; andere meldingen (schade) onder het totaal
-      const recs = newRecords.filter((r) => r.startsWith('Nieuw record: ')).map((r) => r.replace('Nieuw record: ', ''));
-      const notes = newRecords.filter((r) => !r.startsWith('Nieuw record: '));
+      // main.js maakt 'Nieuw record: …' (vertaald via KH.t('Nieuw record: {wat}')): het voorvoegsel eraf halen
+      const recPrefixes = [...new Set([KH.t('Nieuw record: {wat}', { wat: '' }), 'Nieuw record: '])];
+      const recPrefix = (r) => recPrefixes.find((p) => r.startsWith(p));
+      const recs = newRecords.filter(recPrefix).map((r) => r.slice(recPrefix(r).length));
+      const notes = newRecords.filter((r) => !recPrefix(r));
       $('res-record-list').innerHTML = recs.map((r) => `<div class="record">🏆 ${r[0].toUpperCase() + r.slice(1)}</div>`).join('');
       $('res-records').classList.toggle('has', recs.length > 0);
       $('res-records').classList.remove('shown');
@@ -1228,7 +1232,7 @@
       if (this._fullTotal !== this._resTotal) this.animateTotal(this._resTotal, this._fullTotal);
       const btn = $('btn-continue');
       btn.classList.remove('shown');
-      btn.textContent = 'Naar de werkplaats';
+      btn.textContent = KH.t('Naar de werkplaats');
       // even wachten, zodat je niet per ongeluk meteen doorklikt
       this._leaveAt = performance.now() + 900;
       setTimeout(() => { if (this._resStage === 'extras') btn.classList.add('shown'); }, 900);
@@ -1293,13 +1297,13 @@
       if (this._hasExtras) {
         // spatie-stop: eerst records/mijlpalen bekijken (komt ook vanzelf na een tel)
         this._resStage = 'lines';
-        btn.textContent = 'Records en mijlpalen ▸';
+        btn.textContent = KH.t('Records en mijlpalen') + ' ▸';
         btn.classList.add('shown');
         clearTimeout(this._extrasTimer);
         this._extrasTimer = setTimeout(() => this.showExtras(), 1600);
       } else {
         this._resStage = 'done';
-        btn.textContent = 'Naar de werkplaats';
+        btn.textContent = KH.t('Naar de werkplaats');
         btn.classList.add('shown');
       }
     },
@@ -1337,10 +1341,10 @@
   $('catalog').addEventListener('click', (e) => { if (e.target.id === 'catalog') KH.ui.closeCatalog(); });
 
   function pickCheer(d) {
-    if (d < 30) return 'Een klein sprongetje!';
-    if (d < 150) return 'Leeuwtje vloog!';
-    if (d < 500) return 'Wat een vlucht!';
-    if (d < 1500) return 'Leeuwtje is een echte vlieger!';
-    return 'De hele savanne kijkt omhoog!';
+    if (d < 30) return KH.t('Een klein sprongetje!');
+    if (d < 150) return KH.t('Leeuwtje vloog!');
+    if (d < 500) return KH.t('Wat een vlucht!');
+    if (d < 1500) return KH.t('Leeuwtje is een echte vlieger!');
+    return KH.t('De hele savanne kijkt omhoog!');
   }
 })();
