@@ -63,6 +63,19 @@ KH.loadSave = function (slot = 1) {
       }
       data.moonRate = 2;
     }
+    // Op de maan geland maar geen medaille 'maan' (en dus geen maanspullen)? Dat gebeurde als de pagina dichtging
+    // tijdens het filmpje: dat werd al opgeslagen, de medaille pas bij de uitslag erna. Vóór het maanfilmpje
+    // speelde bij een maanlanding het eindfilmpje (save.ending), dus zonder gesloopt IJspaleis was dat de maan.
+    data.medals = data.medals || {};
+    if (!data.medals.maan) {
+      const films = data.films || {};
+      const palace = (data.timesBroken && data.timesBroken.ijspaleis) || data.medals.paleisbreker;
+      const height = (data.records && data.records.height) || 0;
+      if (films.maan || (data.ending && !palace) || height >= KH.config.moonHeight - 50) {
+        data.medals.maan = films.maan || data.ending || data.day || 1;
+        data.moon = (data.moon || 0) + KH.medalTiers.goud.points;
+      }
+    }
     // oude spellen: rampAngle 0 betekende 'standaard'; nu is 0° een echte keuze (recht vooruit)
     if (!data.rampAngleV) { if (!data.rampAngle) data.rampAngle = null; data.rampAngleV = 2; }
     for (const [cat, items] of Object.entries(KH.retiredItems)) {

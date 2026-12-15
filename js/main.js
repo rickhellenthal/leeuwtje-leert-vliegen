@@ -211,8 +211,9 @@
   const filmsDue = (f) => Object.keys(FILMS).filter((k) => !save.films[k] && FILMS[k].due(f));
   function playEnding(list = ['ijspaleis']) {
     state = 'ending';
+    // (niet hier al opslaan: dat gebeurt bij de uitslag, samen met de medailles. Gaat de pagina tijdens het
+    // filmpje dicht, dan zie je het de volgende keer gewoon opnieuw en krijg je alsnog je medaille.)
     for (const k of list) { save.films[k] = save.day; FILMS[k].seen(); }
-    autoSave();
     KH.input.keys.clear();
     const next = (i) => {
       if (i >= list.length) { KH.input.keys.clear(); finishFlight(); return; }
