@@ -259,6 +259,42 @@ KH.en.config = {
     verzamelaar: { name: 'Kite collector', desc: 'Buy all kites.' },
     raketverzamelaar: { name: 'Rocket collector', desc: 'Buy all rockets.' },
     ladingverzamelaar: { name: 'Cargo collector', desc: 'Buy all cargo.' },
+    schatkist: { name: 'Treasure hunter', desc: 'Find the secret little cave in Lion Rock: fly back low, against the foot of the rock.' },
+    dier1: { name: 'Animal friend', desc: 'Get help from an animal: a giraffe, elephant, flamingo, dolphin or whale.' },
+    dier2: { name: 'Safari', desc: 'Get help from 3 different animals in one flight.' },
+    dier3: { name: 'Zoo', desc: 'Get help from all 5 animals (may be in different flights).' },
+    salto1: { name: 'Somersault!', desc: 'Do a somersault in the air: spin all the way round.' },
+    stunt5: { name: 'Stunt lion', desc: 'Do 5 stunts in one flight (somersaults, close shaves, lawn mowing, upside down).' },
+    salto3: { name: 'Triple somersault', desc: 'Do three somersaults right after each other.' },
+    combo1: { name: 'Combo maker', desc: 'Fly with a rocket and a kite that go together (a combo).' },
+    combo2: { name: 'Combo king', desc: 'Fly with every combo (may be in different flights).' },
+    einde: { name: 'Lions can fly!', desc: 'Smash the Ice palace or land on the moon, and show the big lions that lions CAN fly.' },
+  },
+
+  // raketcombo's (op id)
+  combos: {
+    vlinderprik: { name: 'Butterfly fizz' },
+    tropen: { name: 'Tropical storm' },
+    bamboebos: { name: 'Bamboo forest' },
+    moestuin: { name: 'Veggie patch' },
+    regenbui: { name: 'Rain shower' },
+    bioscoop: { name: 'Movie night' },
+    kermis: { name: 'Funfair' },
+    stoomzeppelin: { name: 'Steam zeppelin' },
+    luchtshow: { name: 'Air show' },
+    piraat: { name: 'Pirate raid' },
+    vuurregen: { name: 'Fire rain' },
+    sneeuwstorm: { name: 'Snowstorm' },
+    onweersbui: { name: 'Thunderstorm' },
+  },
+
+  // dieren onderweg (op soort)
+  animals: {
+    giraf: { text: 'Giraffe headbutt!' },
+    olifant: { text: 'Elephant shower!' },
+    flamingo: { text: 'Flamingos!' },
+    dolfijn: { text: 'Dolphin push!' },
+    walvis: { text: 'Whale fountain!' },
   },
 
   // what staat in "Nu +5% munten"

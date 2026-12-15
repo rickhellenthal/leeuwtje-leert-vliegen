@@ -30,6 +30,9 @@ KH.newSave = function () {
     songs: ['basic'],    // vliegliedjes (Zwarte Markt) die je hebt
     song: 'basic',       // welk liedje speelt tijdens het vliegen
     totalCoins: 0,
+    combos: {},          // id van raketcombo → dag waarop je er voor het eerst mee vloog
+    animals: {},         // soort dier → dag waarop het je voor het eerst hielp
+    ending: null,        // dag waarop je het eindfilmpje zag (null = nog niet)
   };
 };
 
@@ -83,6 +86,8 @@ KH.loadSave = function (slot = 1) {
       milestones: { ...data.milestones },
       medals: { ...data.medals },
       bonus: { ...data.bonus },
+      combos: { ...data.combos },
+      animals: { ...data.animals },
     };
   } catch (e) {
     console.warn('Opslag kon niet geladen worden', e);

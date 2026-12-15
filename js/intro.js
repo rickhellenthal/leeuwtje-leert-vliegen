@@ -311,5 +311,7 @@
     requestAnimationFrame(frame);
   }
 
-  KH.intro = { play, get playing() { return !!run && !run.done; } };
+  // het decor deelt hij met het eindfilmpje (js/ending.js)
+  const decor = { sky, clouds, farHills, plain, acacia, giraffe, birds, rock, VW, VH, HORIZON, LEDGE, LION_K, ease };
+  KH.intro = { play, decor, get playing() { return !!run && !run.done; } };
 })();

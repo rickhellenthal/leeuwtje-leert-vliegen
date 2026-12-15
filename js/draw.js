@@ -178,8 +178,10 @@
       this.drawTrees(f);
       this.drawSigns();
       this.drawRock(f);
+      this.drawCave(f);     // het geheime grotje onder de rand van de schans (js/extras.js)
       this.drawRamp(f);
       for (const ob of KH.obstacles) { this.drawObstacle(ob, f); this.drawCracks(ob, f); }
+      this.drawAnimals(f);  // dieren onderweg (js/extras.js)
       this.drawPickups(f);
       this.drawParticles(f);
       this.drawSpeedLines(f);
@@ -1494,7 +1496,8 @@
         const age = p.grow ? 1 - clamp(p.life / (p.maxLife || 1), 0, 1) : 0;
         const r = Math.max(1.5, p.size * (1 + age * (p.grow || 0)) * s);
         const x = this.sx(p.x), y = this.sy(p.y);
-        if (p.ring) { // bubbeltje: doorzichtig met een randje en een glimpje
+        if (p.shape) this.drawShapeParticle(p, x, y, r); // spoor van een raketcombo (js/extras.js)
+        else if (p.ring) { // bubbeltje: doorzichtig met een randje en een glimpje
           ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
           ctx.globalAlpha *= 0.35; ctx.fill(); ctx.globalAlpha /= 0.35;
           ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(1, r * 0.25); ctx.stroke();

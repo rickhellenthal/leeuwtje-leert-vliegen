@@ -413,6 +413,39 @@ KH.obstacles = [
   { id: 'ijsberg', name: 'IJsberg', x: 9000, height: 100, width: 80, hp: 18000, bonus: 9000 },
   { id: 'ijspaleis', name: 'IJspaleis', het: true, x: 11500, height: 110, width: 80, hp: 26000, bonus: 13000 },
 ];
+// ---------- Extraatjes (js/extras.js) ----------
+// Dieren onderweg: in welk gebied (zone-key), kans per stuk van 120 m, en wat ze doen.
+KH.animals = {
+  giraf: { zones: ['savanne'], chance: 0.22, text: 'Kopje van de giraf!' },
+  olifant: { zones: ['oase'], chance: 0.3, text: 'Olifantendouche!' },
+  flamingo: { zones: ['oase'], chance: 0.3, text: 'Flamingo\'s!' },
+  dolfijn: { zones: ['zee'], chance: 0.35, text: 'Dolfijnenduwtje!' },
+  walvis: { zones: ['zee', 'ijs'], chance: 0.22, text: 'Walvisfontein!' },
+};
+// welke soorten dieren je in deze vlucht hielpen
+KH.animalKinds = (stats) => Object.keys(stats.animals || {});
+// Raketcombo's: een raket en een vlieger die bij elkaar passen. Iets meer duw en een eigen spoor.
+// shape = vorm van het spoor (extras.js), colors = kleuren, g = zwaartekracht op het spoor, grow = groeit (rook).
+KH.comboBoost = 0.1;
+KH.combos = [
+  { id: 'vlinderprik', name: 'Vlinderprik', rocket: 'limo', wings: 'vlinder', shape: 'heart', colors: ['#ff8fc8', '#ffd23f', '#b58cff'] },
+  { id: 'tropen', name: 'Tropenstorm', rocket: 'kokosnoot', wings: 'palmblad', shape: 'leaf', colors: ['#4f8a2a', '#7cc443', '#ff5a8a'] },
+  { id: 'bamboebos', name: 'Bamboebos', rocket: 'bamboe', wings: 'bamboepijl', shape: 'leaf', colors: ['#7cb342', '#b8c25a', '#5d8f2a'] },
+  { id: 'moestuin', name: 'Moestuin', rocket: 'erwt', wings: 'bladeren', shape: 'leaf', colors: ['#7cb342', '#a5d65a', '#e0482f'] },
+  { id: 'regenbui', name: 'Regenbui', rocket: 'ketel', wings: 'libel', shape: 'drop', colors: ['#5ab0d8', '#9fd8f0', '#3f86c0'], g: 9 },
+  { id: 'bioscoop', name: 'Bioscoop', rocket: 'popcorn', wings: 'krant', shape: 'star', colors: ['#fff3c4', '#ffd23f', '#ffffff'] },
+  { id: 'kermis', name: 'Kermis', rocket: 'ballon', wings: 'gier', shape: 'star', colors: ['#d7362b', '#3a7ad9', '#f5c03b', '#8a5ac8', '#3f9a4a'] },
+  { id: 'stoomzeppelin', name: 'Stoomzeppelin', rocket: 'stoom', wings: 'albatros', colors: ['rgba(255,255,255,0.9)', 'rgba(232,232,232,0.9)'], grow: 2.2, size: [0.5, 0.9], g: -2 },
+  { id: 'luchtshow', name: 'Luchtshow', rocket: 'straal', wings: 'slechtvalk', colors: ['#d7362b', '#ffffff', '#3a7ad9'], grow: 1.8, size: [0.4, 0.6], g: 0 },
+  { id: 'piraat', name: 'Piratenaanval', rocket: 'kogel', wings: 'havik', shape: 'coin', colors: ['#ffd23f', '#f2c53d'], g: 6 },
+  { id: 'vuurregen', name: 'Vuurregen', rocket: 'vuurwerk', wings: 'gierzwaluw', shape: 'star', colors: ['#ffd23f', '#ff7a1a', '#fff3a0'], g: 5 },
+  { id: 'sneeuwstorm', name: 'Sneeuwstorm', rocket: 'komeet', wings: 'pelikaan', shape: 'flake', colors: ['#ffffff', '#e4f6ff'] },
+  { id: 'onweersbui', name: 'Onweersbui', rocket: 'onweer', wings: 'spreeuw', shape: 'bolt', colors: ['#fff36a', '#ffffff'] },
+];
+KH.comboFor = (save) => KH.combos.find((k) => save.equipped.rocket === k.rocket && save.equipped.wings === k.wings) || null;
+// Stunts: munten per stunt (een salto in een reeks levert per keer meer op)
+KH.stunts = { salto: 40, rakelings: 100, grasmaaier: 75, ondersteboven: 60 };
+
 // Wijzer naar het volgende obstakel en zijn levensbalk verschijnen pas binnen zoveel meter.
 KH.obstacleNear = 400;
 // Lidwoord voor in een zin: 'De' of 'Het' (Piratenschip en IJspaleis zijn het-woorden)
@@ -539,6 +572,17 @@ KH.medals = [
   { id: 'duik3', chain: 'duik', tier: 'goud', icon: '🐙', name: 'Zeebodemknaller', desc: `Duik ${KH.dives[2]} m diep in de zee.`, check: (c) => c.stats.maxDepth >= KH.dives[2] },
   { id: 'maan', tier: 'goud', secret: true, icon: '🌕', name: 'Maanlander', desc: 'Vlieg 5000 m hoog en land op de maan.', check: (c) => c.stats.moon },
   { id: 'mol', tier: 'goud', secret: true, icon: '🕳️', name: 'Mol', desc: 'Graaf jezelf in: boost over de grond tot je vastzit in je eigen zandhoop.', check: (c) => c.stats.dug },
+  // ---- extraatjes (js/extras.js) ----
+  { id: 'schatkist', tier: 'goud', secret: true, icon: '🗝️', name: 'Schatzoeker', desc: 'Vind het geheime grotje in de Leeuwenrots: vlieg laag terug, tegen de voet van de rots.', check: (c) => c.stats.cave },
+  { id: 'dier1', chain: 'dier', tier: 'brons', icon: '🦒', name: 'Dierenvriend', desc: 'Laat je helpen door een dier: een giraf, olifant, flamingo, dolfijn of walvis.', check: (c) => KH.animalKinds(c.stats).length >= 1 },
+  { id: 'dier2', chain: 'dier', tier: 'zilver', icon: '🐘', name: 'Safari', desc: 'Laat je in één vlucht door 3 verschillende dieren helpen.', check: (c) => KH.animalKinds(c.stats).length >= 3 },
+  { id: 'dier3', chain: 'dier', tier: 'goud', icon: '🐋', name: 'Dierentuin', desc: 'Laat je door alle 5 dieren helpen (mag in verschillende vluchten).', check: (c) => Object.keys(KH.animals).every((k) => (c.save.animals || {})[k] || KH.animalKinds(c.stats).includes(k)) },
+  { id: 'salto1', chain: 'stunt', tier: 'brons', icon: '🤸', name: 'Salto!', desc: 'Maak een salto in de lucht: draai helemaal rond.', check: (c) => (c.stats.maxSaltos || 0) >= 1 },
+  { id: 'stunt5', chain: 'stunt', tier: 'zilver', icon: '🎪', name: 'Stuntleeuw', desc: 'Doe 5 stunts in één vlucht (salto\'s, rakelings, grasmaaien, ondersteboven).', check: (c) => (c.stats.stunts || 0) >= 5 },
+  { id: 'salto3', chain: 'stunt', tier: 'goud', icon: '🌀', name: 'Driedubbele salto', desc: 'Maak drie salto\'s vlak achter elkaar.', check: (c) => (c.stats.maxSaltos || 0) >= 3 },
+  { id: 'combo1', chain: 'combo', tier: 'brons', icon: '✨', name: 'Combomaker', desc: 'Vlieg met een raket en een vlieger die bij elkaar passen (een combo).', check: (c) => !!c.stats.combo },
+  { id: 'combo2', chain: 'combo', tier: 'goud', icon: '🌈', name: 'Combokoning', desc: 'Vlieg met alle combo\'s (mag in verschillende vluchten).', check: (c) => KH.combos.every((k) => (c.save.combos || {})[k.id] || c.stats.combo === k.id) },
+  { id: 'einde', tier: 'goud', secret: true, icon: '🎬', name: 'Leeuwen kunnen vliegen!', desc: 'Sloop het IJspaleis of land op de maan, en laat de grote leeuwen zien dat leeuwen wél kunnen vliegen.', check: (c) => !!c.save.ending },
 
 ];
 // Verzamelmedailles: koop alle spullen van één soort (zilver) of van een hele categorie (goud). Omega-spullen tellen niet mee.

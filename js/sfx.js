@@ -140,6 +140,18 @@
     },
     fanfare() { jingle([67, 72, 76, 79, 0, 76, 79], 0.11, 0.08, 'square', 0.12); jingle([55, 60, 64, 67, 0, 64, 67], 0.11, 0.05, 'triangle', 0.12); },
     medaille() { jingle([76, 79, 84, 88], 0.09, 0.07, 'triangle', 0.15); jingle([96, 100, 103], 0.06, 0.035, 'sine', 0.3, 0.4); },
+    // ---- extraatjes (js/extras.js en js/ending.js) ----
+    huh() { tone('sawtooth', 180, 360, 0.28, 0.05); tone('triangle', 260, 620, 0.32, 0.12, 0.04); }, // grote leeuw schrikt: "huh?!"
+    schat() { jingle([72, 76, 79, 84], 0.08, 0.06, 'triangle', 0.15); jingle([88, 91, 96, 100, 103], 0.07, 0.05, 'sine', 0.35, 0.3); nz('highpass', 7000, 7000, 0.8, 0.05, 1, 0.3, 0.2); },
+    stunt() { jingle([79, 83, 86, 91], 0.055, 0.06, 'square', 0.08); },
+    combo() { jingle([84, 86, 88, 91, 93, 96], 0.045, 0.05, 'triangle', 0.15); nz('highpass', 6000, 9000, 0.5, 0.05, 1, 0, 0.1); },
+    spuit() { nz('bandpass', 700, 2600, 0.55, 0.4, 0.7, 0, 0.04); nz('highpass', 3000, 6000, 0.4, 0.12, 1, 0.1); },
+    dolfijn() { for (let i = 0; i < 5; i++) tone('sine', 2600 - i * 60, 1900, 0.045, 0.07, i * 0.055); },
+    juich() { // gejuich en geklap van de grote leeuwen
+      for (let i = 0; i < 14; i++) nz('bandpass', 1500 + Math.random() * 1500, 1200, 0.05, 0.25, 2, i * 0.11 + Math.random() * 0.05, 0.002);
+      nz('bandpass', 900, 1400, 1.6, 0.18, 0.6, 0, 0.3);
+      SFX.fanfare();
+    },
   };
 
   // volume per geluidje, zodat beloningen (muntjes, fanfare) net zo goed te horen zijn als klappen
@@ -148,6 +160,7 @@
     maan: 1.8, raketAan: 1.1, turbo: 1, // raket aan: was 1,8 en 1,6 (te luid)
     lanceer: 1.5, go: 1.8, windstoot: 1.6, los: 1.5, aantrekken: 1.4, uittrekken: 1.4,
     papierIn: 1.3, papierUit: 1.2, blad: 1.3, nee: 2, hoek: 1.5, kaboem: 0.8, pang: 0.85,
+    huh: 1.8, schat: 2.2, stunt: 2, combo: 1.8, spuit: 1.4, dolfijn: 1.6, juich: 1.6,
   };
 
   // ---------- doorlopende geluiden: raket, over de schans glijden (geen wind: dat geruis was te veel) ----------

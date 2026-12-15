@@ -153,7 +153,10 @@
       this.medalCheckT = 0;
       this.time = 0;
       this.groundTime = 0;
-      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], blown: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0, maxImpact: 0, backX: 0, dug: false, maxDepth: 0, seabed: false };
+      this.stats = { maxX: 0, maxY: 0, maxSpeed: 0, coins: 0, balloons: 0, birds: 0, broken: [], blown: [], damage: {}, airTime: 0, payloadCoins: 0, payloadHits: 0, shotsUsed: 0, maxImpact: 0, backX: 0, dug: false, maxDepth: 0, seabed: false,
+        // extraatjes (js/extras.js): dieren die hielpen, stunts, gluurleeuwen, het geheime grotje en de raketcombo
+        animals: {}, stunts: 0, stuntCoins: 0, maxSaltos: 0, cave: false, combo: null };
+      this.combo = KH.comboFor(save); // raket en vlieger die bij elkaar passen: wat extra duw en een eigen spoor
       this.brokenAt = {}; // wanneer elk obstakel gesloopt werd (voor de levensbalk)
       this.pickups = [];
       this.generatedTo = 30;
@@ -351,10 +354,11 @@
       // Raket
       this.stepRocket(dt, input, canControl);
       if (this.boosting) {
-        const th = this.rocket.thrust * (1 + this.bonus.peper);
+        const th = this.rocket.thrust * (1 + this.bonus.peper) * (this.combo ? 1 + KH.comboBoost : 1);
         ax += Math.cos(this.angle) * th;
         ay += Math.sin(this.angle) * th;
         if (Math.random() < (this.rocketKind === 'shots' ? 1 : 0.7)) this.spawnFlame();
+        if (this.combo) this.comboBoosting();
       }
       // Lading gebruiken (Shift of E)
       const payPress = input.payload && !this.payloadHeld;
@@ -662,6 +666,7 @@
       }
       s.maxY = Math.max(s.maxY, this.height);
       s.maxSpeed = Math.max(s.maxSpeed, this.speed);
+      this.stepExtras(C.physicsStep); // gluurleeuwen, grotje, dieren en stunts (js/extras.js)
     }
 
     // Medailles die je tijdens de vlucht haalt meteen laten zien (dezelfde check als bij de uitslag)
@@ -756,6 +761,7 @@
         if (x0 > 80 && Math.random() < (this.hasCharm('birds') ? 0.34 : 0.12)) this.pickups.push({ type: 'birds', x: x0 + rand(0, chunk), y: rand(6, maxH), taken: false });
         this.generatedTo += chunk;
       }
+      this.generateAnimals(); // dieren onderweg (js/extras.js)
       if (this.pickups.length > 400) this.pickups = this.pickups.filter((p) => p.x > this.x - 200);
     }
 
@@ -919,6 +925,7 @@
         { label: KH.t('Muntjes'), value: s.coins, unit: '', key: 'coins', amount: s.coins * C.coinValue * (this.hasCharm('coins4') ? 4 : this.hasCharm('coins') ? 2 : 1) },
       ];
       if (s.payloadCoins > 0) lines.push({ label: KH.t('Afgeworpen lading'), amount: s.payloadCoins });
+      if (s.stuntCoins > 0) lines.push({ label: KH.t('Stunts ({n}×)', { n: s.stunts }), amount: s.stuntCoins });
       for (const id of s.broken) {
         const ob = KH.obstacles.find((o) => o.id === id);
         lines.push({ label: s.blown.includes(id) ? KH.t('{naam} opgeblazen met je springlading!', { naam: ob.name }) : KH.t('{naam} gesloopt!', { naam: ob.name }), amount: ob.bonus });

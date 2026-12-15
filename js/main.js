@@ -202,6 +202,14 @@
   document.getElementById('btn-quit-yes').onclick = quitFlight;
   document.getElementById('btn-quit-no').onclick = resume;
 
+  function playEnding() {
+    state = 'ending';
+    save.ending = save.day;
+    autoSave();
+    KH.input.keys.clear();
+    KH.ending.play(save, () => { KH.input.keys.clear(); finishFlight(); });
+  }
+
   function finishFlight() {
     state = 'results';
     const res = flight.results();
@@ -241,6 +249,9 @@
     }
     save.money += res.total;
     save.totalCoins += flight.stats.coins;
+    // raketcombo's en dieren die je hielpen onthouden (voor de medailles Combokoning en Dierentuin)
+    if (flight.stats.combo && !save.combos[flight.stats.combo]) save.combos[flight.stats.combo] = save.day;
+    for (const k of KH.animalKinds(flight.stats)) if (!save.animals[k]) save.animals[k] = save.day;
     // Medailles: eenmalige prestaties, leveren maanmunten op voor de Zwarte Markt
     const newMedals = [];
     for (const m of KH.medals) {
@@ -273,7 +284,7 @@
   });
   document.getElementById('btn-menu').onclick = goMenu;
   window.addEventListener('keydown', (e) => {
-    if (state === 'intro') return; // de intro luistert zelf naar toetsen
+    if (state === 'intro' || state === 'ending') return; // de intro en het eindfilmpje luisteren zelf naar toetsen
     if (state === 'flight' && e.code === 'Escape') { e.preventDefault(); pause(); return; }
     if (state === 'paused') {
       // bij de vraag 'weet je het zeker?' sluit alleen Esc (= nee, verder vliegen); spatie/Enter doen niets per ongeluk
@@ -326,7 +337,7 @@
   let musicLevel = 0;
   function updateMusic() {
     const flying = state === 'flight' || state === 'paused';
-    let track = state === 'title' || state === 'intro' ? 'titel' : 'werkplaats';
+    let track = state === 'title' || state === 'intro' || state === 'ending' ? 'titel' : 'werkplaats';
     if (flying) { track = KH.song(save).track; if (!KH.music.TRACKS[track]) track = 'vlucht'; } // gekozen liedje (Zwarte Markt)
     else if (state === 'shop' && KH.ui.marketOpen) {
       track = 'markt';
@@ -365,7 +376,11 @@
         flight.step(C.physicsStep, KH.input);
         acc -= C.physicsStep;
       }
-      if (flight.phase === 'done') finishFlight();
+      if (flight.phase === 'done') {
+        // De eerste keer het IJspaleis gesloopt of op de maan geland: eerst het eindfilmpje, dan de uitslag
+        if (!save.ending && (flight.stats.moon || flight.stats.broken.includes('ijspaleis'))) playEnding();
+        else finishFlight();
+      }
     } else if (state !== 'paused') { // in de pauze staat alles stil
       flight.time += dt;
       prev = null;
@@ -381,14 +396,14 @@
       flight.angle = prev.angle + da * a;
     }
     // Zolang de Zwarte Markt het hele scherm bedekt, hoeft het spel eronder niet getekend te worden
-    const covered = state === 'intro' || (KH.ui.marketCovering && KH.ui.marketCovering());
+    const covered = state === 'intro' || state === 'ending' || (KH.ui.marketCovering && KH.ui.marketCovering());
     renderer.updateCamera(flight, dt);
     if (!covered) renderer.render(flight, save, state === 'flight' || state === 'paused');
     flight.x = real.x; flight.y = real.y; flight.angle = real.angle;
     if (state === 'shop') KH.ui.animate(now / 1000);
     document.body.classList.toggle('flying', state === 'flight'); // aanraakknoppen alleen tijdens het vliegen (js/touch.js)
     // taalknopje (js/lang.js) weg tijdens het filmpje en de vlucht: wisselen laadt opnieuw en zou die afbreken
-    document.body.classList.toggle('no-lang', state === 'intro' || state === 'flight' || state === 'paused');
+    document.body.classList.toggle('no-lang', state === 'intro' || state === 'ending' || state === 'flight' || state === 'paused');
     // raketknop alleen met een raket; ladingknop alleen met lading die je zelf loslaat, zolang er nog iets in zit
     document.body.classList.toggle('pad-rocket', flight.rocket.thrust > 0);
     document.body.classList.toggle('pad-payload', (flight.payload.kind === 'drop' || flight.payload.kind === 'trick') && flight.payloadLeft > 0);
@@ -398,8 +413,14 @@
   requestAnimationFrame(frame);
 
   // Handig om in de console mee te testen.
-  KH.debug = { get save() { return save; }, get flight() { return flight; }, get slot() { return slot; }, get state() { return state; }, renderer, launch, openPlan, goShop, openSlot, goMenu, playIntro };
+  KH.debug = { get save() { return save; }, get flight() { return flight; }, get slot() { return slot; }, get state() { return state; }, renderer, launch, playEnding, openPlan, goShop, openSlot, goMenu, playIntro };
   showTitle();
+  // index.html?einde=1: alleen het eindfilmpje bekijken (verandert niets aan een spel), daarna terug naar de titel
+  if (new URLSearchParams(location.search).get('einde') === '1') {
+    state = 'ending';
+    KH.ui.hideAll();
+    KH.ending.play(save, () => { KH.input.keys.clear(); showTitle(); });
+  }
   // Net van taal gewisseld vanuit de werkplaats (js/lang.js)? Dan hetzelfde spel meteen weer openen.
   const reopen = Number(sessionStorage.getItem('kh-reopen'));
   sessionStorage.removeItem('kh-reopen');

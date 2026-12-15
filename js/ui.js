@@ -1015,6 +1015,13 @@
           <span class="plan-note">${times ? KH.t('al {n}× gesloopt', { n: times }) : ''}</span>`);
         list.appendChild(li);
       }
+      // raket en vlieger die bij elkaar passen: een combo (js/extras.js)
+      let combo = $('plan-combo');
+      if (!combo) { combo = document.createElement('p'); combo.id = 'plan-combo'; combo.className = 'plan-combo hand'; list.parentNode.insertBefore(combo, list); }
+      const k = KH.comboFor(save);
+      combo.hidden = !k;
+      combo.innerHTML = k ? KH.t('✨ Combo: <b>{naam}</b>! {raket} en {vlieger} passen bij elkaar: {n}% extra duw en een eigen spoor.',
+        { naam: k.name, raket: KH.item('rocket', k.rocket).name, vlieger: KH.item('wings', k.wings).name, n: Math.round(KH.comboBoost * 100) }) : '';
     },
 
     // ---------- catalogus: één soort, vier items per opengeslagen boek ----------
