@@ -34,4 +34,4 @@ Testtip: open de console van je browser (F12) en typ `KH.geef(5000, 10)` voor 5.
 | `js/lang-en*.js` | De Engelse teksten: `lang-en.js` (HTML en spel), `lang-en-ui.js` (winkel, catalogus, markt), `lang-en-config.js` (spullen, mijlpalen, medailles) |
 | `js/save.js` | Opslaan en laden |
 
-Ideeën staan in [IDEEEN.md](IDEEEN.md), voortgang in [VOORTGANG.md](VOORTGANG.md).
+Ideeën staan in [IDEEEN.md](IDEEEN.md), voortgang in [VOORTGANG.md](VOORTGANG.md) en alle medailles (ook de geheime) in [MEDAILLES.md](MEDAILLES.md).

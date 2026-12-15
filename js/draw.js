@@ -182,6 +182,10 @@
       this.drawRamp(f);
       for (const ob of KH.obstacles) { this.drawObstacle(ob, f); this.drawCracks(ob, f); }
       this.drawAnimals(f);  // dieren onderweg (js/extras.js)
+      // Hoeveel groter Leeuwtje getekend wordt dan echt (uitgezoomd blijft hij goed te zien): daar groeit zijn
+      // vangbereik voor muntjes, ballonnen en vogels in flight.js mee, zodat raken klopt met wat je ziet.
+      f.lionMag = this.lionScale(f) / ((this.cam.s * C.lionMeters) / 56);
+      f.viewS = this.cam.s;
       this.drawPickups(f);
       this.drawParticles(f);
       this.drawSpeedLines(f);
@@ -1229,6 +1233,9 @@
     drawIceberg(x, gy, w, h, s, broken) {
       const ctx = this.ctx;
       const lw = Math.max(1.5, w * 0.01);
+      // het stuk onder water en de pinguïn blijven even groot als bij een ijsberg van 100 m hoog,
+      // anders steekt hij door de zeebodem en is de pinguïn een reus (in het vluchtplan is h klein, dan gewoon h)
+      const hs = Math.min(h, 100 * s);
       if (broken) {
         for (let k = 0; k < 7; k++) { // drijvende ijsschotsen
           const rx = x + (hash(k + 21) - 0.5) * w * 1.8, rw = w * (0.06 + hash(k + 3) * 0.08);
@@ -1236,21 +1243,21 @@
           ctx.beginPath(); ctx.moveTo(rx - rw, gy); ctx.lineTo(rx - rw * 0.6, gy - rw * 0.5); ctx.lineTo(rx + rw * 0.5, gy - rw * 0.6); ctx.lineTo(rx + rw, gy); ctx.closePath(); ctx.fill();
         }
         // de pinguïn is vrij! Hij staat op een schots en zwaait, zijn vlieger weer in de lucht
-        const px = x + w * 0.15, fw = h * 0.09;
+        const px = x + w * 0.15, fw = hs * 0.09;
         ctx.fillStyle = '#f4fbff';
         ctx.beginPath(); ctx.moveTo(px - fw, gy); ctx.lineTo(px - fw * 0.8, gy - fw * 0.25); ctx.lineTo(px + fw * 0.9, gy - fw * 0.3); ctx.lineTo(px + fw, gy); ctx.closePath(); ctx.fill();
-        this.drawPenguin(px, gy - fw * 0.28, h * 0.07, 'free');
+        this.drawPenguin(px, gy - fw * 0.28, hs * 0.07, 'free');
         return;
       }
       // onder water
       ctx.fillStyle = 'rgba(160,215,240,0.45)';
       ctx.beginPath();
       ctx.moveTo(x - w * 0.62, gy);
-      ctx.lineTo(x - w * 1.0, gy + h * 0.5); ctx.lineTo(x - w * 0.7, gy + h * 1.1); ctx.lineTo(x + w * 0.1, gy + h * 1.4);
-      ctx.lineTo(x + w * 0.95, gy + h * 0.9); ctx.lineTo(x + w * 0.66, gy);
+      ctx.lineTo(x - w * 1.0, gy + hs * 0.5); ctx.lineTo(x - w * 0.7, gy + hs * 1.1); ctx.lineTo(x + w * 0.1, gy + hs * 1.4);
+      ctx.lineTo(x + w * 0.95, gy + hs * 0.9); ctx.lineTo(x + w * 0.66, gy);
       ctx.closePath(); ctx.fill();
       // boven water: grillige punten
-      const pts = [[-0.62, 0], [-0.58, 0.32], [-0.46, 0.5], [-0.34, 0.56], [-0.24, 0.82], [-0.08, 0.9], [0.02, 1.0], [0.14, 0.86], [0.26, 0.88], [0.36, 0.62], [0.5, 0.55], [0.6, 0.3], [0.66, 0]];
+      const pts = KH.obstacles.find((o) => o.id === 'ijsberg').top; // ook de bovenrand om tegen te botsen (config.js)
       ctx.fillStyle = '#f4fbff'; ctx.strokeStyle = '#5a8fb0'; ctx.lineWidth = lw; ctx.lineJoin = 'round';
       ctx.beginPath(); pts.forEach(([u, v], i) => (i ? ctx.lineTo(x + u * w, gy - v * h) : ctx.moveTo(x + u * w, gy - v * h))); ctx.closePath(); ctx.fill(); ctx.stroke();
       // blauwe schaduwvlakken
@@ -1261,7 +1268,7 @@
       ctx.fillStyle = 'rgba(255,255,255,0.9)';
       ctx.beginPath(); ctx.ellipse(x - w * 0.2, gy - h * 0.55, w * 0.02, h * 0.08, 0.3, 0, Math.PI * 2); ctx.fill();
       // een pinguïn met een vlieger die er met zijn kop vooruit in vastzit (net als Leeuwtje soms)
-      this.drawPenguin(x - w * 0.485, gy - h * 0.42, h * 0.07, 'stuck');
+      this.drawPenguin(x - w * 0.485, gy - h * 0.42, hs * 0.07, 'stuck');
     }
 
     // Pinguïn met een ruitvlieger. (x, y) = 'stuck': het punt in de ijswand waar zijn kop in zit; 'free': waar

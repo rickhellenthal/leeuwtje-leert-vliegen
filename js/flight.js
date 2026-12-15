@@ -5,6 +5,7 @@
   const R = C.lionRadius; // middelpunt → buik
   const rand = (a, b) => a + Math.random() * (b - a);
   const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const sfx = (name, arg) => KH.sfx && KH.sfx.play(name, arg); // geluidseffecten (js/sfx.js)
   // Meldingen als je voor het eerst in een vlucht zo hoog komt (hoort bij de hoogtebanden in draw.js)
   const ALTITUDE_MSGS = [[2000, KH.t('Hoger dan de vliegtuigen!')], [2600, KH.t('Je bent in de ruimte!')]];
@@ -556,7 +557,7 @@
         for (const ob of KH.obstacles) {
           if (d.done || this.isBroken(ob)) continue;
           const front = ob.x - ob.width / 2, back = ob.x + ob.width / 2;
-          if (d.y < ob.height && ((prevX < front && d.x >= front) || (d.x >= front && d.x <= back))) {
+          if (d.y < KH.obstacleTop(ob, clamp(d.x, front, back)) && ((prevX < front && d.x >= front) || (d.x >= front && d.x <= back))) {
             d.done = true;
             this.stats.payloadHits++;
             const dmg = Math.round(p.dmg * (1 + this.bonus.kop));
@@ -699,14 +700,19 @@
       for (const ob of KH.obstacles) {
         if (this.isBroken(ob)) continue;
         const front = ob.x - ob.width / 2, back = ob.x + ob.width / 2;
-        let side = null;
-        if (prevX < front && this.x >= front && h < ob.height) side = 'left';
-        else if (prevX > back && this.x <= back && h < ob.height) side = 'right';
-        else if (prevH >= ob.height && h < ob.height && this.x >= front && this.x <= back) side = 'top';
+        const top = (x) => KH.obstacleTop(ob, clamp(x, front, back)); // de bovenrand: plat, of volgens ob.top
+        let side = null, wallX = null;
+        if (prevX < front && this.x >= front && h < top(front)) side = 'left';
+        else if (prevX > back && this.x <= back && h < top(back)) side = 'right';
+        else if (this.x >= front && this.x <= back && h < top(this.x) && prevH >= top(prevX)) {
+          // van boven erin, of (bij een bovenrand met torens) van opzij tegen een muur die hoger opsteekt
+          side = top(this.x) - h > Math.abs(this.y - prevY) + 1.5 ? (this.x >= prevX ? 'left' : 'right') : 'top';
+          if (side !== 'top') wallX = prevX;
+        }
         if (side) {
           // raakpunt (wereld): waar Leeuwtje het obstakel raakt
-          const hitX = side === 'left' ? front : side === 'right' ? back : this.x;
-          const hitY = side === 'top' ? ob.height : this.y;
+          const hitX = wallX != null ? wallX : side === 'left' ? front : side === 'right' ? back : this.x;
+          const hitY = side === 'top' ? top(this.x) : this.y;
           let dmg = Math.round(KH.impactDamage(this.speed) * (1 + this.bonus.kop));
           // springlading: er gaat er één af en dat geeft een flinke extra klap (eerst de gewone lading, daarna die
           // uit de Knalriem). Is het obstakel dan nog niet stuk (je zou blijven hangen), dan gaan de andere er ook
@@ -738,9 +744,12 @@
             sfx('gesloopt');
           } else {
             // niet stuk: Leeuwtje knalt erin en blijft er met zijn kop in vastzitten
-            if (side === 'top') this.y = ob.height + R; else this.x = hitX;
+            if (side === 'top') this.y = hitY + R; else this.x = hitX;
             this.vx = 0; this.vy = 0; this.pitchRate = 0;
             this.stuck = { id: ob.id, time: this.time, side };
+            // bovenrand volgens de tekening: we weten al waar de zichtbare rand zit (anders zoekt draw.js hem op)
+            if (ob.top && side === 'top') this.stuck.dx = ob.height - hitY;
+            else if (wallX != null) this.stuck.dx = side === 'left' ? wallX - front : back - wallX;
             this.crashed = true;
             this.messages.push({ text: KH.t('Boem! {de} {naam} heeft schade', { de: KH.lidwoord(ob), naam: ob.name }), life: 4, big: true });
             sfx('botsing');
@@ -776,10 +785,15 @@
       if (this.pickups.length > 400) this.pickups = this.pickups.filter((p) => p.x > this.x - 200);
     }
 
+    // Vangbereik = Leeuwtjes deel (groeit mee als hij groter getekend wordt dan echt, zie lionMag in draw.js)
+    // + hoe groot het muntje/de ballon/de zwerm op het scherm staat (die hebben uitgezoomd een minimale maat in pixels).
     collectPickups() {
+      const mag = Math.max(1, this.lionMag || 1), s = this.viewS || C.basePxPerMeter;
+      const reach = { coin: [1.5, Math.max(4 / s, 1.1)], balloon: [2.0, Math.max(7 / s, 1.8)], birds: [2.6, Math.max(5 / s, 1.2)] };
       for (const p of this.pickups) {
         if (p.taken) continue;
-        const r = (p.type === 'coin' ? 2.6 : 3.8) * (1 + this.bonus.magneet);
+        const [lion, own] = reach[p.type];
+        const r = (lion * mag + own) * (1 + this.bonus.magneet);
         if (Math.abs(p.x - this.x) > r + 1 || Math.abs(p.y - this.y) > r + 1) continue;
         if (Math.hypot(p.x - this.x, p.y - this.y) > r) continue;
         p.taken = true;
@@ -936,6 +950,7 @@
         { label: KH.t('Muntjes'), value: s.coins, unit: '', key: 'coins', amount: s.coins * C.coinValue * (this.hasCharm('coins4') ? 4 : this.hasCharm('coins') ? 2 : 1) },
       ];
       if (s.payloadCoins > 0) lines.push({ label: KH.t('Afgeworpen lading'), amount: s.payloadCoins });
+      if (s.apeCoins > 0) lines.push({ label: KH.t('Ruilhandel met de aap'), amount: s.apeCoins });
       if (s.stuntCoins > 0) lines.push({ label: KH.t('Stunts ({n}×)', { n: s.stunts }), amount: s.stuntCoins });
       for (const id of s.broken) {
         const ob = KH.obstacles.find((o) => o.id === id);

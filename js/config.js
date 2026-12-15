@@ -3,7 +3,7 @@ window.KH = window.KH || {};
 
 // Versienummer, rechtsonder op het titelscherm en in de werkplaats. Ophogen bij elke update en in CHANGELOG.md zetten:
 // 2.3.0 → 2.4.0 bij nieuwe dingen, 2.3.0 → 2.3.1 bij alleen reparaties.
-KH.version = '2.4.0';
+KH.version = '2.5.0';
 
 KH.config = {
   gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
@@ -457,9 +457,38 @@ KH.obstacles = [
   { id: 'vuurtoren', name: 'Vuurtoren', x: 5500, height: 160, width: 26, hp: 8000, bonus: 4000 },
   // voorbij de vuurtoren, op zee: alleen met de beste spullen (en schade die over de dagen blijft staan)
   { id: 'piratenschip', name: 'Piratenschip', het: true, x: 7500, height: 75, width: 46, hp: 12000, bonus: 6000 },
-  { id: 'ijsberg', name: 'IJsberg', x: 9000, height: 100, width: 80, hp: 18000, bonus: 9000 },
-  { id: 'ijspaleis', name: 'IJspaleis', het: true, x: 11500, height: 110, width: 80, hp: 26000, bonus: 13000 },
+  // IJsberg en IJspaleis zijn torenhoog (eerst 100 en 110 m): je vloog er te makkelijk overheen
+  { id: 'ijsberg', name: 'IJsberg', x: 9000, height: 300, width: 150, hp: 18000, bonus: 9000 },
+  { id: 'ijspaleis', name: 'IJspaleis', het: true, x: 11500, height: 400, width: 260, hp: 26000, bonus: 13000 },
 ];
+// Bovenrand die de tekening volgt (zonder: een platte rechthoek van ob.height). top = [[u, v], …]: u = plek t.o.v.
+// het midden in breedtes (−0,5 = voorkant), v = hoogte in delen van ob.height. Zo bots je niet tegen lege lucht
+// boven een lage muur of een schuine ijshelling, en kun je tussen de torens van het IJspaleis door.
+{
+  const berg = KH.obstacles.find((o) => o.id === 'ijsberg');
+  // dezelfde punten als de tekening (drawIceberg in draw.js)
+  berg.top = [[-0.62, 0], [-0.58, 0.32], [-0.46, 0.5], [-0.34, 0.56], [-0.24, 0.82], [-0.08, 0.9], [0.02, 1.0], [0.14, 0.86], [0.26, 0.88], [0.36, 0.62], [0.5, 0.55], [0.6, 0.3], [0.66, 0]];
+  // het IJspaleis (drawIcePalace): muur met kantelen, links een torentje met spits, in het midden de hoge toren
+  // met spits, rechts een torentje met kantelen. De spitsen zijn zo hoog als een deel van de breedte, vandaar r.
+  const pal = KH.obstacles.find((o) => o.id === 'ijspaleis'), r = pal.width / pal.height, b = 0.04;
+  const wall = b + 0.32 + 0.048 * r, e = 0.0001;
+  pal.top = [[-0.544, b + 0.6], [-0.42, b + 0.6 + 0.26 * r], [-0.296, b + 0.6], [-0.296 + e, wall], [-0.149, wall], [-0.149 + e, b + 0.74],
+    [0, Math.min(1, b + 0.74 + 0.312 * r)], [0.149 - e, b + 0.74], [0.149, wall], [0.32 - e, wall], [0.32, b + 0.52 + 0.036 * r], [0.52, b + 0.52 + 0.036 * r]];
+}
+// hoe hoog obstakel ob is op plek x (m)
+KH.obstacleTop = (ob, x) => {
+  const p = ob.top;
+  if (!p) return ob.height;
+  const u = (x - ob.x) / ob.width;
+  if (u <= p[0][0]) return p[0][1] * ob.height;
+  for (let i = 1; i < p.length; i++) {
+    if (u <= p[i][0]) {
+      const [u0, v0] = p[i - 1], [u1, v1] = p[i];
+      return (v0 + ((u - u0) / (u1 - u0)) * (v1 - v0)) * ob.height;
+    }
+  }
+  return p[p.length - 1][1] * ob.height;
+};
 // ---------- Extraatjes (js/extras.js) ----------
 // Dieren onderweg: in welk gebied (zone-key), kans per stuk van 120 m, en wat ze doen.
 KH.animals = {
@@ -468,6 +497,10 @@ KH.animals = {
   flamingo: { zones: ['oase'], chance: 0.3, text: 'Flamingo\'s!' },
   dolfijn: { zones: ['zee'], chance: 0.35, text: 'Dolfijnenduwtje!' },
   walvis: { zones: ['zee', 'ijs'], chance: 0.22, text: 'Walvisfontein!' },
+  neushoorn: { zones: ['savanne'], chance: 0.15, text: 'Neushoornduw!' },
+  aap: { zones: ['savanne', 'oase'], chance: 0.15, text: 'Apenslinger!' },
+  pinguin: { zones: ['ijs'], chance: 0.3, text: 'Pinguïnglijbaan!' },
+  zeehond: { zones: ['ijs'], chance: 0.3, text: 'Zeehondenkopje!' },
 };
 // welke soorten dieren je in deze vlucht hielpen
 KH.animalKinds = (stats) => Object.keys(stats.animals || {});
@@ -491,7 +524,7 @@ KH.combos = [
 ];
 KH.comboFor = (save) => KH.combos.find((k) => save.equipped.rocket === k.rocket && save.equipped.wings === k.wings) || null;
 // Stunts: munten per stunt (een salto in een reeks levert per keer meer op)
-KH.stunts = { salto: 40, rakelings: 100, grasmaaier: 75, ondersteboven: 60 };
+KH.stunts = { salto: 40, rakelings: 100, grasmaaier: 75, ondersteboven: 60, scheervlucht: 120, walvisdouche: 150, maansalto: 300 };
 
 // Wijzer naar het volgende obstakel en zijn levensbalk verschijnen pas binnen zoveel meter.
 KH.obstacleNear = 400;
@@ -621,12 +654,13 @@ KH.medals = [
   { id: 'mol', tier: 'goud', secret: true, icon: '🕳️', name: 'Mol', desc: 'Graaf jezelf in: boost over de grond tot je vastzit in je eigen zandhoop.', check: (c) => c.stats.dug },
   // ---- extraatjes (js/extras.js) ----
   { id: 'schatkist', tier: 'goud', secret: true, icon: '🗝️', name: 'Schatzoeker', desc: 'Vind het geheime grotje in de Leeuwenrots: vlieg laag terug, tegen de voet van de rots.', check: (c) => c.stats.cave },
-  { id: 'dier1', chain: 'dier', tier: 'brons', icon: '🦒', name: 'Dierenvriend', desc: 'Laat je helpen door een dier: een giraf, olifant, flamingo, dolfijn of walvis.', check: (c) => KH.animalKinds(c.stats).length >= 1 },
+  { id: 'dier1', chain: 'dier', tier: 'brons', icon: '🦒', name: 'Dierenvriend', desc: 'Laat je helpen door een dier: een giraf, neushoorn, aap, olifant, flamingo, dolfijn, walvis, pinguïn of zeehond.', check: (c) => KH.animalKinds(c.stats).length >= 1 },
   { id: 'dier2', chain: 'dier', tier: 'zilver', icon: '🐘', name: 'Safari', desc: 'Laat je in één vlucht door 3 verschillende dieren helpen.', check: (c) => KH.animalKinds(c.stats).length >= 3 },
-  { id: 'dier3', chain: 'dier', tier: 'goud', icon: '🐋', name: 'Dierentuin', desc: 'Laat je door alle 5 dieren helpen (mag in verschillende vluchten).', check: (c) => Object.keys(KH.animals).every((k) => (c.save.animals || {})[k] || KH.animalKinds(c.stats).includes(k)) },
+  { id: 'dier3', chain: 'dier', tier: 'goud', icon: '🐋', name: 'Dierentuin', desc: `Laat je door alle ${Object.keys(KH.animals).length} dieren helpen (mag in verschillende vluchten).`, check: (c) => Object.keys(KH.animals).every((k) => (c.save.animals || {})[k] || KH.animalKinds(c.stats).includes(k)) },
   { id: 'salto1', chain: 'stunt', tier: 'brons', icon: '🤸', name: 'Salto!', desc: 'Maak een salto in de lucht: draai helemaal rond.', check: (c) => (c.stats.maxSaltos || 0) >= 1 },
-  { id: 'stunt5', chain: 'stunt', tier: 'zilver', icon: '🎪', name: 'Stuntleeuw', desc: 'Doe 5 stunts in één vlucht (salto\'s, rakelings, grasmaaien, ondersteboven).', check: (c) => (c.stats.stunts || 0) >= 5 },
+  { id: 'stunt5', chain: 'stunt', tier: 'zilver', icon: '🎪', name: 'Stuntleeuw', desc: 'Doe 5 stunts in één vlucht (salto\'s, rakelings, grasmaaien, ondersteboven, scheervlucht …).', check: (c) => (c.stats.stunts || 0) >= 5 },
   { id: 'salto3', chain: 'stunt', tier: 'goud', icon: '🌀', name: 'Driedubbele salto', desc: 'Maak drie salto\'s vlak achter elkaar.', check: (c) => (c.stats.maxSaltos || 0) >= 3 },
+  { id: 'maansalto', tier: 'goud', secret: true, icon: '🌙', name: 'Maanacrobaat', desc: 'Maak een salto vlak onder de maan.', check: (c) => !!c.stats.moonSalto },
   { id: 'combo1', chain: 'combo', tier: 'brons', icon: '✨', name: 'Combomaker', desc: 'Vlieg met een raket en een vlieger die bij elkaar passen (een combo).', check: (c) => !!c.stats.combo },
   { id: 'combo2', chain: 'combo', tier: 'goud', icon: '🌈', name: 'Combokoning', desc: 'Vlieg met alle combo\'s (mag in verschillende vluchten).', check: (c) => KH.combos.every((k) => (c.save.combos || {})[k.id] || c.stats.combo === k.id) },
   { id: 'einde', tier: 'goud', secret: true, icon: '🎬', name: 'Leeuwen kunnen vliegen!', desc: 'Sloop het IJspaleis en laat de grote leeuwen zien dat leeuwen wél kunnen vliegen.', check: (c) => !!c.save.ending },

@@ -1,8 +1,9 @@
 // Extraatjes in de wereld (gegevens in config.js):
 //  - een geheim grotje met een schatkistje onder de rand van de schans (vlieg laag terug tegen de rots)
-//  - dieren onderweg die je een zetje geven (KH.animals)
+//  - dieren onderweg die je een zetje geven (KH.animals); de aap pikt ook stiekem een stuk lading (en betaalt ervoor)
 //  - raketcombo's: een raket en een vlieger die bij elkaar passen, met een eigen spoor (KH.combos)
-//  - stunts: salto's, rakelings over een obstakel, grasmaaien en ondersteboven vliegen (KH.stunts)
+//  - stunts: salto's, rakelings over een obstakel, grasmaaien, ondersteboven vliegen, scheervlucht over zee,
+//    walvisdouche ondersteboven en een salto vlak onder de maan (KH.stunts)
 // Vult Flight (flight.js) en Renderer (draw.js) aan; KH.drawBigLion gebruikt ook het eindfilmpje (ending.js).
 (function () {
   const C = KH.config;
@@ -117,7 +118,7 @@
 
   // elke natuurkundestap, vanuit trackStats (flight.js)
   F.stepExtras = function (dt) {
-    if (!this.ex) this.ex = { seenAt: {}, spin: 0, lastAngle: this.angle, chain: 0, lastSalto: -9, skim: {}, lowT: 0, mowed: false, upT: 0, upside: false };
+    if (!this.ex) this.ex = { seenAt: {}, spin: 0, lastAngle: this.angle, chain: 0, lastSalto: -9, skim: {}, lowT: 0, mowed: false, upT: 0, upside: false, seaT: 0, skimmed: false };
     this.stepCave();
     this.stepAnimals();
     this.stepStunts(dt);
@@ -181,14 +182,47 @@
       } else if (a.kind === 'olifant' || a.kind === 'walvis') {
         const sp = spout(a);
         hit = Math.abs(this.x - sp.x) < 2.4 * reach && this.y - R < sp.top && this.y > -R;
-        if (hit) { this.vy = Math.max(this.vy, 0) + 22; sfx('spuit'); this.spawnSparkle(this.x, this.y - R, '#bfe8fb', 18); }
+        if (hit) {
+          const upside = Math.abs(wrapAngle(this.angle)) > 2.3; // op je kop door de straal: een douche!
+          this.vy = Math.max(this.vy, 0) + 22; sfx('spuit'); this.spawnSparkle(this.x, this.y - R, '#bfe8fb', 18);
+          if (upside && a.kind === 'walvis') this.stunt(KH.t('Walvisdouche ondersteboven!'), KH.stunts.walvisdouche);
+        }
       } else if (a.kind === 'flamingo') {
-        hit = Math.hypot(this.x - a.x, this.y - a.y) < 5 * reach;
+        hit = Math.hypot(this.x - a.x, this.y - a.y) < (3.7 * Math.max(1, this.lionMag || 1) + 1.3) * reach; // groeit mee met Leeuwtje (draw.js)
         if (hit) {
           const sp = this.speed || 1;
           this.vx += (this.vx / sp) * 10; this.vy += (this.vy / sp) * 10 + 6;
           sfx('vogels'); this.spawnSparkle(a.x, a.y, '#ff8fb5', 14);
         }
+      } else if (a.kind === 'neushoorn') {
+        // hij stormt op je af en zet je met zijn hoorn een flink eind vooruit
+        hit = Math.abs(this.x - (a.x + 2)) < 3.4 * reach && this.y - R < 3.2 && this.y > -R;
+        if (hit) { this.vx += this.vx >= 0 ? 14 : -14; this.vy = Math.max(this.vy, 0) + 10; sfx('stuiter', 0.7); this.spawnDust(14); }
+      } else if (a.kind === 'aap') {
+        // de aap zwaait je omhoog aan zijn arm; heb je lading om te laten vallen, dan pikt hij er stiekem één (en betaalt)
+        hit = Math.abs(this.x - a.x) < 3.2 * reach && this.y - R < 5 && this.y > -R;
+        if (hit) {
+          this.vy = Math.max(this.vy, 0) + 14; this.vx += this.vx >= 0 ? 4 : -4;
+          sfx('boing');
+          const p = this.payload;
+          if (p.kind === 'drop' && this.payloadLeft > 0) {
+            this.payloadLeft--;
+            if (this.payloadLeft === 0) this.looseNet = { x: this.x, y: this.y - 0.9, vx: this.vx * 0.85, vy: Math.min(this.vy, 0) - 0.5, angle: this.angle, spin: rand(-4, 4), life: 6 };
+            const coins = Math.round(10 + (p.pay || 0) * 30);
+            this.stats.apeCoins = (this.stats.apeCoins || 0) + coins;
+            a.stole = true;
+            this.messages.push({ text: KH.t('De aap pikt stiekem wat lading… en betaalt! +{n}', { n: coins }), life: 2.6 });
+            sfx('munt');
+          }
+        }
+      } else if (a.kind === 'pinguin') {
+        // buik op het ijs en zoeeef: hij neemt je mee op zijn glijbaan, plat vooruit
+        hit = Math.abs(this.x - a.x) < 3.2 * reach && this.y - R < 3 && this.y > -R;
+        if (hit) { this.vx += this.vx >= 0 ? 16 : -16; this.vy = Math.max(this.vy, 0) + 5; sfx('dolfijn'); this.spawnSparkle(this.x, 0.4, '#e4f6ff', 16); }
+      } else if (a.kind === 'zeehond') {
+        // kopt je als een bal recht omhoog
+        hit = Math.abs(this.x - (a.x + 1.4)) < 2.8 * reach && this.y - R < 4.2 && this.y > -R;
+        if (hit) { this.vy = Math.max(this.vy, 0) + 24; this.vx += this.vx >= 0 ? 2 : -2; sfx('boing'); this.spawnSparkle(a.x + 1.4, 2.6, '#ffffff', 12); }
       } else if (a.kind === 'dolfijn') {
         hit = Math.abs(this.x - a.x) < 5 * reach && this.y < 5 && this.y > -6;
         if (hit) { this.vx += this.vx >= 0 ? 9 : -9; this.vy = Math.max(this.vy, 0) + 16; sfx('dolfijn'); this.spawnSparkle(this.x, 0.4, '#d8f1fb', 16); }
@@ -223,9 +257,12 @@
         ex.chain = this.time - ex.lastSalto < 5.5 ? ex.chain + 1 : 1; // een salto duurt ± 4 s
         ex.lastSalto = this.time;
         s.maxSaltos = Math.max(s.maxSaltos, ex.chain);
+        // vlak onder de maan (de maan is zo groot dat je er niet omheen kunt: dan maar een rondje eronder)
+        const nearMoon = this.moonX != null && KH.moonBottom(this.moonX, this.x) - (this.y + R) < 400;
         const text = ex.chain === 1 ? (dir > 0 ? KH.t('Salto achterover!') : KH.t('Salto voorover!'))
           : ex.chain === 2 ? KH.t('Dubbele salto!') : ex.chain === 3 ? KH.t('DRIEDUBBELE SALTO!') : KH.t('SALTOKONING ×{n}!', { n: ex.chain });
-        this.stunt(text, KH.stunts.salto * ex.chain);
+        if (nearMoon && !s.moonSalto) { s.moonSalto = true; this.stunt(KH.t('Rondje onder de maan!'), KH.stunts.maansalto); }
+        else this.stunt(text, KH.stunts.salto * ex.chain);
       }
     } else ex.spin = 0;
     ex.lastAngle = this.angle;
@@ -233,7 +270,8 @@
     for (const ob of KH.obstacles) {
       if (this.isBroken(ob)) continue;
       const front = ob.x - ob.width / 2, back = ob.x + ob.width / 2;
-      if (this.x >= front && this.x <= back && h > ob.height && h - ob.height < 4) ex.skim[ob.id] = ex.skim[ob.id] || 1;
+      const top = this.x >= front && this.x <= back ? KH.obstacleTop(ob, this.x) : 0;
+      if (top && h > top && h - top < 4) ex.skim[ob.id] = ex.skim[ob.id] || 1;
       if (ex.skim[ob.id] === 1 && this.x > back && !this.stuck) {
         ex.skim[ob.id] = 2;
         this.stunt(KH.t('Rakelings!'), KH.stunts.rakelings);
@@ -244,6 +282,12 @@
     if (!ex.mowed && ex.lowT >= 1) {
       ex.mowed = true;
       this.stunt(KH.zoneAt(this.x).sea ? KH.t('Golfscheerder!') : KH.t('Grasmaaier!'), KH.stunts.grasmaaier);
+    }
+    // scheervlucht: 4 tellen lang vlak boven zee scheren (hooguit 3 m), zonder het water te raken
+    if (free && KH.zoneAt(this.x).sea && h > 0.05 && h < 3) ex.seaT += dt; else ex.seaT = 0;
+    if (!ex.skimmed && ex.seaT >= 4) {
+      ex.skimmed = true;
+      this.stunt(KH.t('Scheervlucht!'), KH.stunts.scheervlucht);
     }
     // ondersteboven: twee tellen op je kop vliegen
     if (free && h > 6 && Math.abs(wrapAngle(this.angle)) > 2.5) ex.upT += dt; else ex.upT = 0;
@@ -341,6 +385,10 @@
       else if (a.kind === 'olifant') this.drawElephant(a, f.time);
       else if (a.kind === 'walvis') this.drawWhale(a, f.time);
       else if (a.kind === 'dolfijn') this.drawDolphin(a, f.time);
+      else if (a.kind === 'neushoorn') this.drawRhino(a, f.time, age);
+      else if (a.kind === 'aap') this.drawMonkey(a, f.time, age);
+      else if (a.kind === 'pinguin') this.drawPenguin(a, f.time, age);
+      else if (a.kind === 'zeehond') this.drawSeal(a, f.time, age);
       ctx.restore();
     }
   };
@@ -438,6 +486,92 @@
     poly(ctx, [[-0.2, 0.4], [0.2, 0.95], [0.45, 0.4]], '#5f8cb4'); // rugvin
     poly(ctx, [[1.4, 0.1], [2.0, -0.05], [1.4, -0.2]], '#6f9cc4'); // snuitje
     ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(1.05, 0.12, 0.07, 0, TAU); ctx.fill();
+    ctx.restore();
+  };
+
+  // neushoorn: grijs en stevig, kop omlaag met de hoorn vooruit; na de duw tilt hij zijn kop even op
+  D.drawRhino = function (a, t, age) {
+    const ctx = this.ctx, grey = '#8f8a84', dark = '#726d67';
+    const trot = Math.sin(t * 5 + a.seed) * 0.12;
+    const toss = age >= 0 && age < 0.6 ? Math.sin((age / 0.6) * Math.PI) * 0.5 : 0;
+    for (const [x, d] of [[-1.3, 1], [-0.6, -1], [0.8, -1], [1.4, 1]]) poly(ctx, [[x - 0.3 + trot * d, 0], [x + 0.3 + trot * d, 0], [x + 0.3, 1.3], [x - 0.3, 1.3]], d > 0 ? grey : dark);
+    ctx.beginPath(); ctx.moveTo(-2.1, 1.9); ctx.quadraticCurveTo(-2.5, 1.5, -2.35, 1.1); ctx.stroke(); // staartje
+    ell(ctx, 0, 1.9, 2.2, 1.1, 0, grey);
+    ctx.save(); ctx.translate(1.9, 2.0); ctx.rotate(toss);
+    poly(ctx, [[-0.3, 0.6], [1.5, 0.1], [1.6, -0.6], [-0.2, -0.6]], grey); // kop
+    poly(ctx, [[1.15, 0.0], [1.9, 1.0], [1.45, -0.05]], '#efe6d2'); // grote hoorn
+    poly(ctx, [[0.6, 0.25], [0.85, 0.75], [0.85, 0.2]], '#efe6d2'); // kleine hoorn
+    poly(ctx, [[-0.05, 0.55], [0.15, 1.0], [0.3, 0.5]], grey); // oor
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(0.55, 0.05, 0.07, 0, TAU); ctx.fill();
+    ctx.restore();
+  };
+
+  // aapje op een boomstronk, met zijn lange arm omhoog; heeft hij lading gepikt, dan houdt hij die blij omhoog
+  D.drawMonkey = function (a, t, age) {
+    const ctx = this.ctx, brown = '#8a5a34', face = '#e7c49a';
+    poly(ctx, [[-0.7, 0], [0.7, 0], [0.6, 1.1], [-0.6, 1.1]], '#7a4a22'); // stronk
+    ell(ctx, 0, 1.1, 0.6, 0.15, 0, '#c9a06a');
+    const swing = age >= 0 && age < 0.8 ? Math.sin((age / 0.8) * Math.PI) * 0.9 : Math.sin(t * 2 + a.seed) * 0.25;
+    ctx.beginPath(); ctx.moveTo(-0.4, 1.5); ctx.bezierCurveTo(-1.3, 1.4, -1.4, 2.4, -0.9, 2.6); ctx.lineWidth = 0.14; ctx.stroke(); // staart
+    ctx.lineWidth = this.inkW / this.cam.s;
+    ell(ctx, 0, 1.75, 0.5, 0.6, 0, brown);
+    // arm omhoog (zwaait)
+    ctx.save(); ctx.translate(0.3, 2.1); ctx.rotate(-0.3 + swing);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0.2, 1.4); ctx.strokeStyle = INK; ctx.lineWidth = 0.3; ctx.stroke(); ctx.strokeStyle = brown; ctx.lineWidth = 0.18; ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = this.inkW / this.cam.s;
+    if (a.stole) ell(ctx, 0.25, 1.6, 0.32, 0.32, 0, '#f5c03b'); // de buit
+    ctx.restore();
+    ell(ctx, 0.1, 2.6, 0.45, 0.42, 0, brown);
+    ell(ctx, -0.35, 2.7, 0.16, 0.16, 0, face); ell(ctx, 0.55, 2.7, 0.16, 0.16, 0, face); // oren
+    ell(ctx, 0.2, 2.5, 0.28, 0.24, 0, face);
+    ctx.fillStyle = INK;
+    for (const x of [0.05, 0.35]) { ctx.beginPath(); ctx.arc(x, 2.62, 0.05, 0, TAU); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(0.2, 2.42, 0.1, Math.PI * 1.1, Math.PI * 1.9, true); ctx.stroke(); // lachje
+  };
+
+  // een ijsschotsje op het water (voor de pinguïn en de zeehond)
+  D.drawFloe = function (w, t, seed) {
+    const bob = Math.sin(t * 1.3 + seed) * 0.06;
+    poly(this.ctx, [[-w, -0.3 + bob], [-w * 0.9, 0.25 + bob], [w * 0.85, 0.3 + bob], [w, -0.3 + bob]], '#eef9ff');
+    return bob;
+  };
+
+  // pinguïn die op zijn buik over zijn schotsje glijdt, heen en weer
+  D.drawPenguin = function (a, t, age) {
+    const ctx = this.ctx;
+    const bob = this.drawFloe(2.4, t, a.seed);
+    const slide = Math.sin(t * 1.6 + a.seed) * 1.2;
+    const flap = Math.sin(t * 12) * 0.25;
+    ctx.save(); ctx.translate(slide, 0.65 + bob);
+    if (age >= 0 && age < 1) ctx.rotate(Math.sin((age / 1) * Math.PI) * 0.4); // wipt even op van blijdschap
+    ell(ctx, 0, 0, 1.0, 0.38, 0, '#22262c'); // rug
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(0.1, -0.12, 0.8, 0.2, 0, 0, TAU); ctx.fill(); // buik
+    poly(ctx, [[-0.1, 0.1], [-0.6, 0.45 + flap], [-0.3, 0.05]], '#22262c'); // vleugeltje
+    poly(ctx, [[-0.95, 0], [-1.35, 0.25], [-1.35, -0.2]], '#f5a623'); // pootjes
+    ell(ctx, 1.05, 0.12, 0.36, 0.32, 0, '#22262c'); // kop
+    poly(ctx, [[1.35, 0.1], [1.7, 0.02], [1.35, -0.05]], '#f5a623'); // snavel
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(1.15, 0.2, 0.09, 0, TAU); ctx.fill();
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(1.17, 0.2, 0.045, 0, TAU); ctx.fill();
+    ctx.restore();
+  };
+
+  // zeehond op een schots met een bal op zijn neus; na het kopje vliegt de bal even omhoog
+  D.drawSeal = function (a, t, age) {
+    const ctx = this.ctx;
+    const bob = this.drawFloe(2.2, t, a.seed);
+    ctx.save(); ctx.translate(0, 0.3 + bob);
+    poly(ctx, [[-1.8, 0.05], [-2.3, 0.4], [-2.2, -0.05]], '#6c7a86'); // staartvinnen
+    ctx.beginPath(); ctx.moveTo(-1.9, 0.0); ctx.quadraticCurveTo(-0.4, 0.1, 0.6, 0.6); ctx.quadraticCurveTo(1.3, 1.4, 1.2, 2.0);
+    ctx.lineTo(1.75, 2.0); ctx.quadraticCurveTo(1.7, 0.8, 0.8, 0.0); ctx.closePath();
+    ctx.fillStyle = '#7f8d99'; ctx.fill(); ctx.stroke();
+    ell(ctx, 1.45, 2.15, 0.42, 0.36, 0, '#7f8d99'); // kop
+    ell(ctx, 1.85, 2.05, 0.2, 0.14, 0, '#9aa8b3'); // snuit
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(1.5, 2.3, 0.06, 0, TAU); ctx.fill();
+    poly(ctx, [[0.5, 0.35], [0.9, 0.0], [0.3, 0.05]], '#6c7a86'); // voorflipper
+    const up = age >= 0 && age < 1.4 ? Math.sin((age / 1.4) * Math.PI) * 4 : 0;
+    const bx = 1.9, by = 2.75 + up + Math.abs(Math.sin(t * 3 + a.seed)) * 0.12;
+    ell(ctx, bx, by, 0.32, 0.32, 0, '#e0482f');
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(bx, by, 0.32, 0.1, t * 2, 0, TAU); ctx.fill();
     ctx.restore();
   };
 
