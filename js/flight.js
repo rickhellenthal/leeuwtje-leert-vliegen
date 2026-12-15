@@ -9,6 +9,36 @@
   // Meldingen als je voor het eerst in een vlucht zo hoog komt (hoort bij de hoogtebanden in draw.js)
   const ALTITUDE_MSGS = [[2000, KH.t('Hoger dan de vliegtuigen!')], [2600, KH.t('Je bent in de ruimte!')]];
 
+  // Spoor per raket (look.type), passend bij hoe hij eruitziet (gear-ink.js).
+  // n = deeltjes per keer, speed = [min, max] m/s naar achteren, spread = spreiding in radialen,
+  // life = levensduur in s, size = [min, max], g = zwaartekracht (negatief = stijgt op),
+  // ring = bubbeltje (randje), square = snippertje, grow = wordt groter terwijl hij vervaagt.
+  const fire = { speed: [10, 14], spread: 0.3, life: 0.45, size: [0.25, 0.5], g: -2, colors: ['#ffb02e', '#ff5a1f'] };
+  const EXHAUST = {
+    fire,
+    coconut: fire,
+    bamboo: fire,
+    turbofan: { ...fire, speed: [14, 18], spread: 0.15, colors: ['#ffb02e', '#ff5a1f', '#fff1c0'] },
+    firework: { ...fire, n: 2, spread: 0.45, colors: ['#ffb02e', '#ff5a1f', '#fff3a0', '#ffffff'] },
+    boiler: { ...fire, n: 2, colors: ['#ffb02e', '#ff5a1f', 'rgba(235,235,235,0.85)'] },
+    bottle: { speed: [6, 10], spread: 0.45, life: 0.9, size: [0.15, 0.4], g: -3, ring: true, colors: ['rgba(230,200,255,0.9)', 'rgba(255,255,255,0.9)', 'rgba(200,240,255,0.9)'] },
+    kettle: { speed: [5, 8], spread: 0.3, life: 0.9, size: [0.3, 0.5], g: -3, grow: 1.6, colors: ['rgba(255,255,255,0.85)', 'rgba(235,240,245,0.8)'] },
+    comet: { speed: [8, 13], spread: 0.25, life: 0.8, size: [0.15, 0.35], g: 0, colors: ['#9fd8f0', '#e4f6ff', '#5ab0d8', '#ffffff'] },
+    balloon: { speed: [6, 9], spread: 0.4, life: 0.5, size: [0.2, 0.35], g: 0, grow: 1.2, colors: ['rgba(255,255,255,0.7)'] },
+    extinguisher: { n: 2, speed: [7, 11], spread: 0.35, life: 0.9, size: [0.35, 0.6], g: 2, grow: 1.4, colors: ['#ffffff', 'rgba(245,250,255,0.95)', '#e8eef2'] },
+    volcano: { n: 2, speed: [9, 13], spread: 0.4, life: 0.8, size: [0.25, 0.5], g: 8, colors: ['#ff7a1a', '#e0482f', '#ffd23f', '#3a2a22'] },
+    afterburner: { n: 2, speed: [16, 22], spread: 0.12, life: 0.4, size: [0.25, 0.5], g: 0, colors: ['#fff6d0', '#ffb02e', 'rgba(130,140,255,0.85)'] },
+    crackers: { n: 2, speed: [6, 11], spread: 0.7, life: 0.9, size: [0.2, 0.35], g: 6, square: true, colors: ['#d7362b', '#3f9a4a', '#3a7ad9', '#8a5ac8', '#f5c03b'] },
+    peas: { n: 2, speed: [8, 12], spread: 0.5, life: 0.7, size: [0.2, 0.4], g: 6, colors: ['#a5d65a', '#7cb342', '#fff2a8'] },
+    popcorn: { n: 2, speed: [6, 11], spread: 0.7, life: 1, size: [0.25, 0.45], g: 9, colors: ['#fff3c4', '#fff3c4', '#f5c03b'] },
+    boxer: { speed: [6, 10], spread: 0.6, life: 0.5, size: [0.2, 0.4], g: 0, colors: ['#fff2a8', '#ffffff'] },
+    cannon: { n: 2, speed: [6, 12], spread: 0.35, life: 0.9, size: [0.3, 0.6], g: -1.5, grow: 1, colors: ['#6a6560', '#8e8a83', '#ffb02e', '#ff5a1f'] },
+    plasma: { n: 2, speed: [12, 18], spread: 0.5, life: 0.35, size: [0.12, 0.28], g: 0, colors: ['#aef0ff', '#ffffff', '#5ac8ff'] },
+    omegaHold: { speed: [16, 20], spread: 0.1, life: 0.4, size: [0.2, 0.4], g: 0, colors: ['#38f2ff', '#aefaff', '#ffffff'] },
+    omegaOne: { n: 2, speed: [12, 18], spread: 0.35, life: 0.5, size: [0.2, 0.4], g: 0, colors: ['#ffd23f', '#fff6c0', '#ffffff'] },
+    omegaShots: { n: 2, speed: [12, 18], spread: 0.35, life: 0.45, size: [0.2, 0.4], g: 0, colors: ['#38f2ff', '#ff3ad8', '#ffffff'] },
+  };
+
   // Schans als één grote savanneberg: het HOOGTE-deel gaat loodrecht langs de wand naar beneden,
   // dan een korte scherpe bocht, dan het LENGTE-deel als kom die aan het eind omhoog krult
   // tot een scherpe rand. H = schanshoogte, L = schanslengte (uit de meters).
@@ -796,17 +826,25 @@
       }
       this.particles = this.particles.filter((p) => p.life > 0);
     }
+    // Spoor achter de raket: elk soort raket spuit iets anders uit (zie EXHAUST)
     spawnFlame() {
+      const ex = EXHAUST[this.looks.rocket && this.looks.rocket.type] || EXHAUST.fire;
       const back = this.angle + Math.PI;
       // achterkant van de raket op Leeuwtjes rug
       const ox = Math.cos(this.angle) * -1.6 + Math.cos(this.angle + Math.PI / 2) * 0.8;
       const oy = Math.sin(this.angle) * -1.6 + Math.sin(this.angle + Math.PI / 2) * 0.8;
-      this.particles.push({
-        x: this.x + ox, y: this.y + oy,
-        vx: this.vx * 0.5 + Math.cos(back + rand(-0.3, 0.3)) * 12,
-        vy: this.vy * 0.5 + Math.sin(back + rand(-0.3, 0.3)) * 12,
-        life: rand(0.2, 0.45), maxLife: 0.45, size: rand(0.25, 0.5), color: Math.random() < 0.5 ? '#ffb02e' : '#ff5a1f', g: -2,
-      });
+      const n = ex.n || 1;
+      for (let i = 0; i < n; i++) {
+        const a = back + rand(-ex.spread, ex.spread), v = rand(ex.speed[0], ex.speed[1]);
+        this.particles.push({
+          x: this.x + ox, y: this.y + oy,
+          vx: this.vx * 0.5 + Math.cos(a) * v,
+          vy: this.vy * 0.5 + Math.sin(a) * v,
+          life: rand(ex.life * 0.45, ex.life), maxLife: ex.life, size: rand(ex.size[0], ex.size[1]),
+          color: ex.colors[Math.floor(Math.random() * ex.colors.length)], g: ex.g,
+          ring: ex.ring, square: ex.square, grow: ex.grow,
+        });
+      }
     }
     spawnSplat(d, n) {
       const col = { coconut: ['#7a4e2a', '#f4efe2'], melon: ['#e0482f', '#3f8a3a'], peanut: ['#d8b071', '#a07a40'],

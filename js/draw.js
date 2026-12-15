@@ -1491,9 +1491,15 @@
       for (const p of f.particles) {
         ctx.globalAlpha = clamp(p.life / (p.maxLife || 1), 0, 1);
         ctx.fillStyle = p.color;
-        const r = Math.max(1.5, p.size * s);
+        const age = p.grow ? 1 - clamp(p.life / (p.maxLife || 1), 0, 1) : 0;
+        const r = Math.max(1.5, p.size * (1 + age * (p.grow || 0)) * s);
         const x = this.sx(p.x), y = this.sy(p.y);
-        if (p.square) ctx.fillRect(x - r / 2, y - r / 2, r, r);
+        if (p.ring) { // bubbeltje: doorzichtig met een randje en een glimpje
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.globalAlpha *= 0.35; ctx.fill(); ctx.globalAlpha /= 0.35;
+          ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(1, r * 0.25); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.25, 0, Math.PI * 2); ctx.fill();
+        } else if (p.square) ctx.fillRect(x - r / 2, y - r / 2, r, r);
         else { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
       }
       ctx.globalAlpha = 1;
