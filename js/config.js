@@ -3,7 +3,7 @@ window.KH = window.KH || {};
 
 // Versienummer, rechtsonder op het titelscherm en in de werkplaats. Ophogen bij elke update en in CHANGELOG.md zetten:
 // 2.3.0 → 2.4.0 bij nieuwe dingen, 2.3.0 → 2.3.1 bij alleen reparaties.
-KH.version = '2.9.0';
+KH.version = '2.9.1';
 
 KH.config = {
   gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
@@ -51,10 +51,10 @@ KH.config = {
   // Sterren: hangen hoog in de lucht (tussen minH en maxH boven de grond), in groepjes op je pad.
   // Daarmee koop je outfits en sporen in de kledingkast (js/wardrobe.js). Puur voor de looks.
   // group = sterren per groepje, every = seconden tussen groepjes, lead = zoveel seconden vóór je uit,
-  // spread = hoeveel meter ernaast (moet je een beetje sturen), big = kans op een grote ster (bigValue waard)
+  // spread = [min, max] hoe ver boven of onder je pad (deel van de beeldhoogte; nooit er recht op, je moet sturen), big = kans op een grote ster (bigValue waard)
   // sterren: een groepje per stuk afgelegde weg (gap: zoveel keer de breedte van het beeld, zodat er altijd ongeveer
   // evenveel in beeld zijn, minstens minGap m), net buiten beeld in je vliegrichting. Onder minSpeed m/s niet.
-  stars: { minH: 300, maxH: 2500, group: [3, 5], gap: [0.45, 0.8], minGap: 50, minSpeed: 10, spread: 0.18, big: 0.15, bigValue: 5 },
+  stars: { minH: 300, maxH: 2500, group: [3, 5], gap: [0.45, 0.8], minGap: 50, minSpeed: 10, spread: [0.12, 0.3], big: 0.15, bigValue: 5 },
   overDrag: 1.5,         // boven de topsnelheid (in het rood): weerstand groeit hard mee met (v/top)² − 1
   rampBase: 12,          // hoogte van de bovenkant van het schansblok (m)
   rampStartFlat: 3,      // Leeuwtje begint zoveel meter voor de rand van de vlakke bovenkant

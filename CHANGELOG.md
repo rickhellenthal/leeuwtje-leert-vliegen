@@ -3,6 +3,10 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.9.1 — 2026-12-16
+- Stars are a bit harder to catch: they no longer show up right on your path, but a bit above or below it.
+  Flying straight on isn't enough, you have to steer
+
 ## 2.9.0 — 2026-12-15
 - **New:** stars! High in the sky, between 300 and 2500 m, little groups of stars show up on your path.
   Catch them (a big golden star is worth 5)

@@ -799,7 +799,7 @@
     // ---- sterren: hoog in de lucht (C.stars.minH … maxH) ----
     // Per stuk afgelegde weg een groepje (hoe verder je kunt kijken, hoe verder uit elkaar: zo staan er ongeveer evenveel
     // in beeld, hard of zacht). Ze komen altijd net buiten beeld in je vliegrichting, op je pad (met wat zwaartekracht),
-    // een beetje ernaast: een beetje sturen en je hebt ze. Zie je ze nooit uit het niets verschijnen.
+    // boven of onder je pad: je moet sturen om ze te vangen. Zie je ze nooit uit het niets verschijnen.
     generateStars() {
       const S = C.stars;
       const last = this.starLast;
@@ -823,7 +823,8 @@
       if (!Number.isFinite(tEdge)) return;
       const n = S.group[0] + Math.floor(Math.random() * (S.group[1] - S.group[0] + 1));
       const step = 5 + sp * 0.08; // afstand tussen de sterren van één groepje, op een rijtje in je vliegrichting
-      const side = rand(-S.spread, S.spread) * vh; // een stukje naast je pad (dwars op de vliegrichting)
+      // boven of onder je pad (dwars op de vliegrichting), nooit er recht op: rechtdoor vliegen is niet genoeg, je moet sturen
+      const side = (Math.random() < 0.5 ? -1 : 1) * rand(S.spread[0], S.spread[1]) * vh;
       const inView = (x, y) => x > v.x0 - 4 && x < v.x1 + 4 && y > v.y0 - 4 && y < v.y1 + 4;
       const place = (D) => {
         const T = D / sp, sag = 0.25 * C.gravity * T * T; // je pad zakt een beetje door
