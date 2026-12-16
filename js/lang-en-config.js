@@ -410,6 +410,7 @@ KH.en.config = {
       vampiercape: { name: 'Vampire cape', desc: 'Black outside, blood red inside. Mwahaha!' },
       koningsmantel: { name: 'Royal robe', desc: 'Purple velvet with a white fur edge.' },
       sterrencape: { name: 'Star cape', desc: 'A cape full of stars, made from the stars themselves.' },
+      medaillesjaal: { name: 'Medal scarf', desc: 'Striped in bronze, silver, gold and platinum, with a shiny medal on the knot. Only for those who have every single medal!' },
     },
     suits: {
       geenpak: { name: 'Just Leeuwtje', desc: 'Your own fur. Always fits.' },

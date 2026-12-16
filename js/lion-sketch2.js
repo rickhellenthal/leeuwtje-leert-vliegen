@@ -211,6 +211,7 @@
       }
     }
 
+    if (neck && neck.medals && !suit) drawScarfMedal(ctx, S, { hx, hy, hr, lw, t });
     P.drawWings(ctx, o.wings, t, false);
     // hoedje uit de kledingkast, als laatste: anders verdwijnt het achter een vlieger die voor de kop hangt
     // (niet onder de ruimtehelm of in het ruimtepak)
@@ -240,14 +241,15 @@
   function drawScarf(ctx, S, it, g) {
     const nx = g.hx - g.hr * 0.6, ny = g.hy + g.hr * 0.55;
     const L = g.bodyL * 2.3 + 16;
-    const color = (k, n) => (it.rainbow ? `hsl(${Math.round((k / n) * 300)},85%,58%)` : it.stripes && k % 2 ? it.stripes : it.scarf);
+    const color = (k, n) => (it.rainbow ? `hsl(${Math.round((k / n) * 300)},85%,58%)` : it.medals ? it.medals[Math.floor(k / 2) % it.medals.length]
+      : it.stripes && k % 2 ? it.stripes : it.scarf);
     for (const [len, ph, dy, w0, rise] of [[L * 0.75, 1.4, 3, 6, 6], [L, 0, -1, 7.5, 12]]) { // achterste (kortere) sliert eerst
       const r = ribbon(nx + 2, ny + dy, len, w0, w0 * 0.8, rise, ph, (u, ph2) => g.wave(u, ph2) * 1.25);
       shape(ctx, S, r.poly, it.scarf);
-      if (it.stripes || it.rainbow) {
+      if (it.stripes || it.rainbow || it.medals) {
         const n = r.top.length - 1;
         for (let k = 0; k < n; k++) {
-          if (!it.rainbow && !(k % 2)) continue;
+          if (!it.rainbow && !(k % 2)) continue; // (medaillesjaal: blauw met om en om brons, zilver, goud, platina)
           fillPoly(ctx, [r.top[k], r.top[k + 1], r.bot[k + 1], r.bot[k]], color(k, n));
         }
         shape(ctx, S, r.poly, null, { lw: g.lw * 0.9 });
@@ -258,6 +260,18 @@
     }
     // knoop
     shape(ctx, S, ellipsePts(nx + 3, ny + 1, 4, 3.4, 0, 10), it.rainbow ? '#f5c03b' : it.scarf, { lw: g.lw * 0.8 });
+  }
+
+  // Medaillesjaal: een gouden medaille aan twee lintjes onder de kin, die zachtjes mee slingert.
+  // Na de kop getekend, anders verdwijnt hij achter de manen.
+  function drawScarfMedal(ctx, S, g) {
+    const sw = Math.sin(g.t * 6) * 1.2, tx = g.hx - g.hr * 0.15, ty = g.hy + g.hr * 0.78;
+    const mx = tx + 1 + sw, my = ty + 9;
+    line(ctx, S, [[tx - 3, ty], [mx - 1.5, my - 4]], g.lw * 0.7);
+    line(ctx, S, [[tx + 3, ty], [mx + 1.5, my - 4]], g.lw * 0.7);
+    shape(ctx, S, ellipsePts(mx, my, 4.8, 4.8, 0, 14), '#f5c03b', { lw: g.lw * 0.8 });
+    STAR(ctx, mx, my, 2.7, '#fff4b8');
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(mx - 2, my - 2, 0.9, 0, Math.PI * 2); ctx.fill();
   }
 
   // Cape: aan de schouders vast, waait in een brede golvende baan achter Leeuwtje aan

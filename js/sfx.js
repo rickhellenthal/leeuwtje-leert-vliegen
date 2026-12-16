@@ -150,6 +150,7 @@
     fanfare() { jingle([67, 72, 76, 79, 0, 76, 79], 0.11, 0.08, 'square', 0.12); jingle([55, 60, 64, 67, 0, 64, 67], 0.11, 0.05, 'triangle', 0.12); },
     medaille() { jingle([76, 79, 84, 88], 0.09, 0.07, 'triangle', 0.15); jingle([96, 100, 103], 0.06, 0.035, 'sine', 0.3, 0.4); },
     // ---- extraatjes (js/extras.js en js/ending.js) ----
+    hihi() { for (let i = 0; i < 4; i++) tone('square', 700 + i * 40, 980 + i * 40, 0.07, 0.04, i * 0.11); }, // gniffelende hyena (eindfilmpje)
     huh() { tone('sawtooth', 180, 360, 0.28, 0.05); tone('triangle', 260, 620, 0.32, 0.12, 0.04); }, // grote leeuw schrikt: "huh?!"
     schat() { jingle([72, 76, 79, 84], 0.08, 0.06, 'triangle', 0.15); jingle([88, 91, 96, 100, 103], 0.07, 0.05, 'sine', 0.35, 0.3); nz('highpass', 7000, 7000, 0.8, 0.05, 1, 0.3, 0.2); },
     stunt() { jingle([79, 83, 86, 91], 0.055, 0.06, 'square', 0.08); },

@@ -3,7 +3,7 @@ window.KH = window.KH || {};
 
 // Versienummer, rechtsonder op het titelscherm en in de werkplaats. Ophogen bij elke update en in CHANGELOG.md zetten:
 // 2.3.0 → 2.4.0 bij nieuwe dingen, 2.3.0 → 2.3.1 bij alleen reparaties.
-KH.version = '2.11.1';
+KH.version = '2.12.0';
 
 KH.config = {
   gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
@@ -803,7 +803,8 @@ KH.bonusShop = [
   { id: 'extrageluk', kind: 'unlock', shelf: 'top', icon: '🍀', name: 'Geluksvakje', cost: [350],
     desc: 'Een geheim vakje in je rugzak: naast je gewone lading neem je voortaan ook altijd een gelukspakje mee.',
     owned: 'Kies je extra gelukspakje op het briefje onder je werkplaats.' },
-  { id: 'bouwtekening', kind: 'unlock', shelf: 'top', icon: '📜', name: 'Bouwtekeningen', cost: [1000],
+  // needs: 'ijspaleis' = pas te koop als je het IJspaleis hebt gesloopt (in het eindfilmpje pikt de hyena ze daar; KH.marketUnlocked)
+  { id: 'bouwtekening', kind: 'unlock', shelf: 'top', icon: '📜', name: 'Bouwtekeningen', cost: [1000], needs: 'ijspaleis',
     desc: 'Opgerolde tekeningen van een ingenieur die het allemaal nét iets groter durfde: een reuzenschans en een monstertank. Daarmee kun je schanslengte, schanshoogte en brandstof nog 6 stappen verder kopen.',
     owned: 'In je werkplaats kun je schans en brandstof nu 6 stappen verder kopen.' },
   { id: 'extraknal', kind: 'unlock', shelf: 'top', icon: '💣', name: 'Knalriem', cost: [300],
@@ -875,6 +876,8 @@ KH.wardrobe = {
     { id: 'vampiercape', name: 'Vampiercape', cost: 130, desc: 'Zwart van buiten, bloedrood van binnen. Muhaha!', cape: '#1d1820', lining: '#b01c2c', collar: true },
     { id: 'koningsmantel', name: 'Koningsmantel', cost: 200, desc: 'Paars fluweel met een witte bontrand.', cape: '#6a2a9a', lining: '#4a1a70', ermine: true },
     { id: 'sterrencape', name: 'Sterrencape', cost: 300, desc: 'Een cape vol sterren, van de sterren zelf gemaakt.', cape: '#22306a', lining: '#4a5ab0', dots: '#ffe27a' },
+    // Vrij te spelen (zie trails): pas te koop als je álle medailles hebt, ook de platina en de geheime.
+    { id: 'medaillesjaal', name: 'Medaillesjaal', cost: 750, unlock: { allMedals: true }, desc: 'Gestreept in brons, zilver, goud en platina, met een glimmende medaille aan de knoop. Alleen voor wie álle medailles heeft!', scarf: '#2747a0', medals: ['#cd7f32', '#c9ced6', '#f5c03b', '#bfe8f2'] },
   ],
   suits: [
     { id: 'geenpak', name: 'Gewoon Leeuwtje', cost: 0, desc: 'Je eigen vacht. Die past altijd.' },

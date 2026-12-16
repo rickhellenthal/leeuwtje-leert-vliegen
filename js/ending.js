@@ -1,6 +1,8 @@
 // Eindfilmpje: speelt één keer per spel, de eerste keer dat je het IJspaleis sloopt (op de maan is er een eigen filmpje: moonfilm.js).
 // Leeuwtje vliegt terug naar de Leeuwenrots. De grote leeuwen staan beneden met hun verrekijkers te kijken,
 // schrikken zich een hoedje en juichen dan voor hem: leeuwen kunnen wél vliegen!
+// Daarna nog een stukje bij de puinhoop van het IJspaleis: de hyena van de Zwarte Markt pikt er de bouwtekeningen
+// (vanaf nu te koop op de Zwarte Markt, zie KH.bonusShop en KH.marketUnlocked).
 // Klik / spatie / Enter: naar de volgende zin. Esc slaat het over.
 (function () {
   const D = KH.intro.decor;
@@ -12,13 +14,19 @@
   const FLY = [0.6, 4.0];   // Leeuwtje vliegt in een boog naar de rand van de rots
   const SHOCK = 2.3;        // de grote leeuwen zien hem en schrikken
   const CHEER = 4.6;        // … en gaan juichen (met confetti)
+  // tweede stuk: de puinhoop van het IJspaleis (S2 = begin; de tijden in HY tellen vanaf S2)
+  const S2 = 13.2;
+  const HY = { peek: 2.2, grab: 4.6, duck: 7.2, run: 7.8 };
   const LINES = [
     [2.4, 'De grote leeuwen laten bijna hun verrekijkers vallen…'],
     [5.0, '"Leeuwen kunnen wél vliegen!"'],
     [8.8, 'Leeuwtje is de eerste vliegende leeuw van de hele savanne!'],
-    [12.8, 'Einde! …of vlieg gewoon lekker verder.'],
+    [S2 + 0.2, 'Maar intussen, bij de puinhoop van het IJspaleis…'],
+    [S2 + HY.grab + 0.2, '"Hehehe… bouwtekeningen van een reuzenschans en een monstertank! Die zijn wat waard."'],
+    [S2 + 8.4, 'Hé! Waar gaat die hyena met die tekeningen naartoe?'],
+    [S2 + 12.4, 'Einde! …of vlieg gewoon lekker verder.'],
   ];
-  const END = 17;
+  const END = S2 + 17;
 
   // de grote leeuwen beneden op de vlakte, naar de rots gekeerd
   const BIG = [
@@ -117,6 +125,133 @@
     if (t < 0.8) { ctx.fillStyle = `rgba(0,0,0,${1 - ease(t / 0.8)})`; ctx.fillRect(0, 0, W, H); }
   }
 
+  // ---------- tweede stuk: de hyena pikt de bouwtekeningen uit de puinhoop van het IJspaleis ----------
+  // De hyena is dezelfde als op de Zwarte Markt (het plaatje uit index.html). Hij komt achter een stuk muur
+  // omhoog, kijkt of niemand hem ziet, pakt de opgerolde tekeningen in zijn bek en sluipt weg.
+  let hyenaImg = null;
+  function hyenaPic() {
+    if (hyenaImg) return hyenaImg;
+    const svg = document.querySelector('#market .mk-hyena');
+    hyenaImg = new Image();
+    if (svg) {
+      const src = svg.outerHTML.replace('<svg', svg.outerHTML.includes('xmlns=') ? '<svg' : '<svg xmlns="http://www.w3.org/2000/svg"');
+      hyenaImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
+    }
+    return hyenaImg;
+  }
+  let palaceR = null; // tekent het kapotte IJspaleis (draw.js)
+  const WALL = { x0: 520, x1: 790, top: 486, base: 619 }; // het stuk muur waar de hyena achter zit
+  const HYW = 200, HYH = 250, HYX = 655; // plaatje van de hyena: breedte, hoogte, midden
+  const easeIO = (u) => ease(Math.max(0, Math.min(1, u)));
+
+  // opgerolde bouwtekening: blauw papier met witte lijntjes en een rood touwtje
+  function blueprintRoll(ctx, x, y, rot, glow) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    if (glow > 0) { // glinstering: kijk, hier ligt iets!
+      ctx.fillStyle = `rgba(255,250,200,${glow})`;
+      for (const [sx, sy, r] of [[-30, -22, 9], [34, -16, 6]]) {
+        ctx.beginPath(); ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r * 0.25, sy); ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r * 0.25, sy); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(sx - r, sy); ctx.lineTo(sx, sy + r * 0.25); ctx.lineTo(sx + r, sy); ctx.lineTo(sx, sy - r * 0.25); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.lineWidth = 3; ctx.strokeStyle = '#14223e';
+    ctx.fillStyle = '#2f62b8'; ctx.beginPath(); ctx.roundRect(-46, -11, 92, 22, 4); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.5;
+    for (const lx of [-30, -14, 10, 26]) { ctx.beginPath(); ctx.moveTo(lx, -8); ctx.lineTo(lx + 4, 8); ctx.stroke(); }
+    ctx.fillStyle = '#e8eef8'; ctx.strokeStyle = '#14223e'; ctx.lineWidth = 2.5;
+    for (const ex of [-46, 46]) { ctx.beginPath(); ctx.ellipse(ex, 0, 5, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    ctx.strokeStyle = '#c8302a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-4, -11); ctx.lineTo(-4, 11); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawScene2(ctx, W, H, t) {
+    const k = t - S2;
+    const s = Math.max(W / VW, H / VH) * 1.2; // iets ingezoomd op de muur, en hoger in beeld (onderaan komt het tekstbriefje)
+    ctx.save();
+    ctx.translate(W / 2, H * 0.42); ctx.scale(s, s); ctx.translate(-760, -500);
+    // avondlucht met sterretjes
+    const sky = ctx.createLinearGradient(0, 0, 0, 600);
+    sky.addColorStop(0, '#1b2150'); sky.addColorStop(0.7, '#5a5a9a'); sky.addColorStop(1, '#b58fb8');
+    ctx.fillStyle = sky; ctx.fillRect(-200, -200, VW + 400, 800);
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = `rgba(255,255,240,${0.4 + 0.5 * Math.abs(Math.sin(t * 1.5 + i))})`;
+      ctx.fillRect(hash(i + 50) * VW, hash(i + 90) * 380, 2.5, 2.5);
+    }
+    // zee
+    ctx.fillStyle = '#1f3b5c'; ctx.fillRect(-200, 600, VW + 400, 500);
+    ctx.strokeStyle = 'rgba(160,200,240,0.25)'; ctx.lineWidth = 3;
+    for (let i = 0; i < 12; i++) { const y = 625 + i * 24, x = ((hash(i + 3) * VW + t * 20 * (i % 2 ? 1 : -1)) % (VW + 200)) - 100; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 80, y); ctx.stroke(); }
+    // de ijsschots met de brokken van het paleis
+    if (!palaceR && KH.Renderer) palaceR = Object.create(KH.Renderer.prototype);
+    if (palaceR) { palaceR.ctx = ctx; palaceR.drawIcePalace(800, 640, 700, 520, 1, true); }
+    // rechts nog een stomp van een toren
+    ctx.lineJoin = 'round'; ctx.strokeStyle = '#5a8fb0'; ctx.lineWidth = 5;
+    ctx.fillStyle = '#dff1fa';
+    ctx.beginPath(); ctx.moveTo(900, 619); ctx.lineTo(900, 450); ctx.lineTo(930, 470); ctx.lineTo(955, 430); ctx.lineTo(985, 462); ctx.lineTo(1010, 445); ctx.lineTo(1010, 619); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#a9d8ef'; ctx.fillRect(968, 466, 30, 150);
+
+    // de hyena: omhoog, rondkijken, pakken, weer weg
+    const up = easeIO((k - HY.peek) / 0.8) - easeIO((k - HY.duck) / 0.5);
+    const hyTop = 560 - up * 235;
+    const look = k > HY.peek + 0.8 && k < HY.grab ? Math.sin((k - HY.peek - 0.8) * 3.2) : 0; // links, rechts kijken
+    const held = k >= HY.grab;
+    const grabU = easeIO((k - HY.grab) / 0.35);
+    const mouth = [HYX + look * 14, hyTop + HYH * 0.54];
+    ctx.save();
+    ctx.beginPath(); ctx.rect(WALL.x0 - 40, -200, WALL.x1 - WALL.x0 + 80, WALL.base + 200 - 20); ctx.clip(); // onder de muur blijft hij verstopt
+    const img = hyenaPic();
+    if (up > 0.01 && img.complete && img.naturalWidth) {
+      ctx.save(); ctx.translate(HYX + look * 14, hyTop + HYH); ctx.rotate(look * 0.06);
+      ctx.drawImage(img, -HYW / 2, -HYH, HYW, HYH);
+      ctx.restore();
+    }
+    if (held && up > 0.01) blueprintRoll(ctx, lerp(735, mouth[0], grabU), lerp(474, mouth[1], grabU), lerp(0.05, -0.08, grabU), 0);
+    ctx.restore();
+    // het stuk muur, ervóór
+    ctx.fillStyle = '#dff1fa'; ctx.strokeStyle = '#5a8fb0'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(WALL.x0, WALL.base); ctx.lineTo(WALL.x0, WALL.top + 22); ctx.lineTo(560, WALL.top); ctx.lineTo(610, WALL.top + 14);
+    ctx.lineTo(670, WALL.top - 6); ctx.lineTo(730, WALL.top + 10); ctx.lineTo(WALL.x1, WALL.top + 2); ctx.lineTo(WALL.x1, WALL.base); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(90,143,176,0.35)'; ctx.lineWidth = 2.5;
+    for (let r = 1; r < 4; r++) { const y = WALL.base - r * 30; ctx.beginPath(); ctx.moveTo(WALL.x0, y); ctx.lineTo(WALL.x1, y); ctx.stroke(); }
+    // de tekeningen liggen eerst bovenop de muur en glinsteren
+    if (!held) blueprintRoll(ctx, 735, 474, 0.05, 0.5 + 0.5 * Math.sin(t * 5));
+    // wegsluipen: sneeuwwolkjes die naar rechts gaan, en een gniffel
+    if (k > HY.run) {
+      const r = k - HY.run;
+      for (let i = 0; i < 7; i++) {
+        const age = r - i * 0.22;
+        if (age < 0 || age > 1.4) continue;
+        const px = WALL.x1 + 20 + i * 90, py = 612 - age * 20;
+        ctx.fillStyle = `rgba(255,255,255,${0.8 * (1 - age / 1.4)})`;
+        ctx.beginPath(); ctx.arc(px, py, 14 + age * 18, 0, Math.PI * 2); ctx.fill();
+      }
+      if (r < 3) {
+        ctx.font = 'bold 40px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.lineWidth = 6; ctx.strokeStyle = '#1b2150'; ctx.fillStyle = '#f5c03b';
+        const tx = WALL.x1 + 60 + r * 220, ty = 540 - Math.abs(Math.sin(r * 9)) * 14;
+        ctx.globalAlpha = Math.min(1, (3 - r) * 2);
+        ctx.strokeText(KH.t('hihihi!'), tx, ty); ctx.fillText(KH.t('hihihi!'), tx, ty);
+        ctx.globalAlpha = 1;
+      }
+    }
+    // dwarrelende sneeuw
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = 0; i < 70; i++) {
+      const y = ((t * (30 + hash(i + 11) * 40) + hash(i + 4) * 900) % 920) - 10;
+      const x = hash(i) * VW + Math.sin(t + i) * 15;
+      ctx.beginPath(); ctx.arc(x, y, 2 + hash(i + 2) * 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    if (k < 0.6) { ctx.fillStyle = `rgba(0,0,0,${1 - ease(k / 0.6)})`; ctx.fillRect(0, 0, W, H); }
+  }
+
+  // het hele eindfilmpje: eerst de Leeuwenrots, dan (na een overgang naar zwart) de puinhoop van het IJspaleis
+  function drawEnding(ctx, W, H, t, looks) {
+    if (t >= S2) { drawScene2(ctx, W, H, t); return; }
+    drawScene(ctx, W, H, t, looks);
+    if (t > S2 - 0.5) { ctx.fillStyle = `rgba(0,0,0,${ease((t - S2 + 0.5) / 0.5)})`; ctx.fillRect(0, 0, W, H); }
+  }
+
   // ---------- afspelen (ook gebruikt door het maanfilmpje, moonfilm.js) ----------
   // film = { lines: [[t, tekst]], end, draw(ctx, W, H, t, looks), cues: [[t, fn]] }
   let run = null;
@@ -202,7 +337,7 @@
   }
 
   const sfx = (name) => () => KH.sfx && KH.sfx.play(name);
-  const ENDING = { lines: LINES, end: END, draw: drawScene, cues: [[SHOCK, sfx('huh')], [CHEER, sfx('juich')]] };
+  const ENDING = { lines: LINES, end: END, draw: drawEnding, cues: [[SHOCK, sfx('huh')], [CHEER, sfx('juich')], [S2 + HY.grab, sfx('hihi')], [S2 + HY.run, sfx('hihi')]] };
   KH.playFilm = playFilm;
   KH.ending = { play: (save, onDone) => playFilm(ENDING, save, onDone), get playing() { return !!run && !run.done; } };
 })();

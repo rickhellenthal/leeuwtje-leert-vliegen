@@ -206,5 +206,10 @@ Object.assign(KH.en.strings, {
   'Mooi zo. Klaar om te schitteren!': 'Lovely. Ready to shine!',
   'Perfect. Ik zou zelf zo de lucht in gaan.': 'Perfect. I\'d fly off in it myself.',
   'Dat heb je al aan, schat. Het staat je prachtig.': 'You\'re already wearing that, darling. It looks gorgeous on you.',
+  '🌙 Nieuw op de Zwarte Markt: {naam}! De hyena heeft ze uit het IJspaleis gepikt.': '🌙 New at the Black Market: {naam}! The hyena nicked them from the Ice palace.',
+  'Uitverkocht': 'Out of stock',
+  'Uitverkocht, vriend. Maar ik hoorde dat er in het IJspaleis iets moois ligt… Als iemand dat paleis nou eens sloopt. Hehehe.':
+    'Out of stock, friend. But I heard there\'s something nice lying around in the Ice palace… If only someone would smash that palace. Hehehe.',
+  'VRIJGESPEELD · WOLKENBOETIEK': 'UNLOCKED · CLOUD BOUTIQUE',
   '🔓 Nieuwe cosmetica vrijgespeeld: {naam}! Het hangt nu te koop in de Wolkenboetiek.': '🔓 New cosmetic unlocked: {naam}! It\'s now for sale in the Cloud Boutique.',
 });

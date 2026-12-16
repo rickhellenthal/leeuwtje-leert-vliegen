@@ -404,7 +404,7 @@
         const face = document.createElement('span'); face.className = 'medal-face'; face.textContent = m.icon;
         const txt = document.createElement('span');
         const kind = document.createElement('small');
-        kind.textContent = KH.t('MEDAILLE · {soort}', { soort: KH.medalTiers[m.tier].label.toUpperCase() });
+        kind.textContent = m.kind || KH.t('MEDAILLE · {soort}', { soort: KH.medalTiers[m.tier].label.toUpperCase() });
         const name = document.createElement('b'); name.textContent = m.name;
         txt.append(kind, name);
         el.append(face, txt);
@@ -777,6 +777,9 @@
     openMarket() {
       popState.market = true;
       $('hint-paper').classList.remove('show');
+      // net vrijgekomen spullen glinsteren deze keer (zolang de markt open is)
+      this._marketNew = new Set(currentSave.marketNew || []);
+      if (this._marketNew.size) handlers.marketSeen();
       this.renderMarket();
       throwIn('market');
       hyenaSay(null); // bij binnenkomst zegt hij iets
@@ -828,22 +831,37 @@
       };
       idle();
       // twee grote planken in de kast, en een smal plankje linksboven (shelf: 'top') voor de nieuwste spullen
+      // b.needs: nog niet vrijgekomen = op die plek staat een bordje 'uitverkocht' (er valt dus nog iets vrij te spelen)
       const inCabinet = KH.bonusShop.filter((b) => b.shelf !== 'top');
       // (onder de twee planken met spullen komt nog een plankje met vliegliedjes, zie onderaan)
       const perShelf = Math.ceil(inCabinet.length / 2);
       const topShelf = $('mk-topshelf');
       topShelf.innerHTML = '';
       let shelf = null;
+      const space = (grow) => { const sp = document.createElement('span'); sp.className = 'mk-space'; sp.style.setProperty('--grow', grow); return sp; };
       [...inCabinet, ...KH.bonusShop.filter((b) => b.shelf === 'top')].forEach((b, i) => {
         if (b.shelf === 'top') shelf = topShelf;
         else if (i % perShelf === 0) { shelf = document.createElement('div'); shelf.className = 'mk-shelf'; grid.appendChild(shelf); }
+        if (!KH.marketUnlocked(save, b)) {
+          const sign = document.createElement('div');
+          sign.className = 'mk-thing mk-soldout';
+          sign.innerHTML = `<span class="mk-soldout-sign">${KH.t('Uitverkocht')}</span>`;
+          const tell = () => hyenaSay(KH.t('Uitverkocht, vriend. Maar ik hoorde dat er in het IJspaleis iets moois ligt… Als iemand dat paleis nou eens sloopt. Hehehe.'), 0);
+          const hide = () => { hyenaQuiet(); hyenaWait(); };
+          if (!document.body.classList.contains('touch')) { sign.onmouseenter = tell; sign.onmouseleave = hide; }
+          sign.onclick = tell;
+          shelf.appendChild(space(look[b.id] ? look[b.id][2] : 1));
+          shelf.appendChild(sign);
+          if (after[b.id] != null) shelf.appendChild(space(after[b.id]));
+          return;
+        }
         const lvl = KH.bonusLevel(save, b.id), max = b.cost.length;
         const unlock = b.kind === 'unlock';
         const cost = b.cost[lvl];
         const [size, tilt, gap] = look[b.id] || [1, 0, 1];
         const el = document.createElement('div');
         el.className = 'mk-thing' + (lvl > 0 ? ' owned' : '') + (lvl >= max ? ' sold' : '') + (lvl > 0 && lvl < max ? ' can-up' : '')
-          + (this._justBought === b.id ? ' just-bought' : '');
+          + (this._justBought === b.id ? ' just-bought' : '') + (this._marketNew && this._marketNew.has(b.id) && lvl === 0 ? ' is-new' : '');
         el.style.setProperty('--size', size);
         el.style.setProperty('--tilt', `${tilt}deg`);
         // elk niveau maakt het spul een stukje groter; aanwijzen laat zien hoe groot het na de volgende stap wordt
@@ -917,7 +935,6 @@
           part('.pb-cancel').onclick = (e) => { e.stopPropagation(); hide(); };
         };
         thing.onclick = touch ? pick : buy;
-        const space = (grow) => { const sp = document.createElement('span'); sp.className = 'mk-space'; sp.style.setProperty('--grow', grow); return sp; };
         shelf.appendChild(space(gap));
         shelf.appendChild(el);
         if (after[b.id] != null) shelf.appendChild(space(after[b.id]));

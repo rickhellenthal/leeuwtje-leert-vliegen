@@ -1279,6 +1279,33 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
   30% { filter: brightness(1.6) drop-shadow(0 0 18px #ffd35a); }
   100% { filter: drop-shadow(0 5px 3px rgba(0,0,0,0.7)); }
 }
+/* nog niet vrijgekomen op de Zwarte Markt: een scheef houten bordje aan een touwtje */
+.mk-soldout { align-self: flex-end; cursor: help; padding-top: 18px; }
+.mk-soldout::before { /* touwtje aan een spijkertje */
+  content: ''; position: absolute; top: 2px; left: 50%; width: 30px; height: 18px; translate: -50% 0;
+  border: 2px solid #8a7550; border-bottom: none; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+.mk-soldout-sign {
+  display: block; padding: 3px 9px 4px; transform: rotate(-7deg); transform-origin: 50% 0;
+  font: bold clamp(9px, 0.95vw, 12px)/1.1 Georgia, serif; letter-spacing: 0.03em; text-transform: uppercase; text-align: center;
+  max-width: 5.6em; /* twee regeltjes: past op de plek van de bouwtekeningen, zonder de rest van het plankje op te schuiven */
+  color: #f3e6c8; background: linear-gradient(#6b4a2c, #553821); border: 2px solid #2a1a0e; border-radius: 4px;
+  box-shadow: 0 3px 5px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.15); transition: transform 0.3s;
+}
+.mk-soldout:hover .mk-soldout-sign { transform: rotate(4deg); }
+/* net vrijgekomen op de Zwarte Markt: zacht gloeien en een paar twinkelende sterretjes, tot je het koopt of de markt sluit */
+.mk-thing.is-new .mk-item { animation: mk-new-glow 2.4s ease-in-out infinite; }
+.mk-thing.is-new::before, .mk-thing.is-new::after {
+  content: '✦'; position: absolute; pointer-events: none; z-index: 2; color: #ffe9a0; text-shadow: 0 0 6px #ffd35a, 0 0 12px #ffb02e;
+  font-size: 18px; animation: mk-twinkle 1.8s ease-in-out infinite;
+}
+.mk-thing.is-new::before { top: -4px; right: -6px; }
+.mk-thing.is-new::after { bottom: 34%; left: -8px; font-size: 13px; animation-delay: 0.9s; }
+@keyframes mk-new-glow {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(255,211,90,0.35)) drop-shadow(0 5px 3px rgba(0,0,0,0.7)); }
+  50% { filter: drop-shadow(0 0 12px rgba(255,211,90,0.9)) drop-shadow(0 5px 3px rgba(0,0,0,0.7)); }
+}
+@keyframes mk-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
 @keyframes mk-ring { from { width: 20px; height: 20px; opacity: 1; } to { width: 180px; height: 180px; opacity: 0; } }
 .item-card.in-extra { background: rgba(124,196,67,0.16); border-color: #3e3328; } /* zit in je extra vakje: groen, net als uitgerust */
 

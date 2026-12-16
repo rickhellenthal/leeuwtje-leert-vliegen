@@ -196,4 +196,8 @@ Object.assign(KH.en.strings, {
   '"Leeuwen kunnen wél vliegen!"': '"Lions CAN fly!"',
   'Leeuwtje is de eerste vliegende leeuw van de hele savanne!': 'Leeuwtje is the first flying lion on the whole savanna!',
   'Einde! …of vlieg gewoon lekker verder.': 'The end! …or just keep on flying.',
+  'Maar intussen, bij de puinhoop van het IJspaleis…': 'But meanwhile, in the ruins of the Ice palace…',
+  '"Hehehe… bouwtekeningen van een reuzenschans en een monstertank! Die zijn wat waard."': '"Hehehe… blueprints for a giant ramp and a monster tank! Those are worth a pretty penny."',
+  'Hé! Waar gaat die hyena met die tekeningen naartoe?': 'Hey! Where is that hyena going with those blueprints?',
+  'hihihi!': 'heeheehee!',
 });

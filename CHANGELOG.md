@@ -3,6 +3,18 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.12.0 — 2026-12-16
+- **New:** the **Medal scarf**. Blue, striped in bronze, silver, gold and platinum, with a shiny medal swinging
+  from the knot. It only shows up in the Cloud Boutique once you have every single medal (the platinum and secret
+  ones too). Then you can buy it for ⭐ 750
+- The **Blueprints** only show up at the Black Market once you have smashed the Ice palace. Already bought them?
+  Then you keep them, of course. Until then, an "Out of stock" sign hangs in their spot, and the hyena drops a hint
+  when you point at it
+- The ending film is longer: after the cheering you see the ruins of the Ice palace, where the hyena from the
+  Black Market sneaks in and steals the blueprints, giggling
+- When you smash the Ice palace for the first time, your results say that there's something new at the Black
+  Market. The next time you go there, the Blueprints twinkle on the shelf
+
 ## 2.11.1 — 2026-12-16
 - Fixed: when you crashed into an obstacle and got stuck, your regular cargo (for example the Omega implosion bombs)
   hung under Leeuwtje again, full, a moment later. It looked like they hadn't gone off, but they had. Now you see

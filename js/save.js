@@ -36,6 +36,7 @@ KH.newSave = function () {
     films: {},           // welke filmpjes je al zag: ijspaleis / maan → dag
     board: null,         // ranglijst (js/leaderboard.js): null = doet niet mee, anders { id, name, sent, queue }
     boardNoteHidden: false, // briefje "wil je meedoen met de ranglijsten?" op het vliegplan weggeklikt
+    marketNew: [],       // net vrijgekomen op de Zwarte Markt (glinstert de eerstvolgende keer dat je de markt opent)
     stars: 0,            // sterren (hoog in de lucht gevangen) voor de kledingkast
     wardrobe: { owned: [], hat: 'geenhoed', neck: 'rodesjaal', suit: 'geenpak', trail: 'wit', kept: [] }, // kledingkast (js/wardrobe.js); wat 0 sterren kost heb je altijd
                          // kept: vrijgespeelde spullen die je houdt, ook nu de grens verder ligt (2.11.0, zie hieronder bij het laden)
@@ -203,11 +204,26 @@ KH.wardrobeItem = (save, key) => {
   const it = list.find((x) => x.id === id);
   return it && KH.wardrobeUnlocked(save, it) ? it : list[0]; // nog niet vrijgespeeld telt niet als aan
 };
-// vrij te spelen spullen (it.unlock, zie KH.wardrobe.trails): pas van jou als je ver genoeg kwam of de medaille hebt
+// IJspaleis ooit gesloopt? (timesBroken, en voor heel oude spellen de medailles)
+KH.palaceBroken = (save) => !!((save.timesBroken && save.timesBroken.ijspaleis) || (save.medals && (save.medals.paleisbreker || save.medals.einde)));
+// Ligt dit spul al op de Zwarte Markt? (b.needs in KH.bonusShop; wat je al gekocht had blijft altijd van jou)
+KH.marketUnlocked = (save, b) => !b.needs || KH.hasBonus(save, b.id) || (b.needs === 'ijspaleis' && KH.palaceBroken(save));
+// vrij te spelen spullen (it.unlock, zie KH.wardrobe.trails): pas van jou als je ver genoeg kwam of de medaille(s) hebt
 KH.wardrobeUnlocked = (save, it) => !it.unlock
   || !!(save.wardrobe && save.wardrobe.kept && save.wardrobe.kept.includes(it.id)) // al vrijgespeeld vóór de grens verschoof
   || (it.unlock.distance != null && ((save.records && save.records.distance) || 0) >= it.unlock.distance)
-  || (it.unlock.medal != null && !!(save.medals && save.medals[it.unlock.medal]));
+  || (it.unlock.medal != null && !!(save.medals && save.medals[it.unlock.medal]))
+  || (!!it.unlock.allMedals && KH.medals.every((m) => save.medals && save.medals[m.id]));
+// Alle spullen die je vrij moet spelen (sporen, de Medaillesjaal …)
+KH.wardrobeLockable = () => KH.wardrobe.sections.flatMap((sec) => KH.wardrobe[sec.key].filter((it) => it.unlock));
+// Net vrijgespeeld: onthouden (wardrobe.kept), zodat het van jou blijft, ook als er later bijvoorbeeld een medaille bijkomt
+KH.keepUnlocked = (save, list) => list.filter((it) => {
+  if (!KH.wardrobeUnlocked(save, it)) return false;
+  save.wardrobe = save.wardrobe || {};
+  save.wardrobe.kept = save.wardrobe.kept || [];
+  if (!save.wardrobe.kept.includes(it.id)) save.wardrobe.kept.push(it.id);
+  return true;
+});
 KH.wardrobeOwns = (save, it) => KH.wardrobeUnlocked(save, it) && (it.cost === 0 || !!(save.wardrobe && (save.wardrobe.owned || []).includes(it.id)));
 KH.outfitOf = (save) => ({ hat: KH.wardrobeItem(save, 'hats'), neck: KH.wardrobeItem(save, 'necks'), suit: KH.wardrobeItem(save, 'suits') });
 KH.trailOf = (save) => KH.wardrobeItem(save, 'trails');

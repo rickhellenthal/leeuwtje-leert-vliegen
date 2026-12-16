@@ -50,6 +50,7 @@
   // Medailles die alleen van je spullen/spaarpot afhangen (anytime in config.js, zoals de verzamelmedailles):
   // die krijg je meteen in de werkplaats, niet pas na je volgende vlucht. Kaartje rechtsboven, net als tijdens het vliegen.
   function shopMedals() {
+    const lockedBefore = KH.wardrobeLockable().filter((it) => !KH.wardrobeUnlocked(save, it));
     const got = [];
     for (const m of KH.medals) {
       if (!m.anytime || save.medals[m.id] || !m.check({ save })) continue;
@@ -59,6 +60,8 @@
     }
     if (got.length) {
       setTimeout(() => sfx('medaille'), 250); // na het kassageluidje
+      // net de laatste medaille gehaald? Dan hangt er iets nieuws in de Wolkenboetiek
+      for (const it of KH.keepUnlocked(save, lockedBefore)) got.push({ tier: 'platina', icon: '🔓', name: it.name, kind: KH.t('VRIJGESPEELD · WOLKENBOETIEK') });
       KH.ui.medalToasts(got);
     }
   }
@@ -122,11 +125,13 @@
       else save.equipped[cat] = id;
       refresh();
     },
+    // Zwarte Markt geopend: wat er nieuw was heeft nu geglinsterd
+    marketSeen() { save.marketNew = []; autoSave(); },
     // Zwarte Markt: volgend niveau van een permanente upgrade kopen met maanmunten
     buyBonus(id) {
       const b = KH.bonusShop.find((x) => x.id === id);
       const lvl = KH.bonusLevel(save, id);
-      if (!b || lvl >= b.cost.length) return false;
+      if (!b || lvl >= b.cost.length || !KH.marketUnlocked(save, b)) return false;
       if (save.moon < b.cost[lvl]) { sfx('nee'); return false; }
       sfx('maankopen');
       save.moon -= b.cost[lvl];
@@ -250,8 +255,9 @@
     state = 'results';
     const res = flight.results();
     const newRecords = [];
-    // sporen die je vrijspeelt door ergens te komen (KH.wardrobe.trails, unlock): welke had je al?
-    const lockedBefore = KH.wardrobe.trails.filter((it) => it.unlock && !KH.wardrobeUnlocked(save, it));
+    // cosmetica die je vrijspeelt door ergens te komen of medailles te halen (unlock): welke had je nog niet?
+    const lockedBefore = KH.wardrobeLockable().filter((it) => !KH.wardrobeUnlocked(save, it));
+    const marketBefore = KH.bonusShop.filter((b) => !KH.marketUnlocked(save, b)); // en wat lag nog niet op de Zwarte Markt?
     const r = save.records;
     // Een record melden we pas als er al een vorig record was (dag 1 is altijd een record).
     const check = (key, value, text) => {
@@ -317,8 +323,12 @@
     }
     // net voor het eerst op de maan: vanaf nu staan de maanspullen in de catalogus
     if (newMedals.some((m) => m.id === 'maan')) newRecords.push(KH.t('🌙 Geheim ontdekt: in elke catalogus staan nu maanspullen!'));
-    for (const it of lockedBefore) {
-      if (KH.wardrobeUnlocked(save, it)) newRecords.push(KH.t('🔓 Nieuwe cosmetica vrijgespeeld: {naam}! Het hangt nu te koop in de Wolkenboetiek.', { naam: it.name }));
+    for (const b of marketBefore.filter((x) => KH.marketUnlocked(save, x))) {
+      newRecords.push(KH.t('🌙 Nieuw op de Zwarte Markt: {naam}! De hyena heeft ze uit het IJspaleis gepikt.', { naam: b.name }));
+      save.marketNew = [...(save.marketNew || []), b.id];
+    }
+    for (const it of KH.keepUnlocked(save, lockedBefore)) {
+      newRecords.push(KH.t('🔓 Nieuwe cosmetica vrijgespeeld: {naam}! Het hangt nu te koop in de Wolkenboetiek.', { naam: it.name }));
     }
     // nieuwe records klaarzetten voor de ranglijst (als dit spel meedoet), met de gegevens van deze vlucht erbij
     KH.board.note(save, KH.version, KH.board.flightData(flight, res));
