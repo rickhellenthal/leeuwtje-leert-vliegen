@@ -3,6 +3,9 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.12.1 — 2026-12-16
+- **Fix:** the "Sold out" sign on the Black Market no longer lets the Dutch word spill over its edge.
+
 ## 2.12.0 — 2026-12-16
 - **New:** the **Medal scarf**. Blue, striped in bronze, silver, gold and platinum, with a shiny medal swinging
   from the knot. It only shows up in the Cloud Boutique once you have every single medal (the platinum and secret
