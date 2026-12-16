@@ -15,7 +15,6 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Records en dagteller
 - [x] Automatisch opslaan in de browser
 - [x] Eerste balans met gesimuleerde vluchten (baobab haalbaar rond dag 5, rotsmuur met bijna alles op niveau 3–4)
-- [ ] Balans bijstellen na een paar keer zelf spelen
 
 ## Versie 1.1
 - [x] Catalogus om door sleeën, vleugels en raketten te bladeren; kopen en kiezen wat Leeuwtje draagt
@@ -39,7 +38,6 @@ Vink af wat klaar is. Nieuwe ideeën komen in [IDEEEN.md](IDEEEN.md).
 - [x] Bonuswinkel (de Zwarte Markt met maanmunten, en sinds 2.9.0 de Wolkenboetiek met sterren)
 - [x] Medailles (92, met brons, zilver, goud, platina en geheime; zie [MEDAILLES.md](MEDAILLES.md))
 - [x] Berg en vulkaan (finale): IJsberg en IJspaleis op de ijszee, de Lavavulkaan als finale (2.13.0)
-- [ ] Verhaalschermen tussen de dagen (wel filmpjes: intro, eindfilmpje, maan en finale; nog niets tússen de dagen)
 - [x] Geluid en muziek
 
 ## Logboek
@@ -201,7 +199,3 @@ Hieronder in het kort; alles precies staat in [CHANGELOG.md](CHANGELOG.md).
 - [x] 2.13.0 — Finalefilmpje bij de Lavavulkaan (js/finale.js): door de vulkaan heen, leeuwen die van de rots springen, en een race boven de wolken met de echte spelers van de ranglijst
 - [x] 2.13.0 — De grote race (js/rivals.js): voorbij de vulkaan vliegen nummer één en de twee net boven je record mee, met de spullen van hun record (anders Omega); op hun record duiken ze de grond in. Vlaggen bij de top 10, en nummer één op het vliegplan
 - [x] 2.13.0 — Eindfilmpje IJspaleis eindigt met "Einde! …of toch niet?"; nieuwe spellen beginnen zonder sjaal; sterren ook bij langzaam vliegen
-
-## Nog te doen
-- [ ] Balans bijstellen na een paar keer zelf spelen (staat nog open sinds versie 1)
-- [ ] Verhaalschermen tussen de dagen

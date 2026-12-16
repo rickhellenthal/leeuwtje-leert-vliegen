@@ -3,6 +3,9 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.13.1 — 2026-12-16
+- Fixed: the medal list ([MEDAILLES.md](MEDAILLES.md)) said the Seabed smasher needs 140 m; it's 130 m (since 2.9.0)
+
 ## 2.13.0 — 2026-12-16
 - **New:** the **finale**. The first time you smash the Lava volcano, a film plays: Leeuwtje crashes right through
   it, KA-BOOM! Back home, lions everywhere jump off the Lion Rock with their own kites, and above the clouds a whole
