@@ -1,6 +1,20 @@
 // Alles tekenen: lucht, savanne, schans, obstakels, dingen in de lucht, Leeuwtje, HUD en meters.
 (function () {
   const C = KH.config;
+  // Gloed van de raket bij het boosten (drawBoostGlow): [kleur in het midden, kleur aan de rand, sterkte].
+  // Raketten die er niet in staan (prik, kokos, ketel, stoomketel, ballon, blusser, erwten, popcorn, bokser) geven geen licht.
+  const FIRE = ['255,220,140', '255,140,50'];
+  const GLOW = {
+    tube: [...FIRE, 1], bamboo: [...FIRE, 0.6], turbofan: [...FIRE, 0.8], firework: [...FIRE, 1], cannon: [...FIRE, 0.7],
+    crackers: ['255,235,150', '255,190,70', 0.5],
+    volcano: ['255,180,110', '240,70,20', 1.1],
+    afterburner: ['255,250,210', '255,170,60', 1.3],
+    comet: ['220,240,255', '110,170,255', 0.6],
+    plasma: ['230,210,255', '150,110,255', 1],
+    omegaHold: ['210,235,255', '70,150,255', 1.1],
+    omegaOne: ['255,250,220', '255,200,90', 1.3],
+    omegaShots: ['240,200,255', '170,70,255', 1.2],
+  };
   const hash = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -244,6 +258,7 @@
       this.drawRamp(f);
       for (const ob of KH.obstacles) { this.drawObstacle(ob, f); this.drawCracks(ob, f); }
       this.drawAnimals(f);  // dieren onderweg (js/extras.js)
+      this.drawNightTint(); // schemer en nacht (js/daynight.js)
       // Hoeveel groter Leeuwtje getekend wordt dan echt (uitgezoomd blijft hij goed te zien): daar groeit zijn
       // vangbereik voor muntjes, ballonnen en vogels in flight.js mee, zodat raken klopt met wat je ziet.
       f.lionMag = this.lionScale(f) / ((this.cam.s * C.lionMeters) / 56);
@@ -254,12 +269,18 @@
       this.drawPickups(f);
       this.drawParticles(f);
       this.drawSpeedLines(f);
+      // Leeuwtje met al zijn spullen (en de andere leeuwen, de losse slee, afgeworpen lading en het zandhoopje) kleuren mee met
+      // schemer en nacht: eerst apart tekenen, dan inkleuren (figureTint), dan in het beeld zetten
+      const main = this.ctx, tint = this.figureLayer();
+      if (tint) this.ctx = tint;
       this.drawLooseSled(f);
       this.drawLooseNet(f);
       this.drawDrops(f);
       this.drawRivals(f, save); // andere spelers die meevliegen (js/rivals.js)
       this.drawLion(f);
-      this.drawPile(f);
+      this.drawPile(f); // ook het zandhoopje als je je ingraaft
+      if (tint) { this.ctx = main; this.figureTint(tint); main.drawImage(tint.canvas, 0, 0, this.W, this.H); }
+      this.drawBoostGlow(f); // de raket geeft licht (na het inkleuren, dus niet donker)
       this.drawWaterTint();
       this.ox = 0; this.oy = 0; // HUD trilt niet mee
       if (showHud) { this.drawHud(f); this.drawGauges(f); }
@@ -280,13 +301,138 @@
       g.addColorStop(1, `rgb(${mix(lerp(bot[0], botH[0], alt), 22)},${mix(lerp(bot[1], botH[1], alt), 30)},${mix(lerp(bot[2], botH[2], alt), 70)})`);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, this.W, this.H);
+      // schemer en nacht volgens de echte klok (js/daynight.js); in de ruimte maakt het niet meer uit
+      const dl = KH.daylight(), dusk = dl.dusk * (1 - sp), night = dl.night * (1 - sp);
+      if (dusk > 0.01) { // avondrood: paars bovenin, oranje bij de horizon
+        const d = ctx.createLinearGradient(0, 0, 0, this.H);
+        d.addColorStop(0, `rgba(72,48,120,${0.6 * dusk})`); d.addColorStop(0.65, `rgba(214,96,110,${0.45 * dusk})`); d.addColorStop(1, `rgba(255,150,80,${0.6 * dusk})`);
+        ctx.fillStyle = d; ctx.fillRect(0, 0, this.W, this.H);
+      }
+      if (night > 0.01) { // nachtblauw met sterretjes
+        const n = ctx.createLinearGradient(0, 0, 0, this.H);
+        n.addColorStop(0, `rgba(4,8,30,${0.9 * night})`); n.addColorStop(1, `rgba(24,34,80,${0.85 * night})`);
+        ctx.fillStyle = n; ctx.fillRect(0, 0, this.W, this.H);
+        const t = performance.now() / 1000, shift = this.cam.x * 0.02;
+        for (let i = 0; i < 140; i++) {
+          const x = ((hash(i + 300) * (this.W + 400) - shift) % (this.W + 400) + this.W + 400) % (this.W + 400) - 200;
+          const y = hash(i + 700) * this.H * 0.8 + this.cam.y * 0.02;
+          ctx.fillStyle = `rgba(255,255,235,${night * (0.5 + 0.5 * Math.sin(t * (0.8 + hash(i) * 2) + i))})`;
+          ctx.fillRect(x, y, 2 + hash(i + 9) * 1.5, 2 + hash(i + 9) * 1.5);
+        }
+      }
       if (sp > 0) this.drawSpace(sp);
-      // zon
-      const sunY = this.H * 0.22 + this.cam.y * 0.05;
-      ctx.fillStyle = `rgba(255,240,180,${0.35 * (1 - sp * 0.8)})`; // in de ruimte geen waas om de zon
-      ctx.beginPath(); ctx.arc(this.W * 0.78, sunY, 70, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff3c4';
-      ctx.beginPath(); ctx.arc(this.W * 0.78, sunY, 42, 0, Math.PI * 2); ctx.fill();
+      // zon: bij schemer laag en oranje, 's nachts weg
+      const sunA = 1 - dl.night;
+      if (sunA > 0.01) {
+        const sunY = this.H * 0.22 + this.cam.y * 0.05 + this.H * 0.4 * dl.dusk;
+        ctx.save();
+        ctx.globalAlpha = sunA;
+        ctx.fillStyle = dl.dusk > 0.01 ? `rgba(255,${Math.round(240 - 90 * dl.dusk)},${Math.round(180 - 120 * dl.dusk)},${0.35 * (1 - sp * 0.8)})` : `rgba(255,240,180,${0.35 * (1 - sp * 0.8)})`; // in de ruimte geen waas om de zon
+        ctx.beginPath(); ctx.arc(this.W * 0.78, sunY, 70 + 20 * dl.dusk, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = dl.dusk > 0.01 ? `rgb(255,${Math.round(243 - 90 * dl.dusk)},${Math.round(196 - 140 * dl.dusk)})` : '#fff3c4';
+        ctx.beginPath(); ctx.arc(this.W * 0.78, sunY, 42 + 12 * dl.dusk, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      // 's nachts een maansikkel (een andere dan de maan waar je op kunt landen: die staat veel hoger)
+      if (night > 0.01) {
+        const mx = this.W * 0.2, my = this.H * 0.18;
+        ctx.save();
+        ctx.globalAlpha = night;
+        const glow = ctx.createRadialGradient(mx, my, 10, mx, my, 90);
+        glow.addColorStop(0, 'rgba(255,250,220,0.35)'); glow.addColorStop(1, 'rgba(255,250,220,0)');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(mx, my, 90, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff6d6';
+        ctx.beginPath(); ctx.arc(mx, my, 30, 0, Math.PI * 2); ctx.arc(mx + 14, my - 8, 26, 0, Math.PI * 2, true); ctx.fill('evenodd');
+        ctx.restore();
+      }
+    }
+
+    // Gloed van de raketvlam: een warme lichtvlek om de vlam en een zachte schijn over Leeuwtje en de lucht eromheen.
+    // Overdag maar een beetje, in de schemer meer, 's nachts het meest (dan licht het echt op).
+    // Kleur en sterkte per soort raket (GLOW, bovenaan): stoom, prik en schuim geven geen licht.
+    drawBoostGlow(f) {
+      const g0 = this.glowAt;
+      if (!g0 || f.phase !== 'air') return;
+      const dl = KH.daylight(), sp = this.spaceAmount();
+      const dark = Math.max(dl.night, sp, 0.6 * dl.dusk);
+      const [c0, c1, power] = g0.glow, ctx = this.ctx, t = performance.now() / 1000;
+      const a = (0.1 + 0.28 * dark) * power;
+      const flick = 1 + 0.03 * Math.sin(t * 7) + 0.02 * Math.sin(t * 11.3); // heel rustig ademen, geen geflikker
+      const r = (35 + 75 * dark) * Math.max(0.6, g0.k) * flick * (0.7 + 0.3 * power);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(g0.x, g0.y, 0, g0.x, g0.y, r);
+      g.addColorStop(0, `rgba(${c0},${a})`);
+      g.addColorStop(0.3, `rgba(${c1},${a * 0.5})`);
+      g.addColorStop(1, `rgba(${c1},0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(g0.x, g0.y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Een lege laag zo groot als het beeld om Leeuwtje op te tekenen, als het schemer of nacht is (anders null)
+    figureLayer() {
+      const dl = KH.daylight();
+      if (dl.dusk <= 0.01 && dl.night <= 0.01) return null;
+      const dpr = window.devicePixelRatio || 1, w = Math.round(this.W * dpr), h = Math.round(this.H * dpr);
+      if (!this.figCtx) this.figCtx = document.createElement('canvas').getContext('2d');
+      const c = this.figCtx;
+      if (c.canvas.width !== w || c.canvas.height !== h) { c.canvas.width = w; c.canvas.height = h; }
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      c.clearRect(0, 0, w, h);
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return c;
+    }
+    // Die laag inkleuren: alleen waar iets getekend is (source-atop), net als de wereld (drawNightTint) maar iets
+    // lichter, zodat Leeuwtje goed te zien blijft
+    figureTint(c) {
+      const dl = KH.daylight(), sp = this.spaceAmount();
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = 'source-atop';
+      if (dl.dusk > 0.01) { c.fillStyle = `rgba(255,120,80,${0.22 * dl.dusk * (1 - sp)})`; c.fillRect(0, 0, c.canvas.width, c.canvas.height); }
+      if (dl.night > 0.01) { c.fillStyle = `rgba(16,24,66,${0.5 * dl.night * (1 - sp * 0.8)})`; c.fillRect(0, 0, c.canvas.width, c.canvas.height); }
+      c.restore();
+    }
+
+    // Schemer en nacht over de hele wereld (na de grond, obstakels en dieren; vóór muntjes, sterren en Leeuwtje,
+    // die blijven dus fel; Leeuwtje kleurt apart mee, zie figureTint): alles kleurt mee (multiply). 's Nachts zweven er vuurvliegjes boven de savanne en de oase.
+    drawNightTint() {
+      const dl = KH.daylight();
+      if (dl.dusk <= 0.01 && dl.night <= 0.01) return;
+      const ctx = this.ctx, sp = this.spaceAmount();
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      if (dl.dusk > 0.01) { ctx.globalAlpha = 0.6 * dl.dusk * (1 - sp); ctx.fillStyle = 'rgb(255,170,140)'; ctx.fillRect(0, 0, this.W, this.H); }
+      if (dl.night > 0.01) { ctx.globalAlpha = dl.night * (1 - sp * 0.8); ctx.fillStyle = 'rgb(96,112,178)'; ctx.fillRect(0, 0, this.W, this.H); }
+      ctx.restore();
+      if (dl.night <= 0.01) return;
+      // savanne en oase het meest, boven de geiservlakte een paar; boven zee, ijs en lava niet
+      const land = Math.max(this.zoneAmount('savanne'), this.zoneAmount('oase'), 0.5 * this.zoneAmount('geiser')) * (1 - sp);
+      if (land <= 0.01) return;
+      const s = this.cam.s, t = performance.now() / 1000;
+      const x0 = this.cam.x - this.W / 2 / s, x1 = this.cam.x + this.W / 2 / s;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      // twee soorten: hier en daar laag boven het gras, en sporadisch eentje hoger in de lucht (die zweeft langzaam)
+      for (const [CELL, chance, low, high, seed] of [[9, 0.3, 1, 7, 0], [35, 0.25, 6, 45, 900]]) {
+        if ((x1 - x0) / CELL > 400) continue; // heel ver uitgezoomd: te klein om te zien
+        for (let c = Math.floor(x0 / CELL); c <= Math.ceil(x1 / CELL); c++) {
+          const n = c + seed;
+          if (hash(n * 3.1) > chance) continue;
+          const wx = c * CELL + hash(n + 5) * CELL + Math.sin(t * 0.5 + n) * 2;
+          const wy = low + hash(n + 11) * (high - low) + Math.sin(t * 0.8 + n * 2) * 1.2;
+          const blink = Math.max(0, Math.sin(t * (1.2 + hash(n) * 1.8) + n * 5));
+          if (blink < 0.05) continue;
+          const x = this.sx(wx), y = this.sy(wy), a = dl.night * land * blink;
+          const g = ctx.createRadialGradient(x, y, 0, x, y, 10);
+          g.addColorStop(0, `rgba(230,255,140,${0.9 * a})`); g.addColorStop(1, 'rgba(180,255,80,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(255,255,220,${a})`; ctx.fillRect(x - 1, y - 1, 2, 2);
+        }
+      }
+      ctx.restore();
     }
 
     // Windstrepen bij hoge snelheid: korte witte streepjes die vast in de lucht hangen en langs je flitsen.
@@ -2211,6 +2357,11 @@
       ctx.rotate(-f.angle);
       ctx.translate(-pvx, -pvy);
       ctx.scale(k, k);
+      // waar de raketvlam zit (ongeveer bij de staart van de raket), voor de gloed (drawBoostGlow)
+      if (f.boosting && GLOW[f.looks.rocket && f.looks.rocket.type]) {
+        const m = ctx.getTransform(), dpr = window.devicePixelRatio || 1, px = -34, py = -14;
+        this.glowAt = { x: (m.a * px + m.c * py + m.e) / dpr, y: (m.b * px + m.d * py + m.f) / dpr, k, glow: GLOW[f.looks.rocket.type] };
+      } else this.glowAt = null;
       KH.drawLionCentered(ctx, {
         t: f.time,
         ...f.looks,
@@ -2962,9 +3113,9 @@
         ctx.textBaseline = 'alphabetic';
         hudY += 36;
       }
-      // Rechtsboven staan de knoppen voor geluid en muziek (42 px breed en hoog, 10 px van de rand en 8 px ertussen):
-      // de recordmelding staat links ernaast, op dezelfde hoogte; nieuwe medailles komen onder de knoppen.
-      const btnLeft = this.W - 10 - 42 - 8 - 42;
+      // Rechtsboven staan de knoppen voor dag en nacht, geluid en muziek (42 px breed en hoog, 10 px van de rand en
+      // 8 px ertussen): de recordmelding staat links ernaast, op dezelfde hoogte; nieuwe medailles komen onder de knoppen.
+      const btnLeft = this.W - 10 - 3 * 42 - 2 * 8;
 
       // Spiekbril: hoe ver nog tot je afstandsrecord
       const rec = f.save.records.distance;

@@ -1104,6 +1104,16 @@
         if (KH.rivals.top) fill();
         KH.rivals.refresh().then(fill);
       }
+      // schemer en nacht (js/daynight.js): bij je eerste vlucht in de schemer of het donker, en daarna altijd,
+      // een plakbriefje dat je het uit kunt zetten met de knop rechtsboven (weg als het al uit staat, of met het kruisje)
+      const phase = KH.daylight().phase;
+      if (phase !== 'dag') save.darkSeen = true;
+      const dark = $('plan-dark-note');
+      $('plan-dark-text').textContent = phase === 'nacht' ? KH.t('🌙 Het is nacht, dus Leeuwtje vliegt in het donker. Liever altijd overdag? Klik rechtsboven op de knop 🌗.')
+        : phase === 'schemer' ? KH.t('🌇 Het is schemer, dus Leeuwtje vliegt in het avondrood. Liever altijd overdag? Klik rechtsboven op de knop 🌗.')
+          : KH.t('🌗 \'s Avonds wordt het schemer en \'s nachts donker, net als echt. Liever altijd overdag? Klik rechtsboven op de knop 🌗.');
+      dark.classList.toggle('hidden', !save.darkSeen || !!save.darkNoteHidden || KH.dayNight.alwaysDay);
+      dark.classList.remove('asking');
       // ranglijst (js/leaderboard.js): plakbriefje als dit spel nog niet meedoet
       // (met het kruisje kun je hem voorgoed weghalen: save.boardNoteHidden)
       const note = $('plan-board-note');
@@ -1487,6 +1497,10 @@
   $('plan-board-x').onclick = () => $('plan-board-note').classList.add('asking');
   $('plan-board-no').onclick = () => $('plan-board-note').classList.remove('asking');
   $('plan-board-yes').onclick = () => { $('plan-board-note').classList.add('hidden'); handlers.hideBoardNote(); };
+  // dag-en-nacht-briefje: net zo
+  $('plan-dark-x').onclick = () => $('plan-dark-note').classList.add('asking');
+  $('plan-dark-no').onclick = () => $('plan-dark-note').classList.remove('asking');
+  $('plan-dark-yes').onclick = () => { $('plan-dark-note').classList.add('hidden'); handlers.hideDarkNote(); };
   $('cat-close').onclick = () => KH.ui.closeCatalog();
   $('btn-milestones').onclick = () => KH.ui.openBoard();
   $('board-close').onclick = () => KH.ui.closeBoard();

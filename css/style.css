@@ -1457,11 +1457,12 @@ button.small { font-size: 13px; padding: 6px 12px; background: #eadcc0; }
 }
 #btn-music { right: 10px; }
 #btn-sfx { right: 60px; }
-#btn-lang { right: 110px; width: 58px; border-radius: 21px; font: bold 14px system-ui, sans-serif; letter-spacing: 0.5px; } /* taal (js/lang.js) */
+#btn-daynight { right: 110px; } /* dag en nacht (js/daynight.js) */
+#btn-lang { right: 160px; width: 58px; border-radius: 21px; font: bold 14px system-ui, sans-serif; letter-spacing: 0.5px; } /* taal (js/lang.js) */
 body.no-lang #btn-lang, body.no-lang #lang-menu { display: none; } /* niet tijdens het filmpje of de vlucht */
 /* lijstje met talen onder het taalknopje */
 #lang-menu {
-  position: fixed; top: 58px; right: 70px; z-index: 1001; min-width: 160px; padding: 6px;
+  position: fixed; top: 58px; right: 120px; z-index: 1001; min-width: 160px; padding: 6px;
   display: flex; flex-direction: column; gap: 2px; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.35);
   background: #fbf7ec; /* effen papier, zonder lijntjes */
 }
@@ -1888,6 +1889,9 @@ body:has(#wardrobe:not(.hidden)) #version { display: none; }
 /* ranglijst: plakbriefje op het vliegplan, status op de spelkaartjes, stopknop */
 .plan-postit { left: auto; right: 4vw; bottom: auto; top: 8vh; width: 210px; min-height: 0; font-size: 19px; transform: rotate(4deg); }
 @media (max-width: 1000px), (max-height: 700px) { .plan-postit { top: auto; bottom: 2vh; width: 170px; font-size: 15px; } }
+/* dag-en-nacht-briefje: links, lichtblauw (zodat hij niet over het ranglijstbriefje valt) */
+.plan-dark-note { right: auto; left: 4vw; top: 22vh; transform: rotate(-4deg); background: linear-gradient(170deg, #d8ecff 0%, #bcdcfa 70%, #a9cff5 100%); }
+@media (max-width: 1000px), (max-height: 700px) { .plan-dark-note { top: auto; bottom: 2vh; left: 2vw; } }
 /* één regel; een lange naam wordt afgekapt met … (onderaan staan 'opgeslagen …' en 'wissen', dus geen overlap) */
 .save-slot .slot-board { font-size: 12px; color: #7a6a58; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .save-slot .slot-board.on { color: #2d6a1a; }

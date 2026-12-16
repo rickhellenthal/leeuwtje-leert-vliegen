@@ -217,4 +217,8 @@ Object.assign(KH.en.strings, {
   '🏁 De grote race: nummer één is <b>{naam}</b> met {afstand} m. Jij kwam tot {jij} m.': '🏁 The great race: number one is <b>{naam}</b> with {afstand} m. You got to {jij} m.',
   '🏁 De grote race: jij vloog verder dan iedereen! Zo meteen sta je op nummer één.': '🏁 The great race: you flew farther than anyone! You\'ll be number one in a moment.',
   '🏁 De grote race: jij vloog verder dan iedereen! Doe mee met de ranglijst, dan sta je op nummer één.': '🏁 The great race: you flew farther than anyone! Join the leaderboard and you\'ll be number one.',
+  // vliegplan: briefje over dag en nacht (js/daynight.js)
+  '🌙 Het is nacht, dus Leeuwtje vliegt in het donker. Liever altijd overdag? Klik rechtsboven op de knop 🌗.': '🌙 It\'s night, so Leeuwtje flies in the dark. Rather have daytime always? Click the 🌗 button in the top right.',
+  '🌇 Het is schemer, dus Leeuwtje vliegt in het avondrood. Liever altijd overdag? Klik rechtsboven op de knop 🌗.': '🌇 It\'s dusk, so Leeuwtje flies into the sunset. Rather have daytime always? Click the 🌗 button in the top right.',
+  '🌗 \'s Avonds wordt het schemer en \'s nachts donker, net als echt. Liever altijd overdag? Klik rechtsboven op de knop 🌗.': '🌗 In the evening it gets dusky and at night it gets dark, just like for real. Rather have daytime always? Click the 🌗 button in the top right.',
 });

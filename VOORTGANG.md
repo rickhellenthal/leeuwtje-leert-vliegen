@@ -199,3 +199,4 @@ Hieronder in het kort; alles precies staat in [CHANGELOG.md](CHANGELOG.md).
 - [x] 2.13.0 — Finalefilmpje bij de Lavavulkaan (js/finale.js): door de vulkaan heen, leeuwen die van de rots springen, en een race boven de wolken met de echte spelers van de ranglijst
 - [x] 2.13.0 — De grote race (js/rivals.js): voorbij de vulkaan vliegen nummer één en de twee net boven je record mee, met de spullen van hun record (anders Omega); op hun record duiken ze de grond in. Vlaggen bij de top 10, en nummer één op het vliegplan
 - [x] 2.13.0 — Eindfilmpje IJspaleis eindigt met "Einde! …of toch niet?"; nieuwe spellen beginnen zonder sjaal; sterren ook bij langzaam vliegen
+- [x] 2.14.0 — Dag, schemer en nacht volgens de echte klok (js/daynight.js): avondrood vanaf 19:00, nacht van 21:00 tot 6:00 met sterren, maansikkel en vuurvliegjes; knop 🌗 / ☀️ rechtsboven voor altijd dag; blauw briefje op het vliegplan vanaf de eerste schemer- of nachtvlucht

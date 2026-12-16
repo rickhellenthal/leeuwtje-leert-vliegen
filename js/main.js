@@ -100,6 +100,8 @@
   KH.ui.setHandlers({
     // het briefje "wil je meedoen met de ranglijsten?" op het vliegplan voorgoed weghalen (voor dit spel)
     hideBoardNote() { save.boardNoteHidden = true; autoSave(); },
+    // en het briefje over dag en nacht (js/daynight.js)
+    hideDarkNote() { save.darkNoteHidden = true; autoSave(); },
     // Meerdere stappen tegelijk: van het huidige niveau tot 'toLevel'.
     buyMeter(key, toLevel) {
       const m = KH.meters[key];
@@ -190,6 +192,8 @@
     KH.ui.renderPlan(save);
     KH.ui.show('plan');
   }
+  // dag en nacht aan- of uitgezet (knop rechtsboven): het briefje op het vliegplan meteen bijwerken
+  KH.dayNight.onChange = () => { if (state === 'plan') KH.ui.renderPlan(save); };
   function backToShop() {
     state = 'shop';
     sfx('papierUit');

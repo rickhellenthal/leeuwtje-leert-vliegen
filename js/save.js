@@ -36,6 +36,8 @@ KH.newSave = function () {
     films: {},           // welke filmpjes je al zag: ijspaleis / maan / vulkaan → dag
     board: null,         // ranglijst (js/leaderboard.js): null = doet niet mee, anders { id, name, sent, queue }
     boardNoteHidden: false, // briefje "wil je meedoen met de ranglijsten?" op het vliegplan weggeklikt
+    darkSeen: false,        // al eens bij schemer of nacht gevlogen (dan hangt het briefje over dag en nacht op het vliegplan)
+    darkNoteHidden: false,  // dat briefje weggeklikt
     marketNew: [],       // net vrijgekomen op de Zwarte Markt (glinstert de eerstvolgende keer dat je de markt opent)
     stars: 0,            // sterren (hoog in de lucht gevangen) voor de kledingkast
     wardrobe: { owned: [], hat: 'geenhoed', neck: 'geensjaal', suit: 'geenpak', trail: 'wit', kept: [] }, // kledingkast (js/wardrobe.js); wat 0 sterren kost heb je altijd

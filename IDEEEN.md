@@ -59,7 +59,7 @@ Je kunt er ook gewoon overheen vliegen.
 - **Medailles** voor prestaties (100 m hoog, 1 km ver, 5 ballonnen in één vlucht, …)
 - Meer mijlpalen: berg en vulkaan als finale + eindfilmpje
 - Verhaalschermen tussen de dagen (de grote leeuwen reageren op Leeuwtjes records)
-- Dag/nacht of weer (wind mee/tegen)
+- Weer (wind mee/tegen) (dag en nacht zit erin sinds 2.14.0)
 - Geluidseffecten en muziek
 - Meer dingen in de lucht: wolken die afremmen, adelaars om te ontwijken
 - Moeilijkheidsgraden / einddoel met aantal dagen

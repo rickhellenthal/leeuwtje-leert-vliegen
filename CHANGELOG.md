@@ -3,6 +3,22 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.14.0 — 2026-12-16
+- **New:** day, dusk and night, following the real clock. From 19:00 the sky turns purple and orange and the sun
+  sinks; from 21:00 to 6:00 it's night, with stars, a crescent moon and fireflies over the savanna, the oasis
+  and (a few) the geyser plain: low over the grass, and now and then one high up in the air.
+  In the morning (6:00 – 7:30) it's dusk again. Leeuwtje, his gear and the other lions take on the evening
+  and night colours too (a little lighter than the world, so you can always see him), and so does the sand heap
+  when you dig in. Coins and stars stay bright
+- **New:** your rocket gives off light: a soft glow around the flame when you boost. A little during the day,
+  more at dusk, and at night (and in space) it really lights up. Each rocket has its own glow: fire rockets glow
+  orange, the comet and the Omega reactor blue, the Tesla coil and the Omega pulse cannon purple. Rockets without
+  fire (fizzy drink, coconut, kettle, steam boiler, balloon, extinguisher, peas, popcorn, boxer) don't glow
+- **New:** a 🌗 button in the top right (next to the language button). Click it and it's always daytime (☀️);
+  click again for day and night by the clock. The game remembers your choice
+- **New:** the first time you fly at dusk or at night, a blue sticky note on your flight plan tells you that you
+  can turn it off, and how. It stays there afterwards, until you click it away (or turn day and night off)
+
 ## 2.13.1 — 2026-12-16
 - Fixed: the medal list ([MEDAILLES.md](MEDAILLES.md)) said the Seabed smasher needs 140 m; it's 130 m (since 2.9.0)
 

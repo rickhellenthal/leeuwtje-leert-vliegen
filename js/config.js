@@ -3,7 +3,7 @@ window.KH = window.KH || {};
 
 // Versienummer, rechtsonder op het titelscherm en in de werkplaats. Ophogen bij elke update en in CHANGELOG.md zetten:
 // 2.3.0 → 2.4.0 bij nieuwe dingen, 2.3.0 → 2.3.1 bij alleen reparaties.
-KH.version = '2.13.1';
+KH.version = '2.14.0';
 
 KH.config = {
   gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
@@ -56,6 +56,9 @@ KH.config = {
   // evenveel in beeld zijn, minstens minGap m), net buiten beeld in je vliegrichting. Hoe hard je vliegt maakt niet uit
   // (sagSpeed: onder die snelheid rekenen we het doorzakken van je pad niet verder door, anders liggen ze diep onder je).
   stars: { minH: 300, maxH: 2500, group: [3, 5], gap: [0.45, 0.8], minGap: 50, sagSpeed: 10, spread: [0.12, 0.3], big: 0.15, bigValue: 5 },
+  // dag, schemer en nacht volgens de echte klok (js/daynight.js): schemer vanaf dusk, nacht vanaf night tot dawn[0],
+  // 's ochtends schemer tot dawn[1]. Uren als kommagetal (7.5 = half acht); blend = zoveel uur loopt het zacht in elkaar over.
+  daylight: { dusk: 19, night: 21, dawn: [6, 7.5], blend: 0.25 },
   overDrag: 1.5,         // boven de topsnelheid (in het rood): weerstand groeit hard mee met (v/top)² − 1
   rampBase: 12,          // hoogte van de bovenkant van het schansblok (m)
   rampStartFlat: 3,      // Leeuwtje begint zoveel meter voor de rand van de vlakke bovenkant

@@ -303,6 +303,16 @@
     <!-- naast het briefje, zonder het opzij te schuiven -->
     <button class="plan-go hand" id="plan-go">Vliegen! <small>(spatie)</small></button>
     </div>
+    <!-- schemer of nacht (js/daynight.js): plakbriefje dat je het uit kunt zetten (js/ui.js renderPlan) -->
+    <div class="postit plan-postit plan-dark-note hidden" id="plan-dark-note">
+      <button class="postit-x" id="plan-dark-x" title="Weghalen" aria-label="Weghalen">✕</button>
+      <p class="pb-ask" id="plan-dark-text"></p>
+      <div class="pb-confirm">
+        <p>Wil je dit briefje niet meer zien?</p>
+        <button class="pb-btn" id="plan-dark-yes">Ja, weg ermee</button>
+        <button class="pb-btn" id="plan-dark-no">Nee, laat hangen</button>
+      </div>
+    </div>
     <!-- doet dit spel nog niet mee met de ranglijst? een plakbriefje (js/ui.js renderPlan) -->
     <div class="postit plan-postit hidden" id="plan-board-note">
       <button class="postit-x" id="plan-board-x" title="Weghalen" aria-label="Weghalen">✕</button>
@@ -354,7 +364,7 @@
 
   <script>
     // in deze volgorde laden, elk met een nieuw versienummer (zie boven)
-    for (const f of ['config', 'lang-en-config', 'lang-en', 'lang-en-ui', 'lang', 'save', 'input', 'flight', 'lion', 'lion-sketch', 'gear-ink', 'moon-gear', 'lion-sketch2', 'gauge-themes', 'draw', 'extras', 'ui', 'intro', 'ending', 'moonfilm', 'finale', 'leaderboard', 'rivals', 'wardrobe', 'music', 'sfx', 'touch', 'main']) {
+    for (const f of ['config', 'lang-en-config', 'lang-en', 'lang-en-ui', 'lang', 'daynight', 'save', 'input', 'flight', 'lion', 'lion-sketch', 'gear-ink', 'moon-gear', 'lion-sketch2', 'gauge-themes', 'draw', 'extras', 'ui', 'intro', 'ending', 'moonfilm', 'finale', 'leaderboard', 'rivals', 'wardrobe', 'music', 'sfx', 'touch', 'main']) {
       document.write('<script src="js/' + f + '.js?v=' + KH_V + '"><\/script>');
     }
   </script>

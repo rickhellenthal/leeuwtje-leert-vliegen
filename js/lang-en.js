@@ -200,6 +200,9 @@ Object.assign(KH.en.strings, {
   '"Hehehe… bouwtekeningen van een reuzenschans en een monstertank! Die zijn wat waard."': '"Hehehe… blueprints for a giant ramp and a monster tank! Those are worth a pretty penny."',
   'Hé! Waar gaat die hyena met die tekeningen naartoe?': 'Hey! Where is that hyena going with those blueprints?',
   'hihihi!': 'heeheehee!',
+  // ---------- dag en nacht (js/daynight.js)
+  'Altijd dag. Klik: dag en nacht volgens de klok': 'Always daytime. Click: day and night by the clock',
+  'Dag en nacht volgens de klok. Klik: altijd dag': 'Day and night by the clock. Click: always daytime',
   // ---------- finalefilmpje (js/finale.js) en rivalen (js/rivals.js)
   'Diep in het lavaland…': 'Deep in the lava land…',
   'KRAKA-BOEM! De Lavavulkaan ligt in duizend stukken!': 'KA-BOOM! The Lava volcano lies in a thousand pieces!',
