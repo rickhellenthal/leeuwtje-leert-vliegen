@@ -1765,32 +1765,66 @@ body:has(#wardrobe:not(.hidden)) #version { display: none; }
 #ranking.thrown .clipboard { animation: throw-book 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 #ranking.closing { animation: undim-table 0.36s ease-in both; }
 #ranking.closing .clipboard { animation: toss-book 0.36s cubic-bezier(0.5, 0, 0.8, 0.4) both; }
-.rank-board { width: min(640px, calc(100vw - 80px)); }
-.rank-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0 12px; }
+.rank-board { width: min(760px, calc(100vw - 80px)); }
+.rank-board .board-paper { transition: height 0.3s ease; } /* hoogte soepel mee laten groeien/krimpen (js/leaderboard.js) */
+.rank-board .board-paper.sizing { overflow: hidden; }
+.rank-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 6px 0 8px; }
 .rank-tab, .rank-tab:hover:not(:disabled), .rank-tab:active:not(:disabled) {
-  padding: 4px 12px; font-size: 16px; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; color: #2e261e;
+  padding: 2px 8px; font-size: 14px; white-space: nowrap; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; color: #2e261e;
   background: transparent; border: 2px solid #3e3328; border-radius: 255px 10px 225px 10px / 10px 225px 10px 255px;
   box-shadow: none; transform: none;
 }
 .rank-tab:hover:not(:disabled) { background: rgba(140,200,225,0.35); }
 .rank-tab.on, .rank-tab.on:hover:not(:disabled) { background: rgba(245,161,66,0.45); font-weight: bold; }
-.rank-version { display: block; text-align: center; margin: -4px 0 10px; font-size: 14px; color: #5a4a3a; }
-.rank-version select { font: inherit; font-size: 15px; padding: 3px 8px; margin-left: 6px; border: 2px solid #3e3328; border-radius: 6px; background: #fffdf6; color: #2a1a10; }
+.rank-version { display: block; text-align: right; margin: 0 6px 4px; font-size: 12px; color: #7a6a58; }
+.rank-version select { font: inherit; font-size: 12px; padding: 1px 4px; margin-left: 4px; border: 1px solid #a8977f; border-radius: 4px; background: #fffdf6; color: #2a1a10; }
 .rank-table { width: 100%; border-collapse: collapse; font-size: 15px; }
 .rank-table td { padding: 3px 6px; height: 28px; white-space: nowrap; }
 .rank-table td:first-child { width: 34px; text-align: center; font-weight: bold; }
-.rank-table td:nth-child(2) { width: 100%; white-space: normal; overflow-wrap: anywhere; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
-.rank-table td:nth-child(3) { text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; }
-.rank-table td:nth-child(4), .rank-table td:nth-child(5) { color: #7a6a58; font-size: 12px; }
+.rank-table td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
+.rank-table td:nth-child(3), .rank-table td:nth-child(4) { color: #7a6a58; font-size: 12px; }
+.rank-table td:nth-child(5) { text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; }
+/* vaste breedtes (als het past), zodat de kolommen niet verspringen als je van soort record wisselt */
+.rank-table td:nth-child(3) { width: 52px; }
+.rank-table td:nth-child(4) { width: 56px; }
+.rank-table td:nth-child(5) { width: 92px; }
 .rank-table tr.mine td { background: rgba(124,196,67,0.3); }
+/* aanklikbaar: uitrusting en outfit van dat record (js/leaderboard.js toggleKit) */
+.rank-table tr.has-kit { cursor: pointer; }
+.rank-table tr.has-kit:hover td { background: rgba(140,200,225,0.25); }
+.rank-table tr.has-kit td:nth-child(2)::after {
+  content: ''; display: inline-block; margin-left: 10px; vertical-align: 1px; transition: transform 0.2s ease;
+  border-left: 7px solid #8a6a3a; border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent;
+}
+.rank-table tr.kit-open td:nth-child(2)::after { transform: rotate(90deg); }
+.rank-table tr.kit-open td { background: rgba(245,161,66,0.22); }
+.rank-table tr.kit-row td { padding: 0 6px 8px; height: auto; background: rgba(245,161,66,0.12); white-space: normal; text-align: left; font-weight: normal; }
+.rank-kit { display: flex; align-items: center; gap: 16px; padding: 8px 4px 6px 4px; }
+.rank-kit-lion { width: 230px; height: 160px; flex: none; }
+.rank-kit-slots { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; font-size: 14px; color: #3e3328; }
 /* nog niet meedoen: je eigen record, gestippeld op de plek waar je zou staan */
 .rank-table tr.ghost td { background: rgba(245,161,66,0.18); border-top: 2px dashed rgba(194,97,28,0.55); border-bottom: 2px dashed rgba(194,97,28,0.55); color: #8a4a14; }
 .rank-status { text-align: center; color: #6a5a48; margin: 10px 0; min-height: 1em; }
+/* laden: draaiend rondje over de lijst heen (js/leaderboard.js) */
+.rank-content { position: relative; }
+.rank-content.loading { min-height: 64px; }
+.rank-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  background: rgba(251,247,236,0.7); border-radius: 8px; opacity: 0; transition: opacity 0.2s ease;
+}
+.rank-content.loading .rank-loading { opacity: 1; pointer-events: auto; transition-delay: 0.1s; } /* snel geladen? dan zie je hem niet */
+.rank-spinner {
+  width: 34px; height: 34px; border-radius: 50%; border: 4px solid rgba(62,51,40,0.2); border-top-color: #e0892e;
+  animation: rankSpin 0.8s linear infinite;
+}
+@keyframes rankSpin { to { transform: rotate(360deg); } }
 .rank-join { border-top: 2px dashed rgba(62,51,40,0.35); margin-top: 10px; padding-top: 10px; font-size: 14px; color: #4a3c2e; }
 .rank-join p { margin: 0 0 8px; }
 .rank-form { display: flex; gap: 8px; }
 .rank-form input { flex: 1; font-size: 17px; padding: 6px 10px; border: 2px solid #3e3328; border-radius: 6px; background: #fffdf6; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
 .rank-form button { font-size: 17px; padding: 6px 16px; }
+.rank-error { margin: 6px 0 0; min-height: 0; color: #c22a1c; font-size: 13.5px; }
+.rank-error:empty { display: none; }
 #btn-ranking.hidden, .title-rank.hidden { display: none; }
 
 /* titelscherm: ranglijst op een eigen papiertje, schuin onder het titelpapier vandaan (rechts) */
@@ -1850,3 +1884,20 @@ body:has(#wardrobe:not(.hidden)) #version { display: none; }
   box-shadow: none; transform: none;
 }
 .pb-btn:hover:not(:disabled) { background: rgba(255,255,255,0.8); }
+
+/* Net behaalde medaille in de werkplaats (js/ui.js medalToasts): kaartje rechtsboven, onder de geluidsknoppen */
+#medal-toasts { position: fixed; top: 56px; right: 16px; z-index: 999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.medal-toast {
+  position: relative; width: 270px; height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding-left: 66px;
+  background: rgba(30,20,10,0.82); border: 2.5px solid #c2c8cf; border-radius: 14px; font-family: system-ui, sans-serif;
+  animation: medalToastIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both, medalToastOut 0.5s ease-in forwards;
+}
+.medal-toast .medal-face { left: 34px; bottom: auto; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); font-size: 22px; border: 0; }
+.medal-toast span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.medal-toast small { font-size: 12px; font-weight: bold; color: #c2c8cf; }
+.medal-toast b { font-size: 17px; color: #fff6e0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.medal-toast.brons { border-color: #b8743a; } .medal-toast.brons small { color: #b8743a; }
+.medal-toast.goud { border-color: #f2c53d; } .medal-toast.goud small { color: #f2c53d; }
+.medal-toast.platina { border-color: #bfe8f2; } .medal-toast.platina small { color: #bfe8f2; }
+@keyframes medalToastIn { from { transform: translateX(calc(100% + 30px)); } to { transform: none; } }
+@keyframes medalToastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(calc(100% + 30px)); } }

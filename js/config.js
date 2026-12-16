@@ -3,7 +3,7 @@ window.KH = window.KH || {};
 
 // Versienummer, rechtsonder op het titelscherm en in de werkplaats. Ophogen bij elke update en in CHANGELOG.md zetten:
 // 2.3.0 → 2.4.0 bij nieuwe dingen, 2.3.0 → 2.3.1 bij alleen reparaties.
-KH.version = '2.9.1';
+KH.version = '2.10.0';
 
 KH.config = {
   gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
@@ -655,6 +655,7 @@ KH.milestoneReward = (i) => KH.nicePrice(10 * Math.pow(KH.priceStep, i));
 
 // ---------- Medailles: bijzondere prestaties, eenmalig, leveren maanmunten op ----------
 // check(c) krijgt { res, stats, save } na een vlucht (res = uitslag, stats = vluchtgegevens).
+// anytime: de check kijkt alleen naar de save (c = { save }), dus je krijgt hem ook meteen in de werkplaats (na een aankoop).
 // Maanmunten per medaille (de Zwarte Markt rekent in dezelfde maat: het goedkoopste spul kost 100).
 // Was 50 / 100 / 150; oude spellen krijgen het verschil erbij voor de medailles die ze al hadden (save.js, moonRate).
 KH.medalTiers = { brons: { points: 100, label: 'Brons' }, zilver: { points: 200, label: 'Zilver' }, goud: { points: 300, label: 'Goud' },
@@ -667,13 +668,13 @@ KH.medals = [
   { id: 'ballon', chain: 'ballon', tier: 'brons', icon: '🎈', name: 'Ballonvaarder', desc: 'Pak een ballon.', check: (c) => c.stats.balloons >= 1 },
   { id: 'vogels', chain: 'vogel', tier: 'brons', icon: '🐦', name: 'Vogelvriend', desc: 'Vlieg door een zwerm vogels.', check: (c) => c.stats.birds >= 1 },
   { id: 'spaarpot', chain: 'munt', tier: 'brons', icon: '🪙', name: 'Spaarpot', desc: 'Pak 20 muntjes in één vlucht.', check: (c) => c.stats.coins >= 20 },
-  { id: 'slee', tier: 'brons', icon: '🛷', name: 'Eigen slee', desc: 'Koop je eerste slee.', check: (c) => c.save.owned.sled.length > 1 },
+  { id: 'slee', anytime: true, tier: 'brons', icon: '🛷', name: 'Eigen slee', desc: 'Koop je eerste slee.', check: (c) => c.save.owned.sled.length > 1 },
   { id: 'volhouder', chain: 'dag', tier: 'brons', icon: '📅', name: 'Volhouder', desc: 'Vlieg 10 dagen.', check: (c) => c.save.day >= 10 },
   { id: 'volhouder2', chain: 'dag', tier: 'zilver', icon: '🗓️', name: 'Doorzetter', desc: 'Vlieg 30 dagen.', check: (c) => c.save.day >= 30 },
   { id: 'volhouder3', chain: 'dag', tier: 'goud', icon: '🏅', name: 'Taaie leeuw', desc: 'Vlieg 50 dagen.', check: (c) => c.save.day >= 50 },
   { id: 'vogels2', chain: 'vogel', tier: 'zilver', icon: '🕊️', name: 'Zwermvlieger', desc: 'Vlieg door 3 zwermen vogels in één vlucht.', check: (c) => c.stats.birds >= 3 },
   { id: 'vogels3', chain: 'vogel', tier: 'goud', icon: '🦅', name: 'Koning van de lucht', desc: 'Vlieg door 6 zwermen vogels in één vlucht.', check: (c) => c.stats.birds >= 6 },
-  { id: 'rijkaard', tier: 'zilver', icon: '🤑', name: 'Rijkaard', desc: 'Heb 10.000 muntjes tegelijk in je spaarpot.', check: (c) => c.save.money >= 10000 },
+  { id: 'rijkaard', anytime: true, tier: 'zilver', icon: '🤑', name: 'Rijkaard', desc: 'Heb 10.000 muntjes tegelijk in je spaarpot.', check: (c) => c.save.money >= 10000 },
   { id: 'termietsloper', tier: 'brons', secret: true, icon: '🐜', name: 'Termietenschrik', desc: 'Sloop de Termietenheuvel.', check: (c) => c.stats.broken.includes('termiet') },
   { id: 'dubbelsloper', tier: 'zilver', icon: '💥', name: 'Dubbelsloper', desc: 'Sloop twee obstakels in één vlucht.', check: (c) => c.stats.broken.length >= 2 },
   { id: 'boomsloper', tier: 'zilver', secret: true, icon: '🌳', name: 'Boomsloper', desc: 'Sloop de Reuzenbaobab.', check: (c) => c.stats.broken.includes('baobab') },
@@ -757,11 +758,11 @@ KH.ownsAll = (save, cat, kind) => KH.catalog[cat].items.every((it) => it.omega |
   for (const cat of ['sled', 'wings', 'rocket', 'payload']) {
     for (const sec of KH.catalog[cat].sections) {
       const what = cat === 'payload' && sec.key === 'drop' ? 'afwerpspullen' : sec.label.toLowerCase();
-      KH.medals.push({ id: `verzamel-${cat}-${sec.key}`, tier: 'zilver', icon: sec.icon, name: `Alle ${what}`,
+      KH.medals.push({ id: `verzamel-${cat}-${sec.key}`, anytime: true, tier: 'zilver', icon: sec.icon, name: `Alle ${what}`,
         desc: `Koop alle ${what}.`, check: (c) => KH.ownsAll(c.save, cat, sec.key) });
     }
     const g = gold[cat];
-    KH.medals.push({ id: g.id, tier: 'goud', icon: g.icon, name: g.name, desc: `Koop alle ${g.what}.`, check: (c) => KH.ownsAll(c.save, cat) });
+    KH.medals.push({ id: g.id, anytime: true, tier: 'goud', icon: g.icon, name: g.name, desc: `Koop alle ${g.what}.`, check: (c) => KH.ownsAll(c.save, cat) });
   }
 }
 

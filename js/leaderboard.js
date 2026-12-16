@@ -30,6 +30,11 @@
     distance: KH.t('Verst'), height: KH.t('Hoogst'), speed: KH.t('Snelst'), duration: KH.t('Langst in de lucht'),
     earned: KH.t('Meest verdiend'), stars: KH.t('Meeste sterren'),
   })[kind];
+  // kort, met een plaatje, voor de tabjes (zodat ze op één rij passen); de lange naam staat in het wolkje bij aanwijzen
+  const tabLabel = (kind) => ({
+    distance: '📏 ' + KH.t('Verst'), height: '⛰️ ' + KH.t('Hoogst'), speed: '💨 ' + KH.t('Snelst'), duration: '⏱️ ' + KH.t('Langst'),
+    earned: '🪙 ' + KH.t('Munten'), stars: '⭐ ' + KH.t('Sterren'),
+  })[kind];
   const show = (kind, v) => ({
     distance: () => fmt(v) + ' m',
     height: () => fmt(v) + ' m',
@@ -48,7 +53,7 @@
     try {
       const res = await fetch(SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/' + path, { ...opts, headers, signal: ctrl.signal });
       if (!res.ok) throw new Error('Ranglijst: ' + res.status + ' ' + (await res.text()));
-      return res.status === 204 || opts.method === 'POST' ? null : res.json();
+      return res.status === 204 || (opts.method === 'POST' && !opts.read) ? null : res.json();
     } finally {
       clearTimeout(timer);
     }
@@ -68,6 +73,11 @@
     return 0;
   };
   const SEL = 'select=player,name,value,version,day,suspect';
+  // kit: de uitrusting en outfit uit de vlucht van het record (2.10.0). Staat de kolom nog niet in Supabase
+  // (supabase/ranglijst.sql nog niet opnieuw uitgevoerd), dan gaat alles gewoon zonder.
+  const kitMissing = (e) => /kit/.test(String(e && e.message));
+  // de database weigert een naam die al bij een andere speler hoort (hoofdletters tellen niet mee, zie ranglijst.sql)
+  const nameTaken = (e) => /naam_bezet/.test(String(e && e.message));
 
   const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 20);
   const newId = () => (crypto.randomUUID ? crypto.randomUUID()
@@ -112,13 +122,23 @@
         duration: round2(res.duration), time: round2(flight.time),
         ramp: round2(Math.max(...flight.ramp.points.map((p) => p.y))), // hoogste punt van de schans
         earned: round2(res.total), stars: round2(flight.stats.stars), // munten (alles, mijlpalen erbij) en sterren
+        kit: this.kitOf(flight.save), // waarmee je vloog: te zien als je op de regel in de ranglijst klikt
+      };
+    },
+    // Uitrusting en outfit (alleen de id's): slee, vlieger, raket, lading (+ extra vakjes), hoedje, sjaal/cape, pakje, spoor
+    kitOf(save) {
+      const w = (key) => KH.wardrobeItem(save, key).id;
+      return {
+        sled: save.equipped.sled, wings: save.equipped.wings, rocket: save.equipped.rocket, payload: save.equipped.payload,
+        extra: Object.values(save.extra || {}).filter(Boolean),
+        hat: w('hats'), neck: w('necks'), suit: w('suits'), trail: w('trails'),
       };
     },
 
     // Wachtrij versturen. persist() wordt aangeroepen als er iets verstuurd is (om de save op te slaan).
     async sync(save, persist) {
       const b = save.board;
-      if (!this.enabled || !b || busy.has(save)) return;
+      if (!this.enabled || !b || b.nameTaken || busy.has(save)) return;
       const kinds = Object.keys(b.queue || {});
       if (!kinds.length) return;
       busy.add(save);
@@ -128,12 +148,29 @@
           const keys = isNew ? [...F_KEYS, ...F_NEW] : F_KEYS;
           const rows = kinds.filter((k) => NEW_KINDS.includes(k) === isNew).map((kind) => {
             const { value, version, day, f } = b.queue[kind];
-            return { player: b.id, name: b.name, kind, value, version, day, ...flightCols(f, keys) };
+            const row = { player: b.id, name: b.name, kind, value, version, day, ...flightCols(f, keys) };
+            if (this._kitCol !== false) row.kit = (f && f.kit) || null;
+            return row;
           });
           if (!rows.length) continue;
+          const post = (list) => api('records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(list) });
           try {
-            await api('records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(rows) });
+            try {
+              await post(rows);
+            } catch (e) {
+              if (!('kit' in rows[0]) || !kitMissing(e)) throw e;
+              this._kitCol = false; // nog geen kolom kit in de database: dan zonder
+              for (const r of rows) delete r.kit;
+              await post(rows);
+            }
           } catch (e) {
+            if (nameTaken(e)) {
+              // iemand anders had deze naam al: niets meer versturen tot je een nieuwe naam kiest (renderJoin)
+              b.nameTaken = true;
+              if (persist) persist();
+              if (this.isOpen && this._save === save) this.renderJoin();
+              return;
+            }
             console.warn('Ranglijst: versturen lukte niet, later nog eens', e);
             continue;
           }
@@ -148,15 +185,52 @@
       }
     },
 
-    join(save, name, persist) {
+    // Is de naam nog vrij (hoofdletters tellen niet mee)? id = je eigen id (je eigen naam is niet bezet).
+    // Gooit een fout als het niet te controleren is (geen internet). Kent de database de controle nog niet: vrij.
+    async nameFree(name, id = null) {
+      try {
+        return !!(await api('rpc/ranglijst_naam_vrij', { method: 'POST', read: true, body: JSON.stringify({ n: name, p: id }) }));
+      } catch (e) {
+        if (/^Ranglijst: 404/.test(String(e && e.message))) return true; // supabase/ranglijst.sql nog niet bijgewerkt
+        throw e;
+      }
+    },
+
+    // Meedoen. Geeft 'ok', 'empty' (geen naam), 'taken' (al van iemand anders) of 'offline' (niet te controleren).
+    async join(save, name, persist) {
       name = cleanName(name);
-      if (!name || save.board) return false;
+      if (!name) return 'empty';
+      if (save.board) return 'ok';
+      try {
+        if (!(await this.nameFree(name))) return 'taken';
+      } catch (e) {
+        console.warn('Ranglijst: naam controleren lukte niet', e);
+        return 'offline';
+      }
+      if (save.board) return 'ok';
       save.board = { id: newId(), name, sent: {}, queue: {} };
       // wat je al had: met welke versie weten we niet, alleen dat het deze versie of eerder was
       this.note(save, '≤' + KH.version);
       if (persist) persist();
       this.sync(save, persist);
-      return true;
+      return 'ok';
+    },
+    // Nieuwe naam kiezen (als je oude naam bezet bleek). Zelfde antwoorden als join.
+    async rename(save, name, persist) {
+      const b = save.board;
+      name = cleanName(name);
+      if (!name) return 'empty';
+      try {
+        if (!(await this.nameFree(name, b.id))) return 'taken';
+      } catch (e) {
+        console.warn('Ranglijst: naam controleren lukte niet', e);
+        return 'offline';
+      }
+      b.name = name;
+      delete b.nameTaken;
+      if (persist) persist();
+      this.sync(save, persist);
+      return 'ok';
     },
 
     // Stoppen met meedoen: je records gaan van de ranglijst af (echt gewist, via de functie ranglijst_stoppen in
@@ -233,7 +307,8 @@
       for (const kind of KINDS) {
         const t = document.createElement('button');
         t.className = 'rank-tab' + (kind === this._kind ? ' on' : '');
-        t.textContent = label(kind);
+        t.textContent = tabLabel(kind);
+        t.title = label(kind);
         t.onclick = () => { if (kind === this._kind) return; this._kind = kind; sfx('blad'); this.render(); this.load(); };
         tabs.appendChild(t);
       }
@@ -246,6 +321,41 @@
       box.innerHTML = '';
       if (!save) {
         box.innerHTML = `<p>${KH.t('Zelf meedoen? Kies een spel en open de ranglijst in de werkplaats.')}</p>`;
+        return;
+      }
+      // Naam intypen en laten controleren (meedoen, of een nieuwe naam als de oude bezet bleek)
+      const nameForm = (button, action) => {
+        const form = document.createElement('form');
+        form.className = 'rank-form';
+        form.innerHTML = `<input id="rank-name" maxlength="20" autocomplete="off" placeholder="${KH.t('Je naam')}"><button>${button}</button>`;
+        const msg = document.createElement('p');
+        msg.className = 'rank-error';
+        const input = form.querySelector('input'), btn = form.querySelector('button');
+        input.addEventListener('keydown', (e) => e.stopPropagation()); // spatie hoort in de naam, niet bij het spel
+        input.addEventListener('input', () => { msg.textContent = ''; });
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          if (btn.disabled) return;
+          btn.disabled = true;
+          const r = await action(input.value);
+          btn.disabled = false;
+          if (r === 'ok') { this.renderJoin(); setTimeout(() => this.load(), 1200); return; } // even wachten tot je records er staan
+          msg.textContent = r === 'taken' ? KH.t('Die naam is al van iemand anders. Kies een andere naam.')
+            : r === 'offline' ? KH.t('Kon niet kijken of die naam nog vrij is. Is er internet?') : '';
+          if (r === 'taken') sfx('nee');
+          input.focus();
+        };
+        return [form, msg];
+      };
+      if (save.board && save.board.nameTaken) {
+        // je naam bleek al van iemand anders (bijvoorbeeld meegedaan zonder internet): kies een nieuwe
+        const p = document.createElement('p');
+        const [before, after = ''] = KH.t('De naam {naam} is al van iemand anders. Kies een nieuwe naam, dan komen je records op de ranglijst.').split('{naam}');
+        const me = document.createElement('b');
+        me.className = 'rank-me';
+        me.textContent = save.board.name;
+        p.append(before, me, after);
+        box.append(p, ...nameForm(KH.t('Opslaan'), (name) => this.rename(save, name, this._persist)));
         return;
       }
       if (save.board) {
@@ -273,16 +383,9 @@
         box.append(p, stop);
         return;
       }
-      box.innerHTML = `<p>${KH.t('Doe mee! Kies een naam, dan komen je records op de ranglijst. Gebruik geen achternaam: iedereen kan hem zien.')}</p>
-        <form class="rank-form"><input id="rank-name" maxlength="20" autocomplete="off" placeholder="${KH.t('Je naam')}"><button>${KH.t('Meedoen')}</button></form>`;
-      const input = box.querySelector('input');
-      input.addEventListener('keydown', (e) => e.stopPropagation()); // spatie hoort in de naam, niet bij het spel
-      box.querySelector('form').onsubmit = (e) => {
-        e.preventDefault();
-        if (!this.join(save, input.value, this._persist)) { input.focus(); return; }
-        this.renderJoin();
-        setTimeout(() => this.load(), 1200); // even wachten tot je records er staan
-      };
+      const p = document.createElement('p');
+      p.textContent = KH.t('Doe mee! Kies een naam, dan komen je records op de ranglijst. Gebruik geen achternaam: iedereen kan hem zien.');
+      box.append(p, ...nameForm(KH.t('Meedoen'), (name) => this.join(save, name, this._persist)));
     },
 
     // Welke versies staan er op de ranglijst? Voor het keuzelijstje (de versie zonder '≤': '≤2.8.3' hoort bij 2.8.3).
@@ -320,23 +423,84 @@
 
     // de rijen voor deze soort (en versie)
     fetchRows(kind, version) {
+      if (this._kitCol !== false) {
+        return this.fetchRowsSel(kind, version, SEL + ',kit')
+          .catch((e) => { if (!kitMissing(e)) throw e; this._kitCol = false; return this.fetchRowsSel(kind, version, SEL); });
+      }
+      return this.fetchRowsSel(kind, version, SEL);
+    },
+    fetchRowsSel(kind, version, SEL) {
       const order = `&order=value.desc,created_at.asc&limit=${LIMIT}`;
       if (!version) return api(`ranglijst?${SEL}&kind=eq.${kind}${order}`);
       // per versie: het beste record van elke speler in die versie. Zonder die view (oude database) laten we
       // de spelers zien van wie het beste record in die versie gehaald is.
       if (this._perVersion !== false) {
         return api(`ranglijst_per_versie?${SEL}&kind=eq.${kind}&v=eq.${encodeURIComponent(version)}${order}`)
-          .catch(() => { this._perVersion = false; return this.fetchRows(kind, version); });
+          .catch((e) => { if (kitMissing(e)) throw e; this._perVersion = false; return this.fetchRowsSel(kind, version, SEL); });
       }
       const vs = encodeURIComponent(`("${version}","≤${version}")`);
       return api(`ranglijst?${SEL}&kind=eq.${kind}&version=in.${vs}${order}`);
+    },
+
+    // Uitklapregel onder een record: Leeuwtje met de spullen en outfit van die vlucht, en de namen erbij
+    toggleKit(tr, kit) {
+      const open = tr.nextElementSibling && tr.nextElementSibling.classList.contains('kit-row');
+      for (const row of $('rank-list').querySelectorAll('tr.kit-row')) { row.previousElementSibling.classList.remove('kit-open'); row.remove(); }
+      sfx('blad');
+      if (open) return;
+      tr.classList.add('kit-open');
+      const row = document.createElement('tr');
+      row.className = 'kit-row';
+      const td = document.createElement('td');
+      td.colSpan = tr.children.length;
+      const box = document.createElement('div');
+      box.className = 'rank-kit';
+      const lion = document.createElement('canvas');
+      lion.className = 'rank-kit-lion';
+      const grid = document.createElement('div');
+      grid.className = 'rank-kit-slots';
+      const find = (arr, id) => arr.find((it) => it.id === id);
+      const gear = (cat, id) => find(KH.catalog[cat].items, id);
+      const cloth = (key, id) => find(KH.wardrobe[key], id) || KH.wardrobe[key][0];
+      // de spullen als namen, in hetzelfde 2×2-raster als de werkplaats (slee, vlieger / raket, lading), extra lading eronder
+      const slot = (label, it) => {
+        const el = document.createElement('div');
+        const what = document.createElement('b');
+        what.textContent = label + ': ';
+        el.append(what, it.name);
+        grid.appendChild(el);
+      };
+      const WHAT = { sled: 'Slee', wings: 'Vlieger', rocket: 'Raket', payload: 'Lading' };
+      for (const cat of KH.catalogOrder) { const it = gear(cat, kit[cat]); if (it) slot(KH.t(WHAT[cat]), it); }
+      for (const id of kit.extra || []) { const it = gear('payload', id); if (it) slot(KH.t('Extra'), it); }
+      const outfit = {};
+      for (const sec of KH.wardrobe.sections) if (sec.slot !== 'trail') outfit[sec.slot] = cloth(sec.key, kit[sec.slot]);
+      box.append(lion, grid);
+      td.appendChild(box);
+      row.appendChild(td);
+      tr.after(row);
+      // Leeuwtje met alles aan (vlieger en sjaal wapperen), zolang de regel open is
+      const look = (cat) => { const it = gear(cat, kit[cat]); return it ? it.look : KH.catalog[cat].items[0].look; };
+      const payloads = [kit.payload, ...(kit.extra || [])].map((id) => gear('payload', id))
+        .filter((it) => it && it.look && it.look.type !== 'none').map((it) => ({ look: it.look, belly: it.kind === 'charm' }));
+      const o = { sled: look('sled'), wings: look('wings'), rocket: look('rocket'), payloads, outfit, goggles: 1, happy: true };
+      const draw = (now) => {
+        if (!row.isConnected) return;
+        const t = now / 1000;
+        KH.drawLionPreview(lion, o, t);
+        requestAnimationFrame(draw);
+      };
+      requestAnimationFrame(draw);
     },
 
     async load() {
       const kind = this._kind, version = this._version || '';
       const list = $('rank-list');
       const status = $('rank-status');
-      status.textContent = KH.t('Laden…');
+      // laden: een draaiend rondje over de lijst (die blijft staan tot de nieuwe er is)
+      const content = $('rank-content');
+      this._loading = (this._loading || 0) + 1;
+      content.classList.add('loading');
       try {
         const rows = await this.fetchRows(kind, version);
         const mine = await this.myIds();
@@ -354,7 +518,7 @@
         const ghost = () => {
           const tr = document.createElement('tr');
           tr.className = 'ghost';
-          const cells = [`(${ghostAt + 1})`, KH.t('Jij (doet nog niet mee)'), show(kind, mineVal), '', ''];
+          const cells = [`(${ghostAt + 1})`, KH.t('Jij (doet nog niet mee)'), '', '', show(kind, mineVal)];
           for (const c of cells) { const td = document.createElement('td'); td.textContent = c; tr.appendChild(td); }
           tr.title = KH.t('Zo zou je erop staan. Doe mee om echt op de ranglijst te komen!');
           list.appendChild(tr);
@@ -363,8 +527,14 @@
           if (i === ghostAt) ghost();
           const tr = document.createElement('tr');
           if (mine.has(r.player)) tr.className = 'mine';
-          const cells = [i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1, r.name, show(kind, r.value), String(r.version).replace(/^(≤?)/, '$1v'), r.day ? KH.t('dag {dag}', { dag: r.day }) : ''];
+          const cells = [i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1, r.name, String(r.version).replace(/^(≤?)/, '$1v'), r.day ? KH.t('dag {dag}', { dag: r.day }) : '', show(kind, r.value)];
           for (const c of cells) { const td = document.createElement('td'); td.textContent = c; tr.appendChild(td); }
+          // aanklikken: de uitrusting en outfit van dit record eronder uitklappen
+          if (r.kit && typeof r.kit === 'object') {
+            tr.classList.add('has-kit');
+            tr.title = KH.t('Klik om te zien waarmee {naam} vloog', { naam: r.name });
+            tr.onclick = () => this.toggleKit(tr, r.kit);
+          }
           // door de database als verdacht gemarkeerd (supabase/ranglijst.sql): vlaggetje achter de naam
           if (r.suspect) {
             tr.classList.add('suspect');
@@ -384,6 +554,8 @@
         console.warn(e);
         list.innerHTML = '';
         status.textContent = KH.t('De ranglijst kon niet geladen worden. Is er internet?');
+      } finally {
+        if (--this._loading === 0) content.classList.remove('loading');
       }
     },
   };
@@ -391,5 +563,27 @@
   window.addEventListener('DOMContentLoaded', () => {
     $('rank-close').onclick = () => KH.board.close();
     $('ranking').addEventListener('click', (e) => { if (e.target.id === 'ranking') KH.board.close(); });
+    smoothHeight($('ranking').querySelector('.board-paper'));
   });
+
+  // Het papier groeit en krimpt soepel mee als de inhoud verandert (ander tabje, andere versie, meedoen …).
+  // shown = de hoogte die je ziet; als de inhoud verandert, animeren we van daar naar de nieuwe hoogte.
+  function smoothHeight(paper) {
+    let shown = 0, animating = false;
+    const done = () => { animating = false; paper.style.height = ''; paper.classList.remove('sizing'); };
+    new ResizeObserver(() => { if (!animating) shown = paper.offsetHeight; }).observe(paper);
+    paper.addEventListener('transitionend', (e) => { if (e.target === paper && e.propertyName === 'height') done(); });
+    new MutationObserver(() => {
+      const from = animating ? paper.offsetHeight : shown;
+      paper.style.height = '';
+      const to = paper.offsetHeight;
+      shown = to;
+      if (!from || !to || Math.abs(to - from) < 2) { if (animating) done(); return; }
+      paper.classList.add('sizing');
+      paper.style.height = from + 'px';
+      void paper.offsetHeight;
+      paper.style.height = to + 'px';
+      animating = true;
+    }).observe(paper, { childList: true, subtree: true, characterData: true });
+  }
 })();

@@ -47,9 +47,27 @@
   let flight = new KH.Flight(save, 'idle');
   renderer.updateCamera(flight, 0, true);
 
+  // Medailles die alleen van je spullen/spaarpot afhangen (anytime in config.js, zoals de verzamelmedailles):
+  // die krijg je meteen in de werkplaats, niet pas na je volgende vlucht. Kaartje rechtsboven, net als tijdens het vliegen.
+  function shopMedals() {
+    const got = [];
+    for (const m of KH.medals) {
+      if (!m.anytime || save.medals[m.id] || !m.check({ save })) continue;
+      save.medals[m.id] = save.day;
+      save.moon += KH.medalTiers[m.tier].points;
+      got.push(m);
+    }
+    if (got.length) {
+      setTimeout(() => sfx('medaille'), 250); // na het kassageluidje
+      KH.ui.medalToasts(got);
+    }
+  }
+
   function goShop(fromResults = false) {
     state = 'shop';
     if (fromResults) lockKeys(1500);
+    shopMedals(); // oude spellen die al aan een verzamelmedaille voldoen
+    autoSave();
     flight = new KH.Flight(save, 'idle');
     renderer.updateCamera(flight, 0, true);
     KH.ui.renderShop(save);
@@ -58,6 +76,7 @@
 
   // Na een aankoop: opslaan en de winkel (en catalogus) opnieuw tekenen.
   function refresh() {
+    shopMedals();
     autoSave();
     flight = new KH.Flight(save, 'idle'); // schans in de achtergrond groeit mee
     renderer.updateCamera(flight, 0, true);

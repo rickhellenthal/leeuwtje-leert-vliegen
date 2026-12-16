@@ -3,6 +3,19 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.10.0 — 2026-12-16
+- **Fixed:** medals for buying things (like "Buy all kites" or your first sled) now come right away in the workshop,
+  not only after your next flight. A little medal card pops up in the top-right corner
+- Old games that already have everything get those medals as soon as you open them
+- The leaderboard looks tidier: the tabs are shorter (with a little picture) and fit on one row,
+  and the version choice is small, on the right above the list. The paper now grows and shrinks smoothly
+  when the list changes
+- While the leaderboard loads, a little spinning circle shows on top of the list (instead of the word "Loading…")
+- **New:** click a record on the leaderboard to see what that player flew with: their sled, kite, rocket,
+  cargo and outfit, with a drawing of Leeuwtje wearing it all. This works for records set from this version on
+- Every name can only be used once on the leaderboard (capital letters don't count: "Chris" and "chris" are the same).
+  If your name is taken, you're asked to pick another one
+
 ## 2.9.1 — 2026-12-16
 - Stars are a bit harder to catch: they no longer show up right on your path, but a bit above or below it.
   Flying straight on isn't enough, you have to steer

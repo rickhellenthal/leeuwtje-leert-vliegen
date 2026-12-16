@@ -393,6 +393,26 @@
 
     setHandlers(h) { handlers = h; },
 
+    // Net behaalde medailles in de werkplaats: kaartjes rechtsboven (zoals drawMedalToasts tijdens de vlucht)
+    medalToasts(medals) {
+      let box = $('medal-toasts');
+      if (!box) { box = document.createElement('div'); box.id = 'medal-toasts'; document.body.appendChild(box); }
+      medals.forEach((m, i) => {
+        const el = document.createElement('div');
+        el.className = `medal-toast ${m.tier}`;
+        el.style.animationDelay = `${i * 0.15}s, ${4 + i * 0.15}s`;
+        const face = document.createElement('span'); face.className = 'medal-face'; face.textContent = m.icon;
+        const txt = document.createElement('span');
+        const kind = document.createElement('small');
+        kind.textContent = KH.t('MEDAILLE · {soort}', { soort: KH.medalTiers[m.tier].label.toUpperCase() });
+        const name = document.createElement('b'); name.textContent = m.name;
+        txt.append(kind, name);
+        el.append(face, txt);
+        box.appendChild(el);
+        setTimeout(() => el.remove(), (4.6 + i * 0.15) * 1000);
+      });
+    },
+
     // ---------- winkel ----------
     renderShop(save) {
       currentSave = save;

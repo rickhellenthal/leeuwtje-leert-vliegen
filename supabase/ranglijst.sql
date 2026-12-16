@@ -28,6 +28,12 @@ alter table public.records add column if not exists f_time     double precision;
 alter table public.records add column if not exists f_ramp     double precision; -- hoogste punt van de schans (m)
 alter table public.records add column if not exists f_earned   double precision; -- munten verdiend in die vlucht (2.9.0)
 alter table public.records add column if not exists f_stars    double precision; -- sterren gevangen in die vlucht (2.9.0)
+-- 2.10.0: waarmee je vloog (id's van slee, vlieger, raket, lading, extra vakjes, hoedje, sjaal, pakje en spoor).
+-- Klein houden: alleen een object van hooguit 1000 bytes.
+alter table public.records add column if not exists kit jsonb;
+alter table public.records drop constraint if exists records_kit_check;
+alter table public.records add constraint records_kit_check
+  check (kit is null or (jsonb_typeof(kit) = 'object' and pg_column_size(kit) < 1000));
 
 -- 2.9.0: twee soorten erbij (meest verdiend en meeste sterren in één vlucht). De check van hierboven geldt alleen
 -- voor een nieuwe tabel, dus voor een bestaande tabel opnieuw zetten.
@@ -77,7 +83,7 @@ $$;
 drop view if exists public.ranglijst;
 create view public.ranglijst as
   select distinct on (r.player, r.kind) encode(sha256(convert_to(r.player::text, 'UTF8')), 'hex') as player,
-         r.name, r.kind, r.value, r.version, r.day, r.created_at, public.ranglijst_verdacht(r) as suspect
+         r.name, r.kind, r.value, r.version, r.day, r.created_at, public.ranglijst_verdacht(r) as suspect, r.kit
   from public.records r
   order by r.player, r.kind, r.value desc, r.created_at;
 
@@ -89,7 +95,7 @@ grant select on public.ranglijst to anon;
 drop view if exists public.ranglijst_per_versie;
 create view public.ranglijst_per_versie as
   select distinct on (r.player, r.kind, ltrim(r.version, '≤')) encode(sha256(convert_to(r.player::text, 'UTF8')), 'hex') as player,
-         r.name, r.kind, r.value, r.version, ltrim(r.version, '≤') as v, r.day, r.created_at, public.ranglijst_verdacht(r) as suspect
+         r.name, r.kind, r.value, r.version, ltrim(r.version, '≤') as v, r.day, r.created_at, public.ranglijst_verdacht(r) as suspect, r.kit
   from public.records r
   order by r.player, r.kind, ltrim(r.version, '≤'), r.value desc, r.created_at;
 
@@ -104,3 +110,28 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function public.ranglijst_stoppen(uuid) from public, anon, authenticated;
 grant execute on function public.ranglijst_stoppen(uuid) to anon;
+
+-- 2.10.0: elke naam maar één keer op de ranglijst, hoofdletters tellen niet mee ('Chris' en 'chris' zijn dezelfde).
+-- Een record met een naam die al bij een andere speler hoort, wordt geweigerd met de melding 'naam_bezet'.
+-- Wie stopt met meedoen, geeft zijn naam weer vrij (zijn records worden gewist).
+create index if not exists records_naam on public.records (lower(name));
+
+create or replace function public.records_naam_uniek() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.records where lower(name) = lower(new.name) and player <> new.player) then
+    raise exception 'naam_bezet' using errcode = '23505';
+  end if;
+  return new;
+end
+$$;
+drop trigger if exists records_naam_uniek on public.records;
+create trigger records_naam_uniek before insert on public.records for each row execute function public.records_naam_uniek();
+
+-- Is deze naam nog vrij? (voor het spel, bij meedoen of een nieuwe naam kiezen). p = je eigen id: je eigen naam telt niet als bezet.
+create or replace function public.ranglijst_naam_vrij(n text, p uuid default null) returns boolean
+language sql stable security definer set search_path = public as $$
+  select not exists (select 1 from public.records where lower(name) = lower(btrim(n)) and (p is null or player <> p))
+$$;
+revoke all on function public.ranglijst_naam_vrij(text, uuid) from public, anon, authenticated;
+grant execute on function public.ranglijst_naam_vrij(text, uuid) to anon;
