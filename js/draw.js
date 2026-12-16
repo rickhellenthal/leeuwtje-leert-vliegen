@@ -1258,7 +1258,7 @@
       if (ob.id === 'ijsberg') return this.drawIceberg(x, gy, w, h, s, broken);
       if (ob.id === 'ijspaleis') return this.drawIcePalace(x, gy, w, h, s, broken);
       if (ob.id === 'basalt') return this.drawBasalt(x, gy, w, h, s, broken);
-      if (ob.id === 'trol') return this.drawTroll(x, gy, w, h, s, broken);
+      if (ob.id === 'trol') return this.drawGiantGeyser(x, gy, w, h, s, broken, f ? f.time : performance.now() / 1000);
       if (ob.id === 'vulkaan') return this.drawLavaVolcano(x, gy, w, h, s, broken);
       {
         if (broken) {
@@ -1668,7 +1668,7 @@
     }
 
     // ---------- geheime obstakels achter het IJspaleis ----------
-    // Basaltorgel (geiservlakte): zeshoekige zwarte zuilen naast elkaar, als orgelpijpen (KH.basaltColumns, dezelfde
+    // Basaltkolom (geiservlakte): zeshoekige zwarte zuilen naast elkaar, als orgelpijpen (KH.basaltColumns, dezelfde
     // maten als de bovenrand in config.js), met mos onderaan en damp ertussen. Kapot: stompjes en losse brokken.
     drawBasalt(x, gy, w, h, s, broken) {
       const ctx = this.ctx, t = performance.now() / 1000;
@@ -1725,99 +1725,116 @@
       }
     }
 
-    // Een trol van steen: grote ronde rug als een rotsblok met mos, kop met een dikke neus naar links.
-    // (x, gy) = midden onderaan, w/h = breedte en hoogte. awake = wakker: ogen open, zwaait.
-    // Slapend volgt hij KH.trollShapes (de bovenrand in config.js).
-    drawTrollBody(x, gy, w, h, awake) {
-      const ctx = this.ctx, t = performance.now() / 1000;
-      const lw = Math.max(1.2, w * 0.008);
-      const [[bu, bv, brx, bry], [hu, hv, hrx, hry]] = KH.trollShapes;
-      const stone = '#8a8478', dark = '#625d53', moss = '#6f8a45';
-      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = '#2a2620'; ctx.lineWidth = lw;
-      const body = { x: x + bu * w, y: gy - bv * h, rx: brx * w, ry: bry * h };
-      const head = { x: x + hu * w, y: gy - hv * h, rx: hrx * w, ry: hry * h };
-      // voeten
-      ctx.fillStyle = dark;
-      for (const fx of [-0.12, 0.3]) { ctx.beginPath(); ctx.ellipse(x + fx * w, gy - h * 0.03, w * 0.1, h * 0.05, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
-      // lijf: een groot rotsblok met vlekken en mos
-      ctx.fillStyle = stone;
-      ctx.beginPath(); ctx.ellipse(body.x, body.y, body.rx, body.ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.save(); ctx.beginPath(); ctx.ellipse(body.x, body.y, body.rx, body.ry, 0, 0, Math.PI * 2); ctx.clip();
-      ctx.fillStyle = 'rgba(40,35,30,0.2)'; ctx.beginPath(); ctx.ellipse(body.x + body.rx * 0.4, body.y + body.ry * 0.3, body.rx * 0.9, body.ry, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = dark;
-      for (let k = 0; k < 7; k++) { ctx.beginPath(); ctx.ellipse(body.x + (hash(k + 1) - 0.5) * body.rx * 1.5, body.y + (hash(k + 8) - 0.5) * body.ry * 1.4, body.rx * 0.08, body.ry * 0.05, 0, 0, Math.PI * 2); ctx.fill(); }
-      // mos op zijn rug, met een paar grassprietjes
-      ctx.fillStyle = moss;
-      ctx.beginPath(); ctx.ellipse(body.x + body.rx * 0.05, body.y - body.ry * 0.95, body.rx * 0.8, body.ry * 0.25, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      ctx.strokeStyle = moss; ctx.lineWidth = lw * 1.2;
-      ctx.beginPath();
-      for (let k = 0; k < 9; k++) { const gx = body.x + (k / 8 - 0.5) * body.rx * 1.2; const gtop = body.y - body.ry * Math.sqrt(Math.max(0, 1 - ((gx - body.x) / body.rx) ** 2)); ctx.moveTo(gx, gtop + 1); ctx.lineTo(gx + (hash(k) - 0.5) * w * 0.02, gtop - h * (0.03 + hash(k + 4) * 0.04)); }
-      ctx.stroke();
-      // arm: slapend ligt hij voor zijn lijf, wakker steekt hij hem omhoog en zwaait (die tekenen we na de kop)
-      const arm = (ax, ay, rot) => {
-        ctx.strokeStyle = '#2a2620'; ctx.lineWidth = lw; ctx.fillStyle = stone;
-        ctx.save(); ctx.translate(ax, ay); ctx.rotate(rot);
-        ctx.beginPath(); ctx.ellipse(w * 0.12, 0, w * 0.14, h * 0.07, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.arc(w * 0.26, 0, h * 0.06, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.restore();
-      };
-      if (!awake) arm(body.x - body.rx * 0.45, body.y + body.ry * 0.05, 0.9);
-      // kop met oortje, plukje mos-haar, dikke neus en ogen
-      ctx.strokeStyle = '#2a2620'; ctx.lineWidth = lw; ctx.fillStyle = stone;
-      ctx.beginPath(); ctx.ellipse(head.x + head.rx * 0.75, head.y - head.ry * 0.2, head.rx * 0.25, head.ry * 0.3, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(head.x, head.y, head.rx, head.ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = moss;
-      ctx.beginPath(); ctx.ellipse(head.x + head.rx * 0.1, head.y - head.ry * 0.9, head.rx * 0.6, head.ry * 0.22, -0.1, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#9b9387';
-      ctx.beginPath(); ctx.ellipse(head.x - head.rx * 0.85, head.y + head.ry * 0.15, head.rx * 0.42, head.ry * 0.33, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#2a2620';
-      if (awake) {
-        for (const ex of [-0.42, 0.02]) {
-          ctx.fillStyle = '#fff8e6'; ctx.beginPath(); ctx.arc(head.x + ex * head.rx, head.y - head.ry * 0.3, head.rx * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#2a2620'; ctx.beginPath(); ctx.arc(head.x + (ex - 0.04) * head.rx, head.y - head.ry * 0.3, head.rx * 0.06, 0, Math.PI * 2); ctx.fill();
-        }
-        // grote lach
-        ctx.beginPath(); ctx.arc(head.x - head.rx * 0.35, head.y + head.ry * 0.45, head.rx * 0.25, 0.2, Math.PI - 0.2); ctx.stroke();
-        arm(body.x + body.rx * 0.1, body.y - body.ry * 0.6, -1.35 + Math.sin(t * 5) * 0.4);
-      } else {
-        // dichte oogjes
-        ctx.beginPath();
-        for (const ex of [-0.42, 0.02]) { ctx.moveTo(head.x + (ex - 0.12) * head.rx, head.y - head.ry * 0.3); ctx.quadraticCurveTo(head.x + ex * head.rx, head.y - head.ry * 0.2, head.x + (ex + 0.12) * head.rx, head.y - head.ry * 0.3); }
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // Slapende trol (geiservlakte): hij snurkt (zzz) en is zo groot als een heuvel. Kapot: de rotsen om hem heen
-    // liggen los en hij is wakker: hij staat op en zwaait naar Leeuwtje.
-    drawTroll(x, gy, w, h, s, broken) {
-      const ctx = this.ctx, t = performance.now() / 1000;
+    // Reuzengeiser (geiservlakte): een kalkheuvel met trapjes zoals bij echte warmwaterbronnen, met turquoise badjes
+    // op elk terras en oranje kalkstrepen eronder (KH.geyserTop, dezelfde punten als de bovenrand in config.js).
+    // Bovenop een krater: om de zoveel tellen spuit er een torenhoge straal uit (KH.geyserJet). Kapot: een lage
+    // puinhoop met een badje, en de geiser spuit gewoon door. t = tijd in de vlucht (zelfde klok als flight.js).
+    drawGiantGeyser(x, gy, w, h, s, broken, t) {
+      const ctx = this.ctx, G = KH.giantGeyser;
+      const ob = KH.obstacles.find((o) => o.id === 'trol'), mh = h / ob.height; // pixels per meter (hoogte)
+      const lw = Math.max(1.2, w * 0.006);
+      const jet = KH.geyserJet(t);
+      const ph = ((t % G.period) + G.period) % G.period, soon = ph > G.period - 1.5; // vlak voor hij spuit: borrelen
+      const base = gy - h * (broken ? 0.12 : 0.93); // waar de straal begint
+      const P = (u, v) => [x + u * w, gy - v * h];
+      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       if (broken) {
-        for (let k = 0; k < 9; k++) {
-          const bx = x + (hash(k + 91) - 0.5) * w * 1.3, br = w * (0.04 + hash(k + 19) * 0.05);
-          ctx.fillStyle = k % 2 ? '#8a8478' : '#625d53';
-          ctx.beginPath(); ctx.ellipse(bx, gy - br * 0.3, br, br * 0.6, 0, Math.PI, 0); ctx.fill();
+        // brokken kalk en een plas warm water waar de heuvel stond
+        ctx.fillStyle = '#5cc6d3'; ctx.strokeStyle = '#8f8670'; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.ellipse(x, gy - h * 0.06, w * 0.16, h * 0.05, 0, 0, Math.PI * 2); ctx.fill();
+        for (let k = 0; k < 12; k++) {
+          const bx = x + (hash(k + 61) - 0.5) * w * 1.3, br = w * (0.04 + hash(k + 23) * 0.05);
+          if (Math.abs(bx - x) < w * 0.12) continue;
+          ctx.fillStyle = k % 3 === 0 ? '#e0b37a' : k % 2 ? '#e9e1cb' : '#d4c9ab';
+          ctx.beginPath(); ctx.ellipse(bx, gy - br * 0.3, br, br * 0.65, 0, Math.PI, 0); ctx.fill(); ctx.stroke();
         }
-        const hop = Math.abs(Math.sin(t * 2)) * h * 0.04;
-        this.drawTrollBody(x + Math.sin(t * 0.4) * w * 0.12, gy - hop, w * 0.5, h * 0.55, true);
-        return;
+        ctx.fillStyle = '#e9e1cb';
+        ctx.beginPath(); ctx.moveTo(x - w * 0.18, gy); ctx.quadraticCurveTo(x - w * 0.1, gy - h * 0.13, x - w * 0.05, base);
+        ctx.lineTo(x + w * 0.05, base); ctx.quadraticCurveTo(x + w * 0.1, gy - h * 0.13, x + w * 0.18, gy); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else {
+        const pts = KH.geyserTop;
+        // de heuvel zelf: licht kalkwit, onderaan wat donkerder
+        const g = ctx.createLinearGradient(0, gy - h, 0, gy);
+        g.addColorStop(0, '#f3ecd9'); g.addColorStop(1, '#cfc2a2');
+        ctx.fillStyle = g; ctx.strokeStyle = '#8f8670'; ctx.lineWidth = lw;
+        ctx.beginPath(); pts.forEach(([u, v], i) => (i ? ctx.lineTo(...P(u, v)) : ctx.moveTo(...P(u, v)))); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // oranje en bruine kalkstrepen die van elk trapje naar beneden lopen
+        ctx.save(); ctx.beginPath(); pts.forEach(([u, v], i) => (i ? ctx.lineTo(...P(u, v)) : ctx.moveTo(...P(u, v)))); ctx.closePath(); ctx.clip();
+        for (let i = 1; i < pts.length; i++) {
+          const [u0, v0] = pts[i - 1], [u1, v1] = pts[i];
+          if (Math.abs(v1 - v0) < 0.1 || v0 === 0 || v1 === 0) continue; // alleen de steile stukjes
+          const um = (u0 + u1) / 2, vt = Math.max(v0, v1);
+          for (let k = 0; k < 4; k++) {
+            const su = um + (hash(i * 9 + k) - 0.5) * 0.08, len = 0.12 + hash(i * 5 + k) * 0.14;
+            ctx.strokeStyle = k % 2 ? 'rgba(214,128,58,0.55)' : 'rgba(170,110,60,0.45)'; ctx.lineWidth = w * (0.006 + hash(k + i) * 0.008);
+            ctx.beginPath(); ctx.moveTo(...P(su, vt - 0.02)); ctx.lineTo(...P(su + (hash(k * 3 + i) - 0.5) * 0.02, vt - len)); ctx.stroke();
+          }
+        }
+        ctx.restore();
+        // turquoise badjes op de terrassen (de bijna vlakke stukjes), met een wit randje
+        for (let i = 1; i < pts.length; i++) {
+          const [u0, v0] = pts[i - 1], [u1, v1] = pts[i];
+          if (Math.abs(v1 - v0) > 0.05 || v0 < 0.1 || Math.abs(u0) < 0.05) continue;
+          // het badje: een kom water die het hele terras vult, met een wit kalkrandje en een glimlijntje
+          const d = 0.07, um = (u0 + u1) / 2;
+          ctx.fillStyle = '#5cc6d3'; ctx.strokeStyle = '#f7f3e6'; ctx.lineWidth = lw * 1.4;
+          ctx.beginPath(); ctx.moveTo(...P(u0, v0)); ctx.lineTo(...P(u1, v1));
+          ctx.quadraticCurveTo(...P(um, (v0 + v1) / 2 - d * 2), ...P(u0, v0)); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = lw;
+          ctx.beginPath(); ctx.moveTo(...P(u0 + (u1 - u0) * 0.3, (v0 + v1) / 2 - 0.012)); ctx.lineTo(...P(u0 + (u1 - u0) * 0.6, (v0 + v1) / 2 - 0.012)); ctx.stroke();
+        }
+        // de krater met warm water
+        ctx.fillStyle = '#3fb7c9'; ctx.strokeStyle = '#8f8670'; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.ellipse(x, gy - h * 0.94, w * 0.05, h * 0.025, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // mos onderaan
+        ctx.fillStyle = '#7d8f56';
+        for (let k = 0; k < 12; k++) {
+          const mx = x + (-0.5 + k / 11) * w, r = w * (0.02 + hash(k + 40) * 0.025);
+          ctx.beginPath(); ctx.ellipse(mx, gy, r * 1.4, r, 0, Math.PI, 0); ctx.fill();
+        }
+        // damp boven de badjes
+        for (let k = 0; k < 6; k++) {
+          const u = (t * 0.15 + k / 6) % 1, su = (hash(k + 50) - 0.5) * 0.7;
+          ctx.fillStyle = `rgba(240,244,240,${0.35 * (1 - u)})`;
+          ctx.beginPath(); ctx.arc(x + su * w + Math.sin(u * 4 + k) * w * 0.03, gy - KH.obstacleTop(ob, ob.x + su * ob.width) * mh - u * h * 0.25, w * (0.02 + u * 0.04), 0, Math.PI * 2); ctx.fill();
+        }
       }
-      this.drawTrollBody(x, gy, w, h, false);
-      // zzz uit zijn neus
-      const [, [hu, hv, , hry]] = KH.trollShapes;
-      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.strokeStyle = 'rgba(60,60,60,0.6)'; ctx.lineWidth = Math.max(1, w * 0.004);
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (let k = 0; k < 3; k++) {
-        const u = (t * 0.3 + k / 3) % 1;
-        const size = Math.round(h * (0.05 + u * 0.07));
-        if (size < 6) continue;
-        ctx.globalAlpha = 1 - u;
-        ctx.font = `bold ${size}px Georgia, serif`;
-        const zx = x + (hu - 0.15 - u * 0.25) * w, zy = gy - (hv + hry + 0.05 + u * 0.35) * h;
-        ctx.strokeText('z', zx, zy); ctx.fillText('z', zx, zy);
+      // borrelen vlak voor hij spuit
+      if (soon && !jet) {
+        ctx.fillStyle = 'rgba(235,250,252,0.9)';
+        for (let k = 0; k < 5; k++) {
+          const u = (t * 2.5 + k / 5) % 1;
+          ctx.beginPath(); ctx.arc(x + (hash(k + 70) - 0.5) * w * 0.08, base - u * h * 0.08, w * 0.012 * (1 - u * 0.5), 0, Math.PI * 2); ctx.fill();
+        }
       }
-      ctx.globalAlpha = 1;
+      // de straal (niet bij het opzoeken van de rand van de tekening: dan zou je in het water vastzitten)
+      if (jet > 0.01 && !this.probing) {
+        const top = base - G.height * mh * jet, bw = w * G.width / 2, tw = bw * 1.7;
+        const jg = ctx.createLinearGradient(0, top, 0, base);
+        jg.addColorStop(0, 'rgba(255,255,255,0.45)'); jg.addColorStop(1, 'rgba(220,244,250,0.95)');
+        ctx.fillStyle = jg;
+        const wob = Math.sin(t * 13) * bw * 0.15;
+        ctx.beginPath(); ctx.moveTo(x - bw * 0.6, base); ctx.quadraticCurveTo(x - bw + wob, (base + top) / 2, x - tw, top);
+        ctx.lineTo(x + tw, top); ctx.quadraticCurveTo(x + bw - wob, (base + top) / 2, x + bw * 0.6, base); ctx.closePath(); ctx.fill();
+        // een witte kern
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.beginPath(); ctx.moveTo(x - bw * 0.2, base); ctx.lineTo(x - bw * 0.35, top + (base - top) * 0.15); ctx.lineTo(x + bw * 0.35, top + (base - top) * 0.15); ctx.lineTo(x + bw * 0.2, base); ctx.closePath(); ctx.fill();
+        // schuimkop en druppels die er links en rechts afvallen
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(x + (k - 2) * tw * 0.45, top + Math.sin(t * 7 + k) * bw * 0.2, tw * (0.45 + hash(k + 3) * 0.25) * jet, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = 'rgba(210,240,250,0.9)';
+        for (let k = 0; k < 14; k++) {
+          const u = (t * 0.9 + hash(k + 90)) % 1, dir = k % 2 ? 1 : -1;
+          const dx = x + dir * (tw + u * w * (0.15 + hash(k) * 0.2)), dy = top + (u * u) * (base - top) * 0.9 - Math.sin(u * Math.PI) * bw;
+          ctx.beginPath(); ctx.arc(dx, dy, Math.max(1.2, bw * 0.12 * (1 - u * 0.5)), 0, Math.PI * 2); ctx.fill();
+        }
+        // dikke stoomwolk rond de voet
+        for (let k = 0; k < 4; k++) {
+          ctx.fillStyle = `rgba(245,248,246,${0.5 * jet})`;
+          ctx.beginPath(); ctx.arc(x + (k - 1.5) * bw * 1.1, base - bw * 0.3, bw * (0.9 + hash(k + 33) * 0.5), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
     }
 
     // Lavavulkaan (lavaland): een brede zwarte kegel (dezelfde bovenrand als om tegen te botsen, config.js) met
@@ -2003,6 +2020,16 @@
     }
 
     // ---------- Leeuwtje ----------
+    // Wind voor sjaal en cape: wind 0 (stil) … 1 (vanaf 320 km/u), met een wortel zodat je het al bij lage snelheid
+    // merkt. flap = fase van de golf: loopt sneller naarmate het harder waait (5 … 20 per seconde), en springt niet.
+    windFor(f) {
+      const wind = Math.sqrt(clamp(KH.kmh(f.speed || 0) / 320, 0, 1));
+      const dt = this.flapT != null && f.time >= this.flapT ? Math.min(0.1, f.time - this.flapT) : 0;
+      this.flapT = f.time;
+      this.flapPh = (this.flapPh || 0) + dt * (5 + 15 * wind);
+      return { wind, flap: this.flapPh };
+    }
+
     // De slee die na de schans wegvliegt (zelfde schaal als Leeuwtje)
     drawLooseSled(f) {
       const sl = f.looseSled;
@@ -2067,7 +2094,8 @@
       pctx.setTransform(this.ctx.getTransform());
       const main = this.ctx;
       this.ctx = pctx;
-      try { this.drawObstacle(ob, f); } finally { this.ctx = main; }
+      this.probing = true;
+      try { this.drawObstacle(ob, f); } finally { this.ctx = main; this.probing = false; }
       const m = pctx.getTransform();
       if (side === 'top') {
         const px = Math.round(m.a * pos + m.e);
@@ -2193,6 +2221,7 @@
         chuteOpen: f.chuteT > 0,
         boosting: f.boosting,
         fast: f.speed > 30,
+        ...this.windFor(f), // sjaal en cape wapperen harder naarmate je sneller gaat
         crashed: f.crashed,
         goggles: this.goggleOn(f),
         helmet: this.helmetOn(f),
@@ -2724,7 +2753,7 @@
       else if (ob.id === 'ijsberg') this.drawIceberg(cx, gy, h * 1.1, h * 0.85, s, false);
       else if (ob.id === 'ijspaleis') this.drawIcePalace(cx, gy, h * 0.95, h * 0.9, s, false);
       else if (ob.id === 'basalt') this.drawBasalt(cx, gy, h * 0.62, h, s, false);
-      else if (ob.id === 'trol') this.drawTroll(cx, gy, h * 1.2, h * 0.95, s, false);
+      else if (ob.id === 'trol') this.drawGiantGeyser(cx, gy, h * 1.2, h * 0.95, s, false, 0.5);
       else if (ob.id === 'vulkaan') this.drawLavaVolcano(cx, gy, h * 1.4, h * 0.8, s, false);
       else {
         // rotsmuur: gestapelde blokken
@@ -2991,6 +3020,7 @@
         const vinger = document.body.classList.contains('touch'); // telefoon: de knoppen op het scherm (js/touch.js)
         let tip = vinger ? KH.t('⟲ ⟳ kantelen') : KH.t('← → kantelen');
         if (f.rocket.thrust > 0) tip += vinger ? KH.t('   ·   🚀 raket') : KH.t('   ·   spatie = raket');
+        else if (KH.config.puffs.count > 0) tip += vinger ? KH.t('   ·   🚀 pufje') : KH.t('   ·   spatie = pufje'); // zonder raket: luchtpufjes (stepPuff in flight.js)
         if (f.payload.kind === 'drop' || f.payload.kind === 'trick') tip += vinger ? KH.t('   ·   📦 lading') : KH.t('   ·   Shift = lading');
         ctx.strokeText(tip, this.W / 2, this.H - 30);
         ctx.fillText(tip, this.W / 2, this.H - 30);

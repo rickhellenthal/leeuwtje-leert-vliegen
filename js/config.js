@@ -3,7 +3,7 @@ window.KH = window.KH || {};
 
 // Versienummer, rechtsonder op het titelscherm en in de werkplaats. Ophogen bij elke update en in CHANGELOG.md zetten:
 // 2.3.0 → 2.4.0 bij nieuwe dingen, 2.3.0 → 2.3.1 bij alleen reparaties.
-KH.version = '2.10.0';
+KH.version = '2.11.0';
 
 KH.config = {
   gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
@@ -479,10 +479,12 @@ KH.obstacles = [
   { id: 'ijspaleis', name: 'IJspaleis', het: true, x: 11500, height: 400, width: 260, hp: 26000, bonus: 13000 },
   // Geheime obstakels (secret) achter het IJspaleis. Ze staan er altijd, maar komen pas op het vliegplan als je alle
   // gewone obstakels een keer gesloopt hebt én dit obstakel al eens tegengekomen bent (KH.obstacleOnPlan in save.js).
-  // Basaltorgel en Slapende trol staan op de geiservlakte, de Lavavulkaan in het lavaland.
-  { id: 'basalt', name: 'Basaltorgel', het: true, secret: true, x: 13800, height: 210, width: 130, hp: 34000, bonus: 17000 },
-  { id: 'trol', name: 'Slapende trol', secret: true, x: 15800, height: 170, width: 200, hp: 45000, bonus: 22000 },
-  { id: 'vulkaan', name: 'Lavavulkaan', secret: true, x: 18300, height: 520, width: 460, hp: 60000, bonus: 30000 },
+  // Basaltkolom en Reuzengeiser staan op de geiservlakte, de Lavavulkaan in het lavaland.
+  // Sinds 2.11.0 verder weg (eerst 13.800, 15.800 en 18.300 m): na het IJspaleis eerst een flink stuk geiservlakte.
+  // De Reuzengeiser heet nog 'trol' (dat was eerst een Slapende trol): zo blijven schade en medaille in oude spellen staan.
+  { id: 'basalt', name: 'Basaltkolom', secret: true, x: 15000, height: 210, width: 130, hp: 34000, bonus: 17000 },
+  { id: 'trol', name: 'Reuzengeiser', secret: true, x: 17500, height: 170, width: 200, hp: 45000, bonus: 22000 },
+  { id: 'vulkaan', name: 'Lavavulkaan', secret: true, x: 20500, height: 520, width: 460, hp: 60000, bonus: 30000 },
 ];
 // Bovenrand die de tekening volgt (zonder: een platte rechthoek van ob.height). top = [[u, v], …]: u = plek t.o.v.
 // het midden in breedtes (−0,5 = voorkant), v = hoogte in delen van ob.height. Zo bots je niet tegen lege lucht
@@ -497,7 +499,7 @@ KH.obstacles = [
   const wall = b + 0.32 + 0.048 * r, e = 0.0001;
   pal.top = [[-0.544, b + 0.6], [-0.42, b + 0.6 + 0.26 * r], [-0.296, b + 0.6], [-0.296 + e, wall], [-0.149, wall], [-0.149 + e, b + 0.74],
     [0, Math.min(1, b + 0.74 + 0.312 * r)], [0.149 - e, b + 0.74], [0.149, wall], [0.32 - e, wall], [0.32, b + 0.52 + 0.036 * r], [0.52, b + 0.52 + 0.036 * r]];
-  // Basaltorgel (drawBasalt): zeshoekige zuilen naast elkaar, als orgelpijpen. Zuil: [midden, breedte, hoogte] in
+  // Basaltkolom (drawBasalt): zeshoekige zuilen naast elkaar, als orgelpijpen. Zuil: [midden, breedte, hoogte] in
   // delen van de breedte en hoogte van het obstakel. De bovenrand loopt trapsgewijs over de zuilen.
   KH.basaltColumns = [0.34, 0.52, 0.7, 0.9, 1, 0.82, 0.6, 0.42].map((v, i) => [-0.42 + i * 0.12, 0.12, v]);
   {
@@ -505,23 +507,26 @@ KH.obstacles = [
     for (const [c, w, v] of KH.basaltColumns) top.push([c - w / 2 + e, v], [c + w / 2, v]);
     KH.obstacles.find((o) => o.id === 'basalt').top = top;
   }
-  // Slapende trol (drawTroll): een grote ronde rug als een rotsblok, met zijn kop naar links. Ellipsen:
-  // [midden u, midden v, halve breedte, halve hoogte]; de bovenrand volgt de bovenkant ervan.
-  KH.trollShapes = [[0.08, 0.4, 0.42, 0.4], [-0.3, 0.6, 0.17, 0.2]];
-  {
-    const top = [];
-    for (let i = 0; i <= 40; i++) {
-      const u = -0.5 + i / 40;
-      let v = 0;
-      for (const [cu, cv, rx, ry] of KH.trollShapes) if (Math.abs(u - cu) < rx) v = Math.max(v, cv + ry * Math.sqrt(1 - ((u - cu) / rx) ** 2));
-      top.push([u, v]);
-    }
-    KH.obstacles.find((o) => o.id === 'trol').top = top;
-  }
+  // Reuzengeiser (drawGiantGeyser): een kalkheuvel met trapjes (terrassen met warme badjes), bovenop een krater.
+  // [u, v] zoals hierboven; de bovenrand en de tekening gebruiken dezelfde punten.
+  KH.geyserTop = [[-0.5, 0], [-0.44, 0.22], [-0.36, 0.25], [-0.31, 0.48], [-0.23, 0.51], [-0.18, 0.74], [-0.11, 0.77], [-0.07, 1],
+    [-0.04, 0.93], [0.04, 0.93], [0.07, 1], [0.11, 0.77], [0.18, 0.74], [0.23, 0.51], [0.31, 0.48], [0.36, 0.25], [0.44, 0.22], [0.5, 0]];
+  KH.obstacles.find((o) => o.id === 'trol').top = KH.geyserTop;
   // Lavavulkaan (drawLavaVolcano): een brede kegel met een kratertje bovenop
   KH.obstacles.find((o) => o.id === 'vulkaan').top = [[-0.5, 0], [-0.3, 0.42], [-0.1, 0.94], [-0.06, 1], [-0.03, 0.9], [0.03, 0.9],
     [0.06, 1], [0.1, 0.94], [0.3, 0.42], [0.5, 0]];
 }
+// De Reuzengeiser spuit om de zoveel tellen (period) een hoge straal water uit zijn krater, een tijdje lang (erupt).
+// Vlieg je door de straal, dan schiet hij je omhoog (push, × hoe hard hij spuit), één keer per vlucht.
+// height = hoe hoog de straal boven de krater komt (m), width = hoe breed (deel van de breedte van de geiser).
+KH.giantGeyser = { period: 7, erupt: 2.8, height: 260, width: 0.15, push: 40 };
+// hoe hard de Reuzengeiser spuit op tijdstip t (s in de vlucht): 0 = stil, 1 = op zijn hoogst
+KH.geyserJet = (t) => {
+  const G = KH.giantGeyser, ph = ((t % G.period) + G.period) % G.period;
+  if (ph >= G.erupt) return 0;
+  const u = ph / G.erupt;
+  return Math.max(0, Math.min(1, u / 0.15, (1 - u) / 0.3));
+};
 // hoe hoog obstakel ob is op plek x (m)
 KH.obstacleTop = (ob, x) => {
   const p = ob.top;
@@ -594,7 +599,7 @@ KH.zones = [
   { key: 'ijs', from: 8000, name: 'De ijszee', sea: true },
   // voorbij het IJspaleis weer land: dampende geisers op zwarte lavasteen met mos, en daarna het gloeiende lavaland
   { key: 'geiser', from: 12300, name: 'De geiservlakte' },
-  { key: 'lava', from: 16600, name: 'Het lavaland' },
+  { key: 'lava', from: 19000, name: 'Het lavaland' }, // eerst 16.600 m (2.11.0: obstakels verder weg)
 ];
 // Luchtkleur per gebied: elk stuk wereld een iets andere lucht. top/bottom = kleur boven en bij de horizon (laag vliegen),
 // topHigh/bottomHigh = hoog in de lucht. Bij een grens lopen ze over SKY_BLEND meter zacht in elkaar over.
@@ -604,7 +609,7 @@ KH.skies = [
   { from: 4600, top: [56, 174, 226], bottom: [196, 236, 238], topHigh: [22, 70, 150], bottomHigh: [104, 186, 236] },     // zee: fris en blauwgroen
   { from: 8000, top: [150, 208, 242], bottom: [236, 249, 255], topHigh: [62, 104, 172], bottomHigh: [186, 222, 248] },    // ijszee: heel lichtblauw en ijzig
   { from: 12300, top: [112, 150, 168], bottom: [214, 222, 214], topHigh: [44, 62, 104], bottomHigh: [150, 168, 196] },    // geiservlakte: grijsgroen en wazig van de stoom
-  { from: 16600, top: [128, 34, 30], bottom: [255, 128, 64], topHigh: [62, 16, 26], bottomHigh: [196, 72, 52] },          // lavaland: rode lucht, oranje gloed bij de horizon
+  { from: 19000, top: [128, 34, 30], bottom: [255, 128, 64], topHigh: [62, 16, 26], bottomHigh: [196, 72, 52] },          // lavaland: rode lucht, oranje gloed bij de horizon
 ];
 KH.skyBlend = 500;
 // lucht op plek x: [top, bottom, topHigh, bottomHigh], elk [r, g, b]
@@ -727,8 +732,8 @@ KH.medals = [
   { id: 'combo2', chain: 'combo', tier: 'goud', icon: '🌈', name: 'Combokoning', desc: 'Vlieg met alle combo\'s (mag in verschillende vluchten).', check: (c) => KH.combos.every((k) => (c.save.combos || {})[k.id] || c.stats.combo === k.id) },
   { id: 'einde', tier: 'goud', secret: true, icon: '🎬', name: 'Leeuwen kunnen vliegen!', desc: 'Sloop het IJspaleis en laat de grote leeuwen zien dat leeuwen wél kunnen vliegen.', check: (c) => !!c.save.ending },
   // ---- geheime obstakels achter het IJspaleis: de medaille is pas te zien (als ❓) zodra het obstakel op het vliegplan staat ----
-  { id: 'basaltbreker', tier: 'goud', secret: true, obstacle: 'basalt', icon: '🎹', name: 'Orgelbreker', desc: 'Sloop het Basaltorgel.', check: (c) => c.stats.broken.includes('basalt') },
-  { id: 'trollenwekker', tier: 'goud', secret: true, obstacle: 'trol', icon: '🧌', name: 'Trollenwekker', desc: 'Sloop de rotsen van de Slapende trol, zodat hij wakker wordt.', check: (c) => c.stats.broken.includes('trol') },
+  { id: 'basaltbreker', tier: 'goud', secret: true, obstacle: 'basalt', icon: '🪨', name: 'Zuilenbreker', desc: 'Sloop de Basaltkolom.', check: (c) => c.stats.broken.includes('basalt') },
+  { id: 'trollenwekker', tier: 'goud', secret: true, obstacle: 'trol', icon: '⛲', name: 'Geiserkraker', desc: 'Sloop de kalkheuvel van de Reuzengeiser.', check: (c) => c.stats.broken.includes('trol') },
   { id: 'vulkaantemmer', tier: 'goud', secret: true, obstacle: 'vulkaan', icon: '🌋', name: 'Vulkaantemmer', desc: 'Sloop de Lavavulkaan.', check: (c) => c.stats.broken.includes('vulkaan') },
   // ---- platina: bovenop een stapel (of los). Niet te zien in het medaillekistje tot je hem hebt ----
   { id: 'ballon4', chain: 'ballon', tier: 'platina', icon: '🎠', name: 'Ballonnenkermis', desc: 'Pak 20 ballonnen in één vlucht.', check: (c) => c.stats.balloons >= 20 },
@@ -890,10 +895,11 @@ KH.wardrobe = {
     { id: 'sterren', name: 'Sterrenspoor', cost: 150, desc: 'Je laat twinkelende sterretjes achter.', color: '#ffe27a', sparkle: true },
     // Vrij te spelen: unlock = { distance: m } (je verste vlucht, save.records.distance) of { medal: id }.
     // Tot dan staan ze niet in de boutique; daarna hangen ze in het rek en koop je ze gewoon met sterren.
+    // unlockWas = de grens van vroeger (verschoven omdat het gebied verschoof): wie die al haalde, houdt het (save.js).
     { id: 'water', name: 'Waterspoor', cost: 200, unlock: { distance: 4600 }, desc: 'Een golvende straal zeewater, met druppels die naar beneden spatten.', color: '#2f9be8', water: true },
     { id: 'ijs', name: 'IJsspoor', cost: 300, unlock: { distance: 8000 }, desc: 'Een ijskoude streep vol sneeuwvlokjes.', color: '#a9dcf5', ice: true },
     { id: 'stoom', name: 'Stoomspoor', cost: 400, unlock: { distance: 12300 }, desc: 'Je puft wolkjes stoom, net als een geiser.', color: '#eef3ee', steam: true },
-    { id: 'lava', name: 'Lavaspoor', cost: 500, unlock: { distance: 16600 }, desc: 'Gloeiend heet, met vonkjes die naar beneden druppen.', color: '#ff7a1a', lava: true },
+    { id: 'lava', name: 'Lavaspoor', cost: 500, unlock: { distance: 19000 }, unlockWas: 16600, desc: 'Gloeiend heet, met vonkjes die naar beneden druppen.', color: '#ff7a1a', lava: true },
     { id: 'maanstof', name: 'Maanstof', cost: 750, unlock: { medal: 'maan' }, desc: 'Zilver maanstof met kleine maantjes erin.', color: '#d8e2ff', moon: true },
   ],
 };

@@ -147,6 +147,8 @@ Object.assign(KH.en.strings, {
   '← → kantelen': '← → tilt',
   '   ·   🚀 raket': '   ·   🚀 rocket',
   '   ·   spatie = raket': '   ·   space = rocket',
+  '   ·   🚀 pufje': '   ·   🚀 puff',
+  '   ·   spatie = pufje': '   ·   space = puff',
   '   ·   📦 lading': '   ·   📦 cargo',
   '   ·   Shift = lading': '   ·   Shift = cargo',
 
@@ -184,6 +186,7 @@ Object.assign(KH.en.strings, {
   'Ondersteboven!': 'Upside down!',
   'Scheervlucht!': 'Sea skimmer!',
   'Walvisdouche ondersteboven!': 'Upside-down whale shower!',
+  'Reuzengeiser! Wiiii!': 'Giant geyser! Wheee!',
   'Rondje onder de maan!': 'Loop under the moon!',
   'De aap pikt stiekem wat lading… en betaalt! +{n}': 'The monkey sneakily nicks some cargo… and pays for it! +{n}',
   'Ruilhandel met de aap': 'Trading with the monkey',

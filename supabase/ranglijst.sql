@@ -34,6 +34,12 @@ alter table public.records add column if not exists kit jsonb;
 alter table public.records drop constraint if exists records_kit_check;
 alter table public.records add constraint records_kit_check
   check (kit is null or (jsonb_typeof(kit) = 'object' and pg_column_size(kit) < 1000));
+-- 2.11.0: wanneer het record gehaald is, volgens het spel (timestamptz = in UTC opgeslagen; het spel laat het in de
+-- lokale tijd van wie kijkt zien). Kan iets eerder zijn dan created_at, als er eerst geen internet was. Niet in de toekomst.
+alter table public.records add column if not exists achieved_at timestamptz;
+alter table public.records drop constraint if exists records_achieved_at_check;
+alter table public.records add constraint records_achieved_at_check
+  check (achieved_at is null or achieved_at <= created_at + interval '1 day');
 
 -- 2.9.0: twee soorten erbij (meest verdiend en meeste sterren in één vlucht). De check van hierboven geldt alleen
 -- voor een nieuwe tabel, dus voor een bestaande tabel opnieuw zetten.
@@ -78,12 +84,15 @@ language sql immutable as $$
 $$;
 
 -- Beste record per speler per soort (met de versie en dag waarop dat record is gehaald), en of het verdacht is.
+-- achieved_at: wanneer gehaald. Zonder (records van vóór 2.11.0) het moment van insturen, behalve bij records van
+-- vóór het meedoen ('≤versie'): die zijn veel eerder gehaald dan ingestuurd, dus dan weten we het niet.
 -- player is hier de sha256 van de id (het spel herkent zo zijn eigen regels, anderen kunnen er niets mee).
 -- De view leest de tabel als eigenaar (geen security_invoker), want anon mag de tabel zelf niet lezen.
 drop view if exists public.ranglijst;
 create view public.ranglijst as
   select distinct on (r.player, r.kind) encode(sha256(convert_to(r.player::text, 'UTF8')), 'hex') as player,
-         r.name, r.kind, r.value, r.version, r.day, r.created_at, public.ranglijst_verdacht(r) as suspect, r.kit
+         r.name, r.kind, r.value, r.version, r.day, r.created_at, public.ranglijst_verdacht(r) as suspect, r.kit,
+         case when r.version like '≤%' then r.achieved_at else coalesce(r.achieved_at, r.created_at) end as achieved_at
   from public.records r
   order by r.player, r.kind, r.value desc, r.created_at;
 
@@ -95,7 +104,8 @@ grant select on public.ranglijst to anon;
 drop view if exists public.ranglijst_per_versie;
 create view public.ranglijst_per_versie as
   select distinct on (r.player, r.kind, ltrim(r.version, '≤')) encode(sha256(convert_to(r.player::text, 'UTF8')), 'hex') as player,
-         r.name, r.kind, r.value, r.version, ltrim(r.version, '≤') as v, r.day, r.created_at, public.ranglijst_verdacht(r) as suspect, r.kit
+         r.name, r.kind, r.value, r.version, ltrim(r.version, '≤') as v, r.day, r.created_at, public.ranglijst_verdacht(r) as suspect, r.kit,
+         case when r.version like '≤%' then r.achieved_at else coalesce(r.achieved_at, r.created_at) end as achieved_at
   from public.records r
   order by r.player, r.kind, ltrim(r.version, '≤'), r.value desc, r.created_at;
 

@@ -4,6 +4,7 @@
 //
 // In de save: board = null (doet niet mee) of
 //   { id, name, sent: { soort → waarde die al op de ranglijst staat }, queue: { soort → { value, version, day, f } } }
+// f.at = wanneer die vlucht was (UTC, ISO-tekst; sinds 2.11.0). In beeld altijd in de lokale tijd (KH.localTime).
 // queue = nog te versturen (bijvoorbeeld omdat er geen internet was); bij de volgende vlucht of het openen
 // van het spel wordt het opnieuw geprobeerd.
 //
@@ -73,9 +74,11 @@
     return 0;
   };
   const SEL = 'select=player,name,value,version,day,suspect';
-  // kit: de uitrusting en outfit uit de vlucht van het record (2.10.0). Staat de kolom nog niet in Supabase
+  // Kolommen die er later bij kwamen: kit (de uitrusting en outfit uit de vlucht van het record, 2.10.0) en
+  // achieved_at (wanneer het record gehaald is, UTC, 2.11.0). Staat zo'n kolom nog niet in Supabase
   // (supabase/ranglijst.sql nog niet opnieuw uitgevoerd), dan gaat alles gewoon zonder.
-  const kitMissing = (e) => /kit/.test(String(e && e.message));
+  const OPT_COLS = { kit: '_kitCol', achieved_at: '_atCol' };
+  const missingCol = (e) => Object.keys(OPT_COLS).find((c) => new RegExp(c).test(String(e && e.message)));
   // de database weigert een naam die al bij een andere speler hoort (hoofdletters tellen niet mee, zie ranglijst.sql)
   const nameTaken = (e) => /naam_bezet/.test(String(e && e.message));
 
@@ -123,6 +126,7 @@
         ramp: round2(Math.max(...flight.ramp.points.map((p) => p.y))), // hoogste punt van de schans
         earned: round2(res.total), stars: round2(flight.stats.stars), // munten (alles, mijlpalen erbij) en sterren
         kit: this.kitOf(flight.save), // waarmee je vloog: te zien als je op de regel in de ranglijst klikt
+        at: new Date().toISOString(), // wanneer (UTC)
       };
     },
     // Uitrusting en outfit (alleen de id's): slee, vlieger, raket, lading (+ extra vakjes), hoedje, sjaal/cape, pakje, spoor
@@ -150,18 +154,23 @@
             const { value, version, day, f } = b.queue[kind];
             const row = { player: b.id, name: b.name, kind, value, version, day, ...flightCols(f, keys) };
             if (this._kitCol !== false) row.kit = (f && f.kit) || null;
+            if (this._atCol !== false) row.achieved_at = (f && f.at) || null;
             return row;
           });
           if (!rows.length) continue;
           const post = (list) => api('records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(list) });
           try {
-            try {
-              await post(rows);
-            } catch (e) {
-              if (!('kit' in rows[0]) || !kitMissing(e)) throw e;
-              this._kitCol = false; // nog geen kolom kit in de database: dan zonder
-              for (const r of rows) delete r.kit;
-              await post(rows);
+            for (;;) {
+              try {
+                await post(rows);
+                break;
+              } catch (e) {
+                // een kolom die nog niet in de database staat (kit, achieved_at): dan zonder die kolom opnieuw
+                const col = missingCol(e);
+                if (!col || !(col in rows[0])) throw e;
+                this[OPT_COLS[col]] = false;
+                for (const r of rows) delete r[col];
+              }
             }
           } catch (e) {
             if (nameTaken(e)) {
@@ -423,11 +432,14 @@
 
     // de rijen voor deze soort (en versie)
     fetchRows(kind, version) {
-      if (this._kitCol !== false) {
-        return this.fetchRowsSel(kind, version, SEL + ',kit')
-          .catch((e) => { if (!kitMissing(e)) throw e; this._kitCol = false; return this.fetchRowsSel(kind, version, SEL); });
-      }
-      return this.fetchRowsSel(kind, version, SEL);
+      const cols = Object.keys(OPT_COLS).filter((c) => this[OPT_COLS[c]] !== false);
+      return this.fetchRowsSel(kind, version, [SEL, ...cols].join(','))
+        .catch((e) => { // een kolom die nog niet in de database staat: zonder die kolom opnieuw
+          const col = missingCol(e);
+          if (!col || !cols.includes(col)) throw e;
+          this[OPT_COLS[col]] = false;
+          return this.fetchRows(kind, version);
+        });
     },
     fetchRowsSel(kind, version, SEL) {
       const order = `&order=value.desc,created_at.asc&limit=${LIMIT}`;
@@ -436,14 +448,14 @@
       // de spelers zien van wie het beste record in die versie gehaald is.
       if (this._perVersion !== false) {
         return api(`ranglijst_per_versie?${SEL}&kind=eq.${kind}&v=eq.${encodeURIComponent(version)}${order}`)
-          .catch((e) => { if (kitMissing(e)) throw e; this._perVersion = false; return this.fetchRowsSel(kind, version, SEL); });
+          .catch((e) => { if (missingCol(e)) throw e; this._perVersion = false; return this.fetchRowsSel(kind, version, SEL); });
       }
       const vs = encodeURIComponent(`("${version}","≤${version}")`);
       return api(`ranglijst?${SEL}&kind=eq.${kind}&version=in.${vs}${order}`);
     },
 
     // Uitklapregel onder een record: Leeuwtje met de spullen en outfit van die vlucht, en de namen erbij
-    toggleKit(tr, kit) {
+    toggleKit(tr, kit, at) {
       const open = tr.nextElementSibling && tr.nextElementSibling.classList.contains('kit-row');
       for (const row of $('rank-list').querySelectorAll('tr.kit-row')) { row.previousElementSibling.classList.remove('kit-open'); row.remove(); }
       sfx('blad');
@@ -475,6 +487,12 @@
       for (const id of kit.extra || []) { const it = gear('payload', id); if (it) slot(KH.t('Extra'), it); }
       const outfit = {};
       for (const sec of KH.wardrobe.sections) if (sec.slot !== 'trail') outfit[sec.slot] = cloth(sec.key, kit[sec.slot]);
+      if (at) { // wanneer het record gehaald is, in jouw tijd
+        const when = document.createElement('div');
+        when.className = 'rank-kit-when';
+        when.textContent = KH.t('Gehaald op {tijd}', { tijd: KH.localTime(at) });
+        grid.appendChild(when);
+      }
       box.append(lion, grid);
       td.appendChild(box);
       row.appendChild(td);
@@ -529,11 +547,13 @@
           if (mine.has(r.player)) tr.className = 'mine';
           const cells = [i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1, r.name, String(r.version).replace(/^(≤?)/, '$1v'), r.day ? KH.t('dag {dag}', { dag: r.day }) : '', show(kind, r.value)];
           for (const c of cells) { const td = document.createElement('td'); td.textContent = c; tr.appendChild(td); }
+          // wanneer gehaald (UTC in de database, hier in de lokale tijd): in het wolkje bij de dag
+          if (r.achieved_at) tr.children[3].title = KH.t('Gehaald op {tijd}', { tijd: KH.localTime(r.achieved_at) });
           // aanklikken: de uitrusting en outfit van dit record eronder uitklappen
           if (r.kit && typeof r.kit === 'object') {
             tr.classList.add('has-kit');
             tr.title = KH.t('Klik om te zien waarmee {naam} vloog', { naam: r.name });
-            tr.onclick = () => this.toggleKit(tr, r.kit);
+            tr.onclick = () => this.toggleKit(tr, r.kit, r.achieved_at);
           }
           // door de database als verdacht gemarkeerd (supabase/ranglijst.sql): vlaggetje achter de naam
           if (r.suspect) {

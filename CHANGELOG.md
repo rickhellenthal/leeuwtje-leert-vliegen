@@ -3,6 +3,26 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.11.0 — 2026-12-16
+- The secret obstacles behind the Ice palace are further away now. After the palace you first fly over a long
+  stretch of the geyser plain: the Basalt column is at 15,000 m, the Giant geyser at 17,500 m,
+  the lava land starts at 19,000 m and the Lava volcano is at 20,500 m
+- The Basalt organ is now called the **Basalt column**
+- **New:** the Sleeping troll is gone. In his place stands the **Giant geyser**: a big limestone hill with steps
+  and warm turquoise pools. Every few seconds it shoots a huge jet of water into the sky. Fly through the jet and it
+  launches you upwards! Even after you smash the hill, the geyser keeps spouting
+- Damage you already did to the troll, and his medal, carry over to the Giant geyser. The medals are now called
+  "Column smasher" and "Geyser cracker"
+- The Lava trail in the Cloud Boutique now unlocks at 19,000 m, where the lava land starts. If you already
+  flew past 16,600 m (the old spot), you keep it
+- Your scarf or cape now flaps along with your speed: it hangs almost still when you go slowly, and the faster
+  you go, the wilder it flutters in the wind
+- When you fly off the ramp without a rocket, the tip at the bottom now also says "space = puff",
+  so you know you can still give yourself a little push
+- In the Cloud Boutique, the Buy button turns grey when you don't have enough stars yet
+- **New:** the game remembers when you set each record. Point at a record on Leeuwtje's plans, or open a record
+  on the leaderboard, to see the date and time (always in your own time zone)
+
 ## 2.10.0 — 2026-12-16
 - **Fixed:** medals for buying things (like "Buy all kites" or your first sled) now come right away in the workshop,
   not only after your next flight. A little medal card pops up in the top-right corner

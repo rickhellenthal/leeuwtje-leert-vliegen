@@ -132,6 +132,7 @@ Object.assign(KH.en.strings, {
   'Meeste sterren': 'Most stars',
   'Langst': 'Longest',
   'Klik om te zien waarmee {naam} vloog': 'Click to see what {naam} flew with',
+  'Gehaald op {tijd}': 'Set on {tijd}',
   'Die naam is al van iemand anders. Kies een andere naam.': 'Someone else already has that name. Pick another one.',
   'Kon niet kijken of die naam nog vrij is. Is er internet?': 'Couldn\'t check if that name is free. Are you online?',
   'De naam {naam} is al van iemand anders. Kies een nieuwe naam, dan komen je records op de ranglijst.': 'Someone else already has the name {naam}. Pick a new name and your records will go on the leaderboard.',

@@ -14,6 +14,11 @@
   };
   KH.lang = pick();
   KH.locale = KH.lang === 'en' ? 'en-GB' : 'nl-NL'; // getallen en datums
+  // Een tijdstip (opgeslagen in UTC, als ISO-tekst) in de lokale tijd van wie kijkt, bijv. '16 dec 2026, 14:32'
+  KH.localTime = (iso) => {
+    const d = iso ? new Date(iso) : null;
+    return d && !isNaN(d) ? d.toLocaleString(KH.locale, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  };
   document.documentElement.lang = KH.lang;
 
   // KH.t('Nieuw record: {wat}', { wat }) → vertaalde tekst, met {naam} ingevuld

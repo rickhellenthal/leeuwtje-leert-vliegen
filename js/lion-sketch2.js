@@ -20,9 +20,13 @@
     const B = suit ? { ...C, fur: '#f4f4f0', furDark: '#d6d9de', cream: '#e6e8ec' }
       : wear ? { ...C, fur: wear.fur, furDark: wear.furDark, cream: wear.cream } : C; // kleuren van lijf en poten
     const GLOVE = '#8d99a6';
-    // wapperen: een golf die van de nek naar achteren loopt, harder als je hard gaat (u = 0 bij de nek … 1 aan het eind)
-    const flapK = o.fast ? 1.5 : 1;
-    const wave = (u, ph = 0) => Math.sin(t * (o.fast ? 17 : 12) - u * 5.5 + ph) * (0.6 + u * 4.2) * flapK;
+    // wapperen: een golf die van de nek naar achteren loopt, harder als je hard gaat (u = 0 bij de nek … 1 aan het eind).
+    // In de vlucht geeft draw.js o.wind (0 = stil … 1 = topsnelheid) en o.flap (de fase van de golf, die zelf
+    // bijhoudt hoe snel hij gaat: met t × snelheid zou de golf verspringen als je snelheid verandert).
+    // Zonder o.wind (spiegel, filmpjes, plaatjes): rustig, of flink met o.fast.
+    const flapK = o.wind != null ? 0.2 + 1.6 * o.wind : o.fast ? 1.5 : 1;
+    const flapPh = o.flap != null ? o.flap : t * (o.fast ? 17 : 12);
+    const wave = (u, ph = 0) => Math.sin(flapPh - u * 5.5 + ph) * (0.6 + u * 4.2) * flapK;
 
     // verhoudingen
     const bx = -2, bodyL = pr.bodyL, bodyH = pr.bodyH;

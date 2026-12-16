@@ -1708,6 +1708,8 @@ body:has(#market:not(.hidden)) #version { display: none; } /* niet over de Zwart
   padding: 8px 18px; font: bold 18px Georgia, serif; border-radius: 24px; transform: none; margin: 0; }
 .bq-card .bq-buy { background: #ffc928; color: #4a3000; border: 3px solid #b08a00; }
 .bq-card .bq-buy:hover:not(:disabled) { background: #ffd84a; }
+/* te weinig sterren: grijs en plat, gewoon een pijltje (geen 'mag niet'-cursor) */
+.bq-card .bq-buy:disabled { background: #eee3e8; color: #a8949f; border-color: #d6c2cd; box-shadow: none; cursor: default; }
 .bq-card .bq-wear { background: #e0569a; color: #fff; border: 3px solid #a02a62; }
 .bq-card .bq-on { background: #7cc443; color: #1e3a0c; border: 3px solid #3d6a1a; opacity: 1; }
 .bq-card .bq-need { font: italic 14px Georgia, serif; color: #9a5a7a; align-self: center; }
@@ -1802,6 +1804,7 @@ body:has(#wardrobe:not(.hidden)) #version { display: none; }
 .rank-kit { display: flex; align-items: center; gap: 16px; padding: 8px 4px 6px 4px; }
 .rank-kit-lion { width: 230px; height: 160px; flex: none; }
 .rank-kit-slots { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; font-size: 14px; color: #3e3328; }
+.rank-kit-when { grid-column: 1 / -1; font-size: 12px; font-style: italic; color: #7a6a58; } /* wanneer gehaald, lokale tijd */
 /* nog niet meedoen: je eigen record, gestippeld op de plek waar je zou staan */
 .rank-table tr.ghost td { background: rgba(245,161,66,0.18); border-top: 2px dashed rgba(194,97,28,0.55); border-bottom: 2px dashed rgba(194,97,28,0.55); color: #8a4a14; }
 .rank-status { text-align: center; color: #6a5a48; margin: 10px 0; min-height: 1em; }

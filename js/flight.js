@@ -443,6 +443,7 @@
       }
 
       this.checkObstacles(prevX, prevY);
+      this.stepGiantGeyser();
       this.generatePickups();
       this.collectPickups();
       this.trackStats();
@@ -703,6 +704,23 @@
       return Math.max(0, ob.hp - (this.save.damage[ob.id] || 0) - (this.stats.damage[ob.id] || 0));
     }
     isBroken(ob) { return this.stats.broken.includes(ob.id); }
+
+    // De Reuzengeiser (id 'trol'): vlieg je door zijn straal terwijl hij spuit, dan schiet hij je omhoog. Eén keer per
+    // vlucht. Gesloopt spuit hij gewoon door, maar dan uit een lage puinhoop (zie drawGiantGeyser in draw.js).
+    stepGiantGeyser() {
+      if (this.geyserDone || this.crashed) return;
+      const ob = KH.obstacles.find((o) => o.id === 'trol'), G = KH.giantGeyser;
+      if (Math.abs(this.x - ob.x) > ob.width * G.width / 2 + R) return;
+      const jet = KH.geyserJet(this.time);
+      if (jet < 0.2) return;
+      const base = ob.height * (this.isBroken(ob) ? 0.12 : 0.93);
+      if (this.y - R > base + G.height * jet || this.y + R < base) return;
+      this.geyserDone = true;
+      this.vy = Math.max(this.vy, 0) + G.push * jet;
+      this.messages.push({ text: KH.t('Reuzengeiser! Wiiii!'), life: 2.5, big: true });
+      sfx('spuit');
+      this.spawnSparkle(this.x, this.y - R, '#bfe8fb', 30);
+    }
 
     // Botsen kan van drie kanten: links (vooruit erin), rechts (achteruit erin) en van boven (erop duiken).
     checkObstacles(prevX, prevY) {
@@ -1017,7 +1035,8 @@
     spawnDebris(ob, n = 40) {
       const color = { baobab: ['#8a5a35', '#6d8f3a', '#a7774e'], termiet: ['#b8763f', '#8a5228', '#d09060'], palm: ['#8a6238', '#4f8a2a', '#6b4226'],
         vuurtoren: ['#d7362b', '#f4efe2', '#7d776e'], piratenschip: ['#7a4a26', '#f1e6cc', '#2a2a2e'],
-        ijsberg: ['#f4fbff', '#bfe4f5', '#8fcbe6'], ijspaleis: ['#e4f4fc', '#a9d8ef', '#ffffff'] }[ob.id] || ['#8e8a83', '#6f6b65', '#a9a49b'];
+        ijsberg: ['#f4fbff', '#bfe4f5', '#8fcbe6'], ijspaleis: ['#e4f4fc', '#a9d8ef', '#ffffff'],
+        basalt: ['#3b3d42', '#5b5e66', '#2c2e33'], trol: ['#efe7d2', '#d6804a', '#5cc6d3'] }[ob.id] || ['#8e8a83', '#6f6b65', '#a9a49b'];
       const big = n >= 40;
       for (let i = 0; i < n; i++) {
         this.particles.push({

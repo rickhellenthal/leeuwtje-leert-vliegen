@@ -37,7 +37,8 @@ KH.newSave = function () {
     board: null,         // ranglijst (js/leaderboard.js): null = doet niet mee, anders { id, name, sent, queue }
     boardNoteHidden: false, // briefje "wil je meedoen met de ranglijsten?" op het vliegplan weggeklikt
     stars: 0,            // sterren (hoog in de lucht gevangen) voor de kledingkast
-    wardrobe: { owned: [], hat: 'geenhoed', neck: 'rodesjaal', suit: 'geenpak', trail: 'wit' }, // kledingkast (js/wardrobe.js); wat 0 sterren kost heb je altijd
+    wardrobe: { owned: [], hat: 'geenhoed', neck: 'rodesjaal', suit: 'geenpak', trail: 'wit', kept: [] }, // kledingkast (js/wardrobe.js); wat 0 sterren kost heb je altijd
+                         // kept: vrijgespeelde spullen die je houdt, ook nu de grens verder ligt (2.11.0, zie hieronder bij het laden)
   };
 };
 
@@ -114,6 +115,12 @@ KH.loadSave = function (slot = 1) {
       if (!b || !lvl || lvl <= b.cost.length) continue;
       data.moon = (data.moon || 0) + prices.slice(0, lvl - b.cost.length).reduce((a, c) => a + c, 0);
       data.bonus[id] = b.cost.length;
+    }
+    // 2.11.0: het lavaland (en daarmee het Lavaspoor) schoof op van 16.600 naar 19.000 m. Wie al verder dan de oude grens
+    // kwam, houdt het spoor (unlockWas). Spellen van vóór 2.11.0 hebben nog geen wardrobe.kept: dan één keer nakijken.
+    if (!data.wardrobe || !data.wardrobe.kept) {
+      const far = (data.records && data.records.distance) || 0;
+      data.wardrobe = { ...data.wardrobe, kept: KH.wardrobe.trails.filter((it) => it.unlockWas != null && far >= it.unlockWas).map((it) => it.id) };
     }
     return {
       ...fresh, ...data,
@@ -198,6 +205,7 @@ KH.wardrobeItem = (save, key) => {
 };
 // vrij te spelen spullen (it.unlock, zie KH.wardrobe.trails): pas van jou als je ver genoeg kwam of de medaille hebt
 KH.wardrobeUnlocked = (save, it) => !it.unlock
+  || !!(save.wardrobe && save.wardrobe.kept && save.wardrobe.kept.includes(it.id)) // al vrijgespeeld vóór de grens verschoof
   || (it.unlock.distance != null && ((save.records && save.records.distance) || 0) >= it.unlock.distance)
   || (it.unlock.medal != null && !!(save.medals && save.medals[it.unlock.medal]));
 KH.wardrobeOwns = (save, it) => KH.wardrobeUnlocked(save, it) && (it.cost === 0 || !!(save.wardrobe && (save.wardrobe.owned || []).includes(it.id)));

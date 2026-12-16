@@ -421,6 +421,12 @@
       $('rec-distance').textContent = fmt(save.records.distance) + ' m';
       $('rec-height').textContent = fmt(save.records.height) + ' m';
       $('rec-speed').textContent = fmt(KH.kmh(save.records.speed)) + ' ' + KH.t('km/u');
+      // wanneer elk record gehaald is (sinds 2.11.0 onthouden, in UTC), in het wolkje in je eigen tijd
+      for (const kind of ['distance', 'height', 'speed']) {
+        const from = save.recordFrom && save.recordFrom[kind];
+        const at = from && from.f && from.f.at;
+        $('rec-' + kind).title = at ? KH.t('Gehaald op {tijd}', { tijd: KH.localTime(at) }) : '';
+      }
       if (popState.market) this.renderMarket();
       this.clearSum();
       this.renderMeters(save);
