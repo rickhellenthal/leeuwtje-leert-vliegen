@@ -3,6 +3,11 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.11.1 — 2026-12-16
+- Fixed: when you crashed into an obstacle and got stuck, your regular cargo (for example the Omega implosion bombs)
+  hung under Leeuwtje again, full, a moment later. It looked like they hadn't gone off, but they had. Now you see
+  what is really left
+
 ## 2.11.0 — 2026-12-16
 - The secret obstacles behind the Ice palace are further away now. After the palace you first fly over a long
   stretch of the geyser plain: the Basalt column is at 15,000 m, the Giant geyser at 17,500 m,

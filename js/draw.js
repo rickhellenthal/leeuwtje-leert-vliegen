@@ -2212,8 +2212,10 @@
       KH.drawLionCentered(ctx, {
         t: f.time,
         ...f.looks,
-        // lading onder de buik: eerst je gewone lading, daarna die uit de extra vakjes (op de schans zit de slee in de weg)
-        payloads: f.phase !== 'air' ? null : [
+        // lading onder de buik: eerst je gewone lading, daarna die uit de extra vakjes (op de schans zit de slee in de weg).
+        // Na de vlucht ('done', bv. vast in een obstakel) blijft de lijst staan met wat er nog over is; anders tekent
+        // lion.js de gewone lading uit f.looks weer helemaal vol (en leek het of je bommen niet afgingen).
+        payloads: f.phase !== 'air' && f.phase !== 'done' ? null : [
           { look: f.looks.payload, left: f.payload.count ? f.payloadLeft : undefined, belly: f.payload.kind === 'charm' },
           f.extraCharm && { look: f.extraCharm.look, belly: true },
           f.extraBoom && { look: f.extraBoom.look, left: f.extraBoomLeft },
