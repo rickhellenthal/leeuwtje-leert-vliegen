@@ -1600,6 +1600,7 @@ body:not(.pad-payload) #touch-pad .tp-btn[data-code="KeyE"] { display: none; }
 /* raketcombo op het vliegplan */
 .plan-combo { margin: -4px 0 12px; padding: 6px 12px; border-radius: 8px; background: rgba(255, 214, 90, 0.35); color: #5a3a10; font-size: 17px; }
 .plan-combo[hidden] { display: none; }
+.plan-race { background: rgba(215, 54, 43, 0.14); color: #5a1a10; }
 
 /* Versienummer rechtsonder (titelscherm en werkplaats), klein en onopvallend */
 #version {

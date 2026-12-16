@@ -830,7 +830,7 @@
       this.starPath = (this.starPath || 0) + Math.hypot(this.x - last.x, this.y - last.y);
       if (this.starGap == null) this.starGap = Math.max(S.minGap, vw * rand(S.gap[0], S.gap[1])) * 0.5; // de eerste wat eerder
       const sp = this.speed;
-      if (this.starPath < this.starGap || sp < S.minSpeed) return;
+      if (this.starPath < this.starGap || sp < 0.5) return; // (stilstaan: dan is er geen vliegrichting om ze in te leggen)
       this.starPath = 0;
       this.starGap = Math.max(S.minGap, vw * rand(S.gap[0], S.gap[1]));
       const dx = this.vx / sp, dy = this.vy / sp;
@@ -845,7 +845,7 @@
       const side = (Math.random() < 0.5 ? -1 : 1) * rand(S.spread[0], S.spread[1]) * vh;
       const inView = (x, y) => x > v.x0 - 4 && x < v.x1 + 4 && y > v.y0 - 4 && y < v.y1 + 4;
       const place = (D) => {
-        const T = D / sp, sag = 0.25 * C.gravity * T * T; // je pad zakt een beetje door
+        const T = D / Math.max(sp, S.sagSpeed), sag = 0.25 * C.gravity * T * T; // je pad zakt een beetje door (bij heel langzaam vliegen niet eindeloos)
         const cx = this.x + dx * D - dy * side, cy = this.y + dy * D + dx * side - sag;
         return Array.from({ length: n }, (_, i) => {
           const t = i - (n - 1) / 2;

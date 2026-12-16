@@ -139,6 +139,31 @@
       };
     },
 
+    // De beste records van één soort, zonder de verdachte (voor de rivalen in het spel en het finalefilmpje, js/rivals.js).
+    // Een paar minuten onthouden. Lukt het niet (geen internet), dan [].
+    top(kind = 'distance', n = 20) {
+      if (!this.enabled) return Promise.resolve([]);
+      this._top = this._top || {};
+      const key = kind + ':' + n, c = this._top[key];
+      if (c && Date.now() - c.at < 5 * 60000) return c.p;
+      const order = `&kind=eq.${kind}&order=value.desc,created_at.asc&limit=${n}`;
+      const p = (async () => {
+        try {
+          return await api(`ranglijst?${SEL}${this._kitCol === false ? '' : ',kit'}${order}`);
+        } catch (e) {
+          if (missingCol(e) !== 'kit') throw e; // oude database zonder de kolom kit: dan zonder
+          this._kitCol = false;
+          return api(`ranglijst?${SEL}${order}`);
+        }
+      })().then((rows) => rows.filter((r) => !r.suspect && r.value > 0)).catch((e) => {
+        console.warn('Ranglijst: ophalen lukte niet', e);
+        if (this._top[key] && this._top[key].p === p) delete this._top[key]; // de volgende keer opnieuw proberen
+        return [];
+      });
+      this._top[key] = { at: Date.now(), p };
+      return p;
+    },
+
     // Wachtrij versturen. persist() wordt aangeroepen als er iets verstuurd is (om de save op te slaan).
     async sync(save, persist) {
       const b = save.board;

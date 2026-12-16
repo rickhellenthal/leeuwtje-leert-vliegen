@@ -73,6 +73,7 @@
     autoSave();
     flight = new KH.Flight(save, 'idle');
     renderer.updateCamera(flight, 0, true);
+    if (KH.raceKnown(save)) KH.rivals.refresh(); // wie er straks voorbij de vulkaan meevliegen (js/rivals.js)
     KH.ui.renderShop(save);
     KH.ui.show('shop');
   }
@@ -231,11 +232,14 @@
   document.getElementById('btn-quit-yes').onclick = quitFlight;
   document.getElementById('btn-quit-no').onclick = resume;
 
-  // Filmpjes na de vlucht, elk één keer per spel: het eindfilmpje (IJspaleis gesloopt) en het maanfilmpje (op de maan geland).
+  // Filmpjes na de vlucht, elk één keer per spel: het eindfilmpje (IJspaleis gesloopt), het maanfilmpje (op de maan geland)
+  // en het finalefilmpje (Lavavulkaan gesloopt).
   // save.films onthoudt welke je al zag; save.ending blijft de dag van het eindfilmpje (voor de medaille).
   const FILMS = {
     ijspaleis: { due: (f) => f.stats.broken.includes('ijspaleis'), play: (cb) => KH.ending.play(save, cb), seen: () => { if (!save.ending) save.ending = save.day; } },
     maan: { due: (f) => f.stats.moon, play: (cb) => KH.moonFilm.play(save, cb), seen: () => {} },
+    // de finale (js/finale.js): daarna vliegen de andere spelers van de ranglijst met je mee (js/rivals.js)
+    vulkaan: { due: (f) => f.stats.broken.includes('vulkaan'), play: (cb) => KH.finale.play(save, cb), seen: () => {} },
   };
   const filmsDue = (f) => Object.keys(FILMS).filter((k) => !save.films[k] && FILMS[k].due(f));
   function playEnding(list = ['ijspaleis']) {
@@ -517,13 +521,13 @@
   // Handig om in de console mee te testen.
   KH.debug = { get save() { return save; }, get flight() { return flight; }, get slot() { return slot; }, get state() { return state; }, renderer, launch, playEnding, openPlan, goShop, openSlot, goMenu, playIntro };
   showTitle();
-  // index.html?einde=1 (eindfilmpje) of ?einde=maan (maanfilmpje): alleen het filmpje bekijken
+  // index.html?einde=1 (eindfilmpje), ?einde=maan (maanfilmpje) of ?einde=vulkaan (finale): alleen het filmpje bekijken
   // (verandert niets aan een spel), daarna terug naar de titel
   const watch = new URLSearchParams(location.search).get('einde');
-  if (watch === '1' || watch === 'maan') {
+  if (watch === '1' || watch === 'maan' || watch === 'vulkaan') {
     state = 'ending';
     KH.ui.hideAll();
-    (watch === 'maan' ? KH.moonFilm : KH.ending).play(save, () => { KH.input.keys.clear(); showTitle(); });
+    ({ maan: KH.moonFilm, vulkaan: KH.finale }[watch] || KH.ending).play(save, () => { KH.input.keys.clear(); showTitle(); });
   }
   // Net van taal gewisseld vanuit de werkplaats (js/lang.js)? Dan hetzelfde spel meteen weer openen.
   const reopen = Number(sessionStorage.getItem('kh-reopen'));

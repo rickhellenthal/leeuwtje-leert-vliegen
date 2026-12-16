@@ -33,12 +33,12 @@ KH.newSave = function () {
     combos: {},          // id van raketcombo → dag waarop je er voor het eerst mee vloog
     animals: {},         // soort dier → dag waarop het je voor het eerst hielp
     ending: null,        // dag waarop je het eindfilmpje zag (null = nog niet)
-    films: {},           // welke filmpjes je al zag: ijspaleis / maan → dag
+    films: {},           // welke filmpjes je al zag: ijspaleis / maan / vulkaan → dag
     board: null,         // ranglijst (js/leaderboard.js): null = doet niet mee, anders { id, name, sent, queue }
     boardNoteHidden: false, // briefje "wil je meedoen met de ranglijsten?" op het vliegplan weggeklikt
     marketNew: [],       // net vrijgekomen op de Zwarte Markt (glinstert de eerstvolgende keer dat je de markt opent)
     stars: 0,            // sterren (hoog in de lucht gevangen) voor de kledingkast
-    wardrobe: { owned: [], hat: 'geenhoed', neck: 'rodesjaal', suit: 'geenpak', trail: 'wit', kept: [] }, // kledingkast (js/wardrobe.js); wat 0 sterren kost heb je altijd
+    wardrobe: { owned: [], hat: 'geenhoed', neck: 'geensjaal', suit: 'geenpak', trail: 'wit', kept: [] }, // kledingkast (js/wardrobe.js); wat 0 sterren kost heb je altijd
                          // kept: vrijgespeelde spullen die je houdt, ook nu de grens verder ligt (2.11.0, zie hieronder bij het laden)
   };
 };
@@ -123,6 +123,9 @@ KH.loadSave = function (slot = 1) {
       const far = (data.records && data.records.distance) || 0;
       data.wardrobe = { ...data.wardrobe, kept: KH.wardrobe.trails.filter((it) => it.unlockWas != null && far >= it.unlockWas).map((it) => it.id) };
     }
+    // 2.13.0: nieuwe spellen beginnen zonder sjaal. Wie al speelde had altijd de rode sjaal om (ook als er nog
+    // niets gekozen was): die houdt hem om.
+    if (!data.wardrobe || !data.wardrobe.neck) data.wardrobe = { ...data.wardrobe, neck: 'rodesjaal' };
     return {
       ...fresh, ...data,
       meters: { ...fresh.meters, ...data.meters },

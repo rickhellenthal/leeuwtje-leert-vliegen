@@ -238,6 +238,7 @@
       this.drawMounds(f);
       this.drawTrees(f);
       this.drawSigns();
+      this.drawRivalFlags(f, save); // vlaggen bij de records van andere spelers (js/rivals.js)
       this.drawRock(f);
       this.drawCave(f);     // het geheime grotje onder de rand van de schans (js/extras.js)
       this.drawRamp(f);
@@ -256,6 +257,7 @@
       this.drawLooseSled(f);
       this.drawLooseNet(f);
       this.drawDrops(f);
+      this.drawRivals(f, save); // andere spelers die meevliegen (js/rivals.js)
       this.drawLion(f);
       this.drawPile(f);
       this.drawWaterTint();

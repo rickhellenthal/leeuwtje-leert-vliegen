@@ -401,6 +401,7 @@ KH.en.config = {
     },
     necks: {
       rodesjaal: { name: 'Red scarf', desc: 'Leeuwtje\'s own scarf. That\'s how it all started.' },
+      geensjaal: { name: 'No scarf', desc: 'Nice and breezy, with your mane in the wind.' },
       blauwesjaal: { name: 'Blue scarf', desc: 'Just as warm, but blue.' },
       goudsjaal: { name: 'Golden scarf', desc: 'Shines in the sun.' },
       streepsjaal: { name: 'Striped scarf', desc: 'Red and white, like a candy cane.' },

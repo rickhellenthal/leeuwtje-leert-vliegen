@@ -3,6 +3,23 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.13.0 — 2026-12-16
+- **New:** the **finale**. The first time you smash the Lava volcano, a film plays: Leeuwtje crashes right through
+  it, KA-BOOM! Back home, lions everywhere jump off the Lion Rock with their own kites, and above the clouds a whole
+  flock of lions races along with Leeuwtje. Who can fly the farthest? The film shows the real players from the
+  leaderboard, with their names and their gear
+- **New:** the **great race**. Once you fly past the Lava volcano (smashed or not), the other players from the
+  leaderboard come flying in: number one and the two who got just a bit farther than you. They fly next to you,
+  wearing the gear and outfit of their record (records from before 2.10.0: Omega gear). Exactly at their record
+  they dive head first into the ground, and when you fly past that spot you see "You passed …!". Land first, and
+  they fly on without you
+- **New:** past the volcano, a flag stands at the record of every player in the top 10, with their place, name and distance
+- **New:** your flight plan shows who is number one in the great race and how far you got yourself
+- The ending film after the Ice palace now ends with "The end! …or is it?"
+- **New:** new games start without a scarf, and "No scarf" is in the Cloud Boutique (free). Already playing?
+  Then you keep your red scarf on
+- Fixed: stars now also show up when you fly slowly, and they no longer end up far below your path
+
 ## 2.12.1 — 2026-12-16
 - **Fix:** the "Sold out" sign on the Black Market no longer lets the Dutch word spill over its edge.
 

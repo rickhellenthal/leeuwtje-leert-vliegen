@@ -3,7 +3,7 @@ window.KH = window.KH || {};
 
 // Versienummer, rechtsonder op het titelscherm en in de werkplaats. Ophogen bij elke update en in CHANGELOG.md zetten:
 // 2.3.0 → 2.4.0 bij nieuwe dingen, 2.3.0 → 2.3.1 bij alleen reparaties.
-KH.version = '2.12.1';
+KH.version = '2.13.0';
 
 KH.config = {
   gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
@@ -53,8 +53,9 @@ KH.config = {
   // group = sterren per groepje, every = seconden tussen groepjes, lead = zoveel seconden vóór je uit,
   // spread = [min, max] hoe ver boven of onder je pad (deel van de beeldhoogte; nooit er recht op, je moet sturen), big = kans op een grote ster (bigValue waard)
   // sterren: een groepje per stuk afgelegde weg (gap: zoveel keer de breedte van het beeld, zodat er altijd ongeveer
-  // evenveel in beeld zijn, minstens minGap m), net buiten beeld in je vliegrichting. Onder minSpeed m/s niet.
-  stars: { minH: 300, maxH: 2500, group: [3, 5], gap: [0.45, 0.8], minGap: 50, minSpeed: 10, spread: [0.12, 0.3], big: 0.15, bigValue: 5 },
+  // evenveel in beeld zijn, minstens minGap m), net buiten beeld in je vliegrichting. Hoe hard je vliegt maakt niet uit
+  // (sagSpeed: onder die snelheid rekenen we het doorzakken van je pad niet verder door, anders liggen ze diep onder je).
+  stars: { minH: 300, maxH: 2500, group: [3, 5], gap: [0.45, 0.8], minGap: 50, sagSpeed: 10, spread: [0.12, 0.3], big: 0.15, bigValue: 5 },
   overDrag: 1.5,         // boven de topsnelheid (in het rood): weerstand groeit hard mee met (v/top)² − 1
   rampBase: 12,          // hoogte van de bovenkant van het schansblok (m)
   rampStartFlat: 3,      // Leeuwtje begint zoveel meter voor de rand van de vlakke bovenkant
@@ -866,6 +867,7 @@ KH.wardrobe = {
     { id: 'tovenaar', name: 'Tovenaarshoed', cost: 150, desc: 'Een punthoed vol sterren. Hocus pocus, vliegen maar!', hat: 'wizard' },
   ],
   necks: [
+    { id: 'geensjaal', name: 'Geen sjaal', cost: 0, desc: 'Lekker luchtig, met je manen in de wind.' }, // standaard voor nieuwe spellen (2.13.0)
     { id: 'rodesjaal', name: 'Rode sjaal', cost: 0, desc: 'Het sjaaltje van Leeuwtje. Daar begon het mee.', scarf: '#d7362b' },
     { id: 'blauwesjaal', name: 'Blauwe sjaal', cost: 10, desc: 'Net zo warm, maar dan blauw.', scarf: '#2e6ad8' },
     { id: 'goudsjaal', name: 'Gouden sjaal', cost: 25, desc: 'Glimt in de zon.', scarf: '#f5c03b' },

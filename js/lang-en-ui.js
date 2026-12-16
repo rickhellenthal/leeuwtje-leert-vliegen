@@ -212,4 +212,9 @@ Object.assign(KH.en.strings, {
     'Out of stock, friend. But I heard there\'s something nice lying around in the Ice palace… If only someone would smash that palace. Hehehe.',
   'VRIJGESPEELD · WOLKENBOETIEK': 'UNLOCKED · CLOUD BOUTIQUE',
   '🔓 Nieuwe cosmetica vrijgespeeld: {naam}! Het hangt nu te koop in de Wolkenboetiek.': '🔓 New cosmetic unlocked: {naam}! It\'s now for sale in the Cloud Boutique.',
+  // vliegplan: de grote race (na het finalefilmpje)
+  '🏁 De grote race: <b>jij</b> staat op nummer één! Hou ze maar achter je.': '🏁 The great race: <b>you</b> are number one! Keep them all behind you.',
+  '🏁 De grote race: nummer één is <b>{naam}</b> met {afstand} m. Jij kwam tot {jij} m.': '🏁 The great race: number one is <b>{naam}</b> with {afstand} m. You got to {jij} m.',
+  '🏁 De grote race: jij vloog verder dan iedereen! Zo meteen sta je op nummer één.': '🏁 The great race: you flew farther than anyone! You\'ll be number one in a moment.',
+  '🏁 De grote race: jij vloog verder dan iedereen! Doe mee met de ranglijst, dan sta je op nummer één.': '🏁 The great race: you flew farther than anyone! Join the leaderboard and you\'ll be number one.',
 });

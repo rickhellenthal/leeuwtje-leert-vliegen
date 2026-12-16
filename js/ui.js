@@ -1085,6 +1085,25 @@
       combo.hidden = !k;
       combo.innerHTML = k ? KH.t('✨ Combo: <b>{naam}</b>! {raket} en {vlieger} passen bij elkaar: {n}% extra duw en een eigen spoor.',
         { naam: k.name, raket: KH.item('rocket', k.rocket).name, vlieger: KH.item('wings', k.wings).name, n: Math.round(KH.comboBoost * 100) }) : '';
+      // voorbij de vulkaan (of na de finale, js/finale.js): de grote race. Wie staat er op nummer één, en hoe ver moet jij nog?
+      let race = $('plan-race');
+      if (!race) { race = document.createElement('p'); race.id = 'plan-race'; race.className = 'plan-combo plan-race hand'; list.parentNode.insertBefore(race, list); }
+      race.hidden = true;
+      if (KH.raceKnown(save)) {
+        const fill = () => {
+          const first = KH.rivals.others(save)[0], mine = KH.rivals.myRank(save);
+          const rec = Math.round((save.records && save.records.distance) || 0);
+          const fmt = (n) => Math.round(n).toLocaleString(KH.locale);
+          const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+          if (mine === 1) race.innerHTML = KH.t('🏁 De grote race: <b>jij</b> staat op nummer één! Hou ze maar achter je.');
+          else if (first && first.value > rec) race.innerHTML = KH.t('🏁 De grote race: nummer één is <b>{naam}</b> met {afstand} m. Jij kwam tot {jij} m.', { naam: esc(first.name), afstand: fmt(first.value), jij: fmt(rec) });
+          else if (first) race.innerHTML = save.board ? KH.t('🏁 De grote race: jij vloog verder dan iedereen! Zo meteen sta je op nummer één.')
+            : KH.t('🏁 De grote race: jij vloog verder dan iedereen! Doe mee met de ranglijst, dan sta je op nummer één.');
+          race.hidden = !first && mine !== 1;
+        };
+        if (KH.rivals.top) fill();
+        KH.rivals.refresh().then(fill);
+      }
       // ranglijst (js/leaderboard.js): plakbriefje als dit spel nog niet meedoet
       // (met het kruisje kun je hem voorgoed weghalen: save.boardNoteHidden)
       const note = $('plan-board-note');

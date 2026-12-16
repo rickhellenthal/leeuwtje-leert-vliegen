@@ -24,7 +24,7 @@
     [S2 + 0.2, 'Maar intussen, bij de puinhoop van het IJspaleis…'],
     [S2 + HY.grab + 0.2, '"Hehehe… bouwtekeningen van een reuzenschans en een monstertank! Die zijn wat waard."'],
     [S2 + 8.4, 'Hé! Waar gaat die hyena met die tekeningen naartoe?'],
-    [S2 + 12.4, 'Einde! …of vlieg gewoon lekker verder.'],
+    [S2 + 12.4, 'Einde! …of toch niet?'],
   ];
   const END = S2 + 17;
 
@@ -253,7 +253,7 @@
   }
 
   // ---------- afspelen (ook gebruikt door het maanfilmpje, moonfilm.js) ----------
-  // film = { lines: [[t, tekst]], end, draw(ctx, W, H, t, looks), cues: [[t, fn]] }
+  // film = { lines: [[t, tekst of () => tekst]], end, draw(ctx, W, H, t, looks), cues: [[t, fn]] }
   let run = null;
   function build() {
     let el = document.getElementById('ending');
@@ -326,7 +326,8 @@
         run.line = line;
         if (line >= 0) {
           note.classList.remove('show'); void note.offsetWidth;
-          textEl.textContent = KH.t(LINES[line][1]);
+          const txt = LINES[line][1]; // tekst, of een functie (een zin met iets dat pas tijdens het filmpje bekend is)
+          textEl.textContent = typeof txt === 'function' ? txt() : KH.t(txt);
           note.classList.add('show');
         }
       }
