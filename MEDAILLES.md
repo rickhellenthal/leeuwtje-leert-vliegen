@@ -88,7 +88,7 @@ Medailles voor dezelfde uitdaging liggen in het medaillekistje op één stapel, 
 |---|---|---|---|---|
 | 🤿 | **Snorkelaar** | 🥉 Brons | 100 | Duik 25 m diep in de zee. |
 | 🐠 | **Diepzeeduiker** | 🥈 Zilver | 200 | Duik 70 m diep in de zee. |
-| 🐙 | **Zeebodemknaller** | 🥇 Goud | 300 | Duik 140 m diep in de zee. |
+| 🐙 | **Zeebodemknaller** | 🥇 Goud | 300 | Duik 130 m diep in de zee. |
 
 ### Dieren
 | | Medaille | Niveau | Maanmunten | Wat moet je doen? |
