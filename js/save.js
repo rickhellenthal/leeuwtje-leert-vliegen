@@ -213,12 +213,14 @@ KH.wardrobeItem = (save, key) => {
 KH.palaceBroken = (save) => !!((save.timesBroken && save.timesBroken.ijspaleis) || (save.medals && (save.medals.paleisbreker || save.medals.einde)));
 // Ligt dit spul al op de Zwarte Markt? (b.needs in KH.bonusShop; wat je al gekocht had blijft altijd van jou)
 KH.marketUnlocked = (save, b) => !b.needs || KH.hasBonus(save, b.id) || (b.needs === 'ijspaleis' && KH.palaceBroken(save));
-// vrij te spelen spullen (it.unlock, zie KH.wardrobe.trails): pas van jou als je ver genoeg kwam of de medaille(s) hebt
+// vrij te spelen spullen (it.unlock, zie KH.wardrobe.trails): pas van jou als je ver genoeg kwam, de medaille(s) hebt
+// of ooit op het podium van de ranglijst stond
 KH.wardrobeUnlocked = (save, it) => !it.unlock
   || !!(save.wardrobe && save.wardrobe.kept && save.wardrobe.kept.includes(it.id)) // al vrijgespeeld vóór de grens verschoof
   || (it.unlock.distance != null && ((save.records && save.records.distance) || 0) >= it.unlock.distance)
   || (it.unlock.medal != null && !!(save.medals && save.medals[it.unlock.medal]))
-  || (!!it.unlock.allMedals && KH.medals.every((m) => save.medals && save.medals[m.id]));
+  || (!!it.unlock.allMedals && KH.medals.every((m) => save.medals && save.medals[m.id]))
+  || (it.unlock.podium != null && save.podium != null && save.podium <= it.unlock.podium); // ooit in de top 3 (leaderboard.js)
 // Alle spullen die je vrij moet spelen (sporen, de Medaillesjaal …)
 KH.wardrobeLockable = () => KH.wardrobe.sections.flatMap((sec) => KH.wardrobe[sec.key].filter((it) => it.unlock));
 // Net vrijgespeeld: onthouden (wardrobe.kept), zodat het van jou blijft, ook als er later bijvoorbeeld een medaille bijkomt

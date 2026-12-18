@@ -32,6 +32,7 @@
       : tr.lava ? `rgba(255,${Math.round(110 + 70 * (0.5 + 0.5 * Math.sin(tt * 25 + i * 0.9)) * (1 - age))},${Math.round(40 * (1 - age))},${A})`
       : `rgba(${rgb},${A})`;
     ctx.lineCap = 'round';
+    if (tr.medal) { KH.medalTrailPaint(ctx, tr, x0, y0, x1, y1, i, a, w, age, tt, d); return; }
     if (!tr.steam) {
       if (tr.lava || tr.moon) { // zachte gloed eronder
         ctx.strokeStyle = tr.lava ? `rgba(255,90,20,${(a * 0.3).toFixed(3)})` : `rgba(170,190,255,${(a * 0.35).toFixed(3)})`;
@@ -78,6 +79,66 @@
       const r = d * 1.3;
       ctx.fillStyle = `rgba(255,244,190,${A})`;
       ctx.beginPath(); ctx.arc(x1, y1, r, -Math.PI / 2, Math.PI / 2, false); ctx.ellipse(x1, y1, r * 0.4, r, 0, Math.PI / 2, -Math.PI / 2, true); ctx.fill();
+    }
+  };
+
+  // Podiumsporen (brons, zilver, goud): een glanzend metalen lint met een glimstreep die erlangs loopt, twinkelende
+  // glinsters, dwarrelend glitterstof en om de zoveel stukjes een medaille aan een lintje die rondtolt.
+  const MEDAL_TRAIL = {
+    //      donker            licht              glans            gloed           lintje
+    brons: ['150,82,34', '236,160,92', '255,226,190', '230,130,60', '#b8322a', 0.8],
+    zilver: ['128,138,152', '236,240,246', '255,255,255', '190,215,255', '#2e6ad8', 1],
+    goud: ['196,130,10', '255,224,90', '255,252,220', '255,200,60', '#c22a1c', 1.25],
+  };
+  KH.medalTrailPaint = (ctx, tr, x0, y0, x1, y1, i, a, w, age, tt, d) => {
+    const [dark, light, shine, glow, ribbon, extra] = MEDAL_TRAIL[tr.medal] || MEDAL_TRAIL.goud;
+    const al = (k) => (a * k).toFixed(3);
+    const mix = (c1, c2, u) => { const p = c1.split(',').map(Number), q = c2.split(',').map(Number); return p.map((v, k) => Math.round(v + (q[k] - v) * u)).join(','); };
+    ctx.lineCap = 'round';
+    const line = (col, lw, off = 0) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0 + off); ctx.lineTo(x1, y1 + off); ctx.stroke(); };
+    // zachte gloed eronder
+    line(`rgba(${glow},${al(0.28 * extra)})`, w * 3);
+    // het metaal: een golf van licht die over het lint loopt (glimt als je beweegt)
+    const u = 0.5 + 0.5 * Math.sin(tt * 9 - i * 0.55);
+    line(`rgba(${mix(dark, light, u)},${al(1)})`, w * 1.15);
+    // glimstreep bovenop
+    line(`rgba(${shine},${al(0.35 + 0.55 * u * u)})`, Math.max(1, w * 0.32), -w * 0.22);
+    // twinkelende glinster (vierpuntige ster die aan- en uitflitst)
+    if (i % 3 === 0) {
+      const tw = Math.max(0, Math.sin(tt * 18 + i * 2.3));
+      if (tw > 0.05) {
+        const r = d * (0.6 + 1.1 * tw) * extra, cx = x1 + Math.sin(i * 3.1) * d * 0.9, cy = y1 + Math.cos(i * 2.7) * d * 0.9;
+        ctx.fillStyle = `rgba(${shine},${al(tw)})`;
+        ctx.beginPath(); ctx.moveTo(cx, cy - r * 2); ctx.quadraticCurveTo(cx, cy, cx + r * 2, cy); ctx.quadraticCurveTo(cx, cy, cx, cy + r * 2);
+        ctx.quadraticCurveTo(cx, cy, cx - r * 2, cy); ctx.quadraticCurveTo(cx, cy, cx, cy - r * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, r * 0.35, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // glitterstof dat naar beneden dwarrelt
+    if (i % 2 === 1) {
+      const gx = x1 + Math.sin(i * 1.9 + tt * 3) * d * (0.6 + age * 1.5), gy = y1 + age * age * d * 10 + Math.cos(i) * d * 0.5;
+      const flick = 0.5 + 0.5 * Math.sin(tt * 30 + i * 5);
+      ctx.fillStyle = `rgba(${mix(light, shine, flick)},${al(0.9 * (1 - age * 0.6))})`;
+      const s = Math.max(1, d * 0.28);
+      ctx.fillRect(gx - s / 2, gy - s / 2, s, s);
+    }
+    // om de 9 stukjes een medaille aan een lintje die rondtolt
+    if (i % 9 === 0) {
+      const r = d * 1.55, spin = Math.cos(tt * 4 + i), cy = y1 + r * 0.9 + age * d * 2;
+      ctx.fillStyle = ribbon;
+      ctx.globalAlpha = a;
+      ctx.beginPath(); ctx.moveTo(x1 - r * 0.7, y1 - r * 0.6); ctx.lineTo(x1 - r * 0.15, cy - r * 0.6); ctx.lineTo(x1 + r * 0.15, cy - r * 0.6); ctx.lineTo(x1 + r * 0.7, y1 - r * 0.6); ctx.closePath(); ctx.fill();
+      const rx = Math.max(r * 0.12, Math.abs(spin) * r);
+      ctx.fillStyle = `rgb(${spin > 0 ? light : mix(dark, light, 0.4)})`;
+      ctx.beginPath(); ctx.ellipse(x1, cy, rx, r, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgb(${dark})`; ctx.lineWidth = Math.max(1, r * 0.18); ctx.stroke();
+      if (spin > 0.35) { // sterretje op de voorkant
+        ctx.fillStyle = `rgb(${shine})`;
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) { const an = -Math.PI / 2 + (k * Math.PI) / 5, rr = (k % 2 ? 0.22 : 0.52) * r; ctx.lineTo(x1 + Math.cos(an) * rr * spin, cy + Math.sin(an) * rr); }
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     }
   };
 

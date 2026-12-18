@@ -83,6 +83,12 @@
   const nameTaken = (e) => /naam_bezet/.test(String(e && e.message));
 
   const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+  // sha256 van een speler-id, zoals de ranglijst hem laat zien (null als de browser het niet kan)
+  async function hashId(id) {
+    if (!(window.crypto && crypto.subtle)) return null;
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id));
+    return [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  }
   const newId = () => (crypto.randomUUID ? crypto.randomUUID()
     : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
 
@@ -246,7 +252,7 @@
       // wat je al had: met welke versie weten we niet, alleen dat het deze versie of eerder was
       this.note(save, '≤' + KH.version);
       if (persist) persist();
-      this.sync(save, persist);
+      this.sync(save, persist).then(() => this.checkPodium(save, persist));
       return 'ok';
     },
     // Nieuwe naam kiezen (als je oude naam bezet bleek). Zelfde antwoorden als join.
@@ -282,6 +288,36 @@
       save.board = null;
       if (persist) persist();
       return true;
+    },
+
+    // ---------- podium: ooit in de top 3? ----------
+    // save.podium = de beste plek die dit spel ooit had in een ranglijst (1, 2 of 3; geen = nooit op het podium).
+    // Daarmee speel je de podiumsporen vrij (KH.wardrobe.trails, unlock.podium). Eenmaal gehaald blijft het van jou,
+    // ook als iemand je later inhaalt.
+    // Nakijken in de ranglijsten van alle soorten (zonder verdachte records). Na het versturen en bij het openen van een spel.
+    async checkPodium(save, persist) {
+      if (!this.enabled || !save || !save.board || !save.board.id) return;
+      const me = await hashId(save.board.id);
+      if (!me) return;
+      let best = null;
+      for (const kind of KINDS) {
+        if (this._top) delete this._top[kind + ':3']; // vers ophalen: je record van net moet erin staan
+        const at = (await this.top(kind, 3)).findIndex((r) => r.player === me);
+        if (at >= 0 && (best == null || at + 1 < best)) best = at + 1;
+      }
+      if (best != null) this.notePodium(save, best, persist);
+    },
+    // Op plek `place` gezien (1 = bovenaan). Beter dan ooit? Onthouden, en melden wat je nu vrijspeelt.
+    notePodium(save, place, persist) {
+      if (!(place >= 1 && place <= 3) || (save.podium != null && save.podium <= place)) return;
+      const lockedBefore = KH.wardrobeLockable().filter((it) => !KH.wardrobeUnlocked(save, it));
+      save.podium = place;
+      const got = KH.keepUnlocked(save, lockedBefore);
+      if (persist) persist();
+      if (!got.length || !KH.ui || !KH.ui.medalToasts) return;
+      const tier = ['goud', 'zilver', 'brons'][place - 1];
+      setTimeout(() => sfx('medaille'), 250);
+      KH.ui.medalToasts(got.map((it) => ({ tier, icon: '🏆', name: it.name, kind: KH.t('VRIJGESPEELD · WOLKENBOETIEK') })));
     },
 
     // ---------- het scherm ----------
@@ -327,11 +363,7 @@
       }
       if (this._save && this._save.board) ids.add(this._save.board.id);
       const out = new Set();
-      if (!(window.crypto && crypto.subtle)) return out;
-      for (const id of ids) {
-        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id));
-        out.add([...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join(''));
-      }
+      for (const id of ids) { const h = await hashId(id); if (h) out.add(h); }
       return out;
     },
 
@@ -542,11 +574,13 @@
       const status = $('rank-status');
       // laden: een draaiend rondje over de lijst (die blijft staan tot de nieuwe er is)
       const content = $('rank-content');
+      const save0 = this._save;
       this._loading = (this._loading || 0) + 1;
       content.classList.add('loading');
       try {
         const rows = await this.fetchRows(kind, version);
         const mine = await this.myIds();
+        const own = save0 && save0.board && save0.board.id ? await hashId(save0.board.id) : null;
         if (kind !== this._kind || version !== (this._version || '') || !this.isOpen) return;
         list.innerHTML = '';
         // nog niet meedoen: je eigen record ertussen laten zien, op de plek waar je zou staan
@@ -570,6 +604,8 @@
           if (i === ghostAt) ghost();
           const tr = document.createElement('tr');
           if (mine.has(r.player)) tr.className = 'mine';
+          // dit spel op het podium (en niet verdacht): podiumsporen vrijspelen
+          if (i < 3 && own && r.player === own && !r.suspect) this.notePodium(save, i + 1, this._persist);
           const cells = [i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1, r.name, String(r.version).replace(/^(≤?)/, '$1v'), r.day ? KH.t('dag {dag}', { dag: r.day }) : '', show(kind, r.value)];
           for (const c of cells) { const td = document.createElement('td'); td.textContent = c; tr.appendChild(td); }
           // wanneer gehaald (UTC in de database, hier in de lokale tijd): in het wolkje bij de dag

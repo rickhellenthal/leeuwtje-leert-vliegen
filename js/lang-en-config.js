@@ -435,6 +435,9 @@ KH.en.config = {
       stoom: { name: 'Steam trail', desc: 'You puff little clouds of steam, just like a geyser.' },
       lava: { name: 'Lava trail', desc: 'Glowing hot, with sparks dripping down.' },
       maanstof: { name: 'Moon dust', desc: 'Silver moon dust with tiny moons in it.' },
+      podiumbrons: { name: 'Bronze podium trail', desc: 'Shiny bronze full of glitter, with bronze medals tumbling along behind you. Only for players who were ever in the top 3 of the leaderboard!' },
+      podiumzilver: { name: 'Silver podium trail', desc: 'Sparkling silver with little stars and silver medals. Only for players who were ever 1st or 2nd on the leaderboard!' },
+      podiumgoud: { name: 'Golden podium trail', desc: 'Pure gold that shines and twinkles, with golden medals in it. Only for players who were ever number 1 on the leaderboard!' },
     },
   },
 

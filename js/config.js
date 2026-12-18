@@ -3,7 +3,7 @@ window.KH = window.KH || {};
 
 // Versienummer, rechtsonder op het titelscherm en in de werkplaats. Ophogen bij elke update en in CHANGELOG.md zetten:
 // 2.3.0 → 2.4.0 bij nieuwe dingen, 2.3.0 → 2.3.1 bij alleen reparaties.
-KH.version = '2.14.0';
+KH.version = '2.15.0';
 
 KH.config = {
   gravity: 13,           // m/s² (zwaarder dan echt: voelt steviger en sneller)
@@ -909,5 +909,10 @@ KH.wardrobe = {
     { id: 'stoom', name: 'Stoomspoor', cost: 400, unlock: { distance: 12300 }, desc: 'Je puft wolkjes stoom, net als een geiser.', color: '#eef3ee', steam: true },
     { id: 'lava', name: 'Lavaspoor', cost: 500, unlock: { distance: 19000 }, unlockWas: 16600, desc: 'Gloeiend heet, met vonkjes die naar beneden druppen.', color: '#ff7a1a', lava: true },
     { id: 'maanstof', name: 'Maanstof', cost: 750, unlock: { medal: 'maan' }, desc: 'Zilver maanstof met kleine maantjes erin.', color: '#d8e2ff', moon: true },
+    // Podiumsporen: alleen voor wie ooit in de top 3 van de ranglijst stond (save.podium = beste plek ooit, zie leaderboard.js).
+    // unlock.podium = de plek die je minstens gehaald moet hebben: wie ooit eerste stond, mag ook zilver en brons.
+    { id: 'podiumbrons', name: 'Bronzen podiumspoor', cost: 250, unlock: { podium: 3 }, desc: 'Glimmend brons vol glinsters, met bronzen medailles die achter je aan dwarrelen. Alleen voor wie ooit in de top 3 van de ranglijst stond!', color: '#cd7f32', medal: 'brons' },
+    { id: 'podiumzilver', name: 'Zilveren podiumspoor', cost: 400, unlock: { podium: 2 }, desc: 'Fonkelend zilver met sterretjes en zilveren medailles. Alleen voor wie ooit op plek 1 of 2 van de ranglijst stond!', color: '#c9ced6', medal: 'zilver' },
+    { id: 'podiumgoud', name: 'Gouden podiumspoor', cost: 600, unlock: { podium: 1 }, desc: 'Puur goud dat schittert en twinkelt, met gouden medailles erin. Alleen voor wie ooit nummer 1 van de ranglijst was!', color: '#f5c03b', medal: 'goud' },
   ],
 };

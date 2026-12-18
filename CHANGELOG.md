@@ -3,6 +3,14 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.15.0 — 2026-12-18
+- **New:** three podium trails in the Cloud Boutique: bronze, silver and gold. Shiny metal ribbons that gleam as
+  you fly, with twinkling glints, falling glitter and little medals on a ribbon that spin behind you
+- Only for players who have ever stood in the top 3 of a leaderboard (any category, any version): bronze for
+  places 1–3, silver for places 1–2, gold only for number 1. Once you've earned it, it stays yours, even if
+  someone overtakes you later. The game checks after every flight, when you open a game and when you look at
+  the leaderboard
+
 ## 2.14.0 — 2026-12-16
 - **New:** day, dusk and night, following the real clock. From 19:00 the sky turns purple and orange and the sun
   sinks; from 21:00 to 6:00 it's night, with stars, a crescent moon and fireflies over the savanna, the oasis

@@ -16,7 +16,8 @@
     slot = n;
     save = KH.loadSave(n);
     autoSave(); // nieuw spel: meteen een plekje reserveren
-    KH.board.sync(save, boardPersist(save)); // records die vorige keer niet verstuurd konden worden
+    // records die vorige keer niet verstuurd konden worden; daarna kijken of je op het podium staat (podiumsporen)
+    { const s = save; KH.board.sync(s, boardPersist(s)).then(() => KH.board.checkPodium(s, boardPersist(s))); }
     // Nieuw spel: eerst het filmpje van Leeuwtje op de rots (index.html?intro=0 slaat het over)
     if (isNew && new URLSearchParams(location.search).get('intro') !== '0') playIntro();
     else goShop();
@@ -343,7 +344,7 @@
     KH.ui.renderResults(res, save, newRecords, newMedals);
     save.day++;
     autoSave();
-    KH.board.sync(save, boardPersist(save));
+    { const s = save; KH.board.sync(s, boardPersist(s)).then(() => KH.board.checkPodium(s, boardPersist(s))); }
     sfx('papierIn'); // het uitslagbriefje schuift in beeld
     KH.ui.show('results');
   }
