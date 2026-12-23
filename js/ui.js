@@ -126,6 +126,9 @@
       $('hint-item-name').textContent = itemName;
       $('hint-item-text').textContent = el.dataset.hintItem || '';
       $('hint-item').style.display = itemName ? '' : 'none';
+      // telefoon: iets op de onderste helft aangetikt (brandstof)? Dan het briefje bovenaan, niet eroverheen
+      const r = el.getBoundingClientRect();
+      paper.classList.toggle('at-top', isTouch() && r.top + r.height / 2 > innerHeight / 2);
       // hoogte soepel laten meegroeien/krimpen met de tekst
       const cs = getComputedStyle(paper);
       // vaste hoogte (minder verspringen); alleen hoger als de tekst echt niet past

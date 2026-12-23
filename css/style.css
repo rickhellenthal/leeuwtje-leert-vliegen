@@ -1483,6 +1483,11 @@ body.no-lang #btn-lang, body.no-lang #lang-menu { display: none; } /* niet tijde
 .touch { touch-action: manipulation; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
 /* het menupapiertje rechts ligt altijd open: wijzen kan niet met een vinger */
 .touch .menu-paper, .touch .menu-zone:hover .menu-paper { transform: translate(-30px, -50%) rotate(1.5deg); }
+/* dus krijgt het een eigen strook: het grote papier ligt in het midden van wat links overblijft, nooit eronder */
+.touch #shop.table { box-sizing: border-box; padding-right: 384px; }
+.touch .shop-panel.paper { width: min(880px, calc(100vw - 400px)); }
+/* uitlegbriefje bij iets op de onderste helft: linksboven (js/ui.js, setupHints); vanaf 1500px ligt het al links in het midden */
+@media (max-width: 1499px) { .touch .hint-paper.at-top { top: 10px; bottom: auto; min-height: 0; } }
 
 /* staand: draai je telefoon */
 #rotate-note { display: none; }
@@ -1556,7 +1561,7 @@ body:not(.pad-payload) #touch-pad .tp-btn[data-code="KeyE"] { display: none; }
    Gewone brede schermen (16:9, 16:10) vallen hier niet onder. */
 @media (max-aspect-ratio: 3/2) and (min-height: 900px) and (min-width: 1000px) {
   /* werkplaats met bonusbriefje: papier + briefje samen in het midden (het briefje steekt ~85px onder het papier uit) */
-  #shop.table:not(.no-bonus) { align-items: center; padding: 0 0 85px; }
+  #shop.table:not(.no-bonus) { align-items: center; padding-top: 0; padding-bottom: 85px; }
   /* Zwarte Markt: kast met plankje en prijskaart (~670px hoog) in het midden, de hyena blijft op de grond staan */
   .mk-cabinet { margin-bottom: max(6vh, calc(50vh - 335px)); }
 }

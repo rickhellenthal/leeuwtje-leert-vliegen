@@ -3,6 +3,11 @@
 What's new in each version of the game. The newest version is at the top.
 You can see which version you're playing in the bottom-right corner of the title screen and the workshop.
 
+## 2.15.1 — 2026-12-23
+- **Fixed:** on tablets and some phones, the menu note on the right covered part of the workshop, so you couldn't
+  reach the last steps of the fuel bar or the Cancel button. The two papers now lie side by side
+- On a touch screen, the explanation note now appears at the top when you tap the fuel bar, so it doesn't cover it
+
 ## 2.15.0 — 2026-12-18
 - **New:** three podium trails in the Cloud Boutique: bronze, silver and gold. Shiny metal ribbons that gleam as
   you fly, with twinkling glints, falling glitter and little medals on a ribbon that spin behind you
